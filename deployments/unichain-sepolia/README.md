@@ -1,12 +1,17 @@
 # Pawtom on Unichain Sepolia
 
-Live deployment of `PawtomHook` (ETH/USDC 5 bps defaults: f0 = 4.5 bps, cap 40 bps, 60 s collapse window, sigma0 = 7 bps/min) against the canonical Uniswap v4 contracts, followed by 14 swaps that exercise the edge cases of the collapse charge. The six-year history replay (`script/04_ReplayHistory.s.sol`) has **not** been run here yet.
+Live deployments of `PawtomHook` against the canonical Uniswap v4 contracts. They use the ETH/USDC 5 bps defaults: f0 = 4.5 bps, cap 40 bps, a 60 s collapse window and sigma0 = 7 bps/min. The swaps below exercise the edge cases of the collapse charge. The six-year history replay (`script/04_ReplayHistory.s.sol`) has **not** been run here yet.
 
-## Addresses (chain 1301)
+| Version | Hook | Status |
+|---|---|---|
+| **v2** | [`0x9cEDea13Ec37604259C2613a7ac0bd96901410C4`](https://unichain-sepolia.blockscout.com/address/0x9cEDea13Ec37604259C2613a7ac0bd96901410C4) | **Current.** It includes the PWT-11 fix: no collapse without in-range liquidity. See [v2](#v2-the-pwt-11-fix-live). |
+| v1 | [`0xBab51E49B798D166f7C1b4cdb69840D25b8450c4`](https://unichain-sepolia.blockscout.com/address/0xBab51E49B798D166f7C1b4cdb69840D25b8450c4) | Kept as-is: its pools and the 14 swaps below are the record of the first live test. |
+
+## v1 addresses (chain 1301)
 
 | | Address |
 |---|---|
-| PawtomHook | [`0xBab51E49B798D166f7C1b4cdb69840D25b8450c4`](https://unichain-sepolia.blockscout.com/address/0xBab51E49B798D166f7C1b4cdb69840D25b8450c4) |
+| PawtomHook v1 | [`0xBab51E49B798D166f7C1b4cdb69840D25b8450c4`](https://unichain-sepolia.blockscout.com/address/0xBab51E49B798D166f7C1b4cdb69840D25b8450c4) |
 | Hook owner (deployer) | `0x2A87506f791FBB0FcFbcCEaAB6BE6A2F26b06238` |
 | token0: Poincare USD Coin (USDC, 18 dec) | `0x1b4034d6c443eff3d2e9051a08147ef9ed8ebc70` |
 | token1: Poincare Wrapped Ether (WETH, 18 dec) | `0x26b5d554c8118f247d5fa8a469ff3a3d3084a449` |
@@ -30,7 +35,7 @@ Both pools started at 3,000 USDC per WETH. Deployment transactions are in `broad
 
 Guard checks run as `eth_call`, so they cost no gas and change no state. Logs are in [`logs/`](logs).
 
-## Results: 14 swaps, 47 checks, 0 failures
+## v1 results: 14 swaps, 47 checks, 0 failures
 
 ### Main pool: one collapse window ([log](logs/main_window.txt), [log](logs/main_collapse.txt))
 
@@ -74,14 +79,32 @@ Moves are measured against mu_c in USDC/WETH. The dead zone is z = 4.5 bps; w �
 ## Observations
 
 1. **On an idle pool, quotes for charged swaps drift slowly.** When a window has long closed, the next swap's collapse folds all the idle time into sigma. Sigma decays toward its floor, w narrows and the charge grows. On the main pool, a 100 USDC quote fell by about 2e-6 of the output per minute (about 69 gwei of WETH). Quote and settlement agree exactly within a block and within an open window. Across blocks on an idle pool, an integrator needs a small slippage tolerance, which it should have anyway.
-2. **After a collapse at a degenerate price, the swap that restores the price pays close to the full cap.** On the drained pool, the window closed while the price sat at MIN_TICK, so mu_c reset there. The swap back to about 3,000 then moved "away" from mu_c and paid avgK ≈ 1, the full 40 bps cap. This is bounded by the cap and only happens once a pool has been drained to an extreme price. It is still worth knowing for thin or empty pools: whoever restores the price pays the cap, and the charge goes to the remaining in-range LPs.
+2. **After a collapse at a degenerate price, the swap that restores the price pays close to the full cap.** This was fixed in v2 as PWT-11. On the drained pool, the window closed while the price sat at MIN_TICK, so mu_c reset there. The swap back to about 3,000 then moved "away" from mu_c and paid avgK ≈ 1, the full 40 bps cap. This is bounded by the cap and only happens once a pool has been drained to an extreme price. It is still worth knowing for thin or empty pools: whoever restores the price pays the cap, and the charge goes to the remaining in-range LPs.
 3. **Gas.** In-zone swaps cost about 124k. Charged swaps that donate cost about 140–160k. The first swap of a window costs 8–35k more for the collapse. Crossing the full tick range on the edge pool cost about 490k, almost all of it in the PoolManager.
+
+## v2: the PWT-11 fix, live
+
+| | Address / id |
+|---|---|
+| PawtomHook v2 | [`0x9cEDea13Ec37604259C2613a7ac0bd96901410C4`](https://unichain-sepolia.blockscout.com/address/0x9cEDea13Ec37604259C2613a7ac0bd96901410C4) (deploy tx `0xe5d4bacd…`) |
+| main pool, tick spacing 10 | `0xf674e8e86384e436b5e8ac24134707e597452c38e822d8901a0226f4d781a912`, NFT #8031: 10,000 USDC + 3.33 WETH, ticks [-87560, -72560] |
+| edge pool, tick spacing 60 | `0x41c903f6de73283a7a5895022070168b636616a50ca8a8489956941135b66d9c`, NFT #8032: ~300 USDC + 0.1 WETH, ticks [-80100, -79980] |
+
+On v2, the same drain-and-rescue sequence ([drain](logs/v2/edge_drain.txt), [rescue](logs/v2/edge_return.txt)) gives:
+
+| | v1 | v2 |
+|---|---|---|
+| First swap after the window, starting at MIN_TICK with L = 0 | Collapses there: mu_c is reset to an extreme price and sigma clamps to 21 bps/min | **No collapse**: mu_c stays at 3,000 and sigma at 6.98 bps/min |
+| That swap: 0.001 WETH back into the range | Charged 0.012 USDC (avgK 1.0) and received 2.996 USDC | **Not charged**; received **3.008 USDC** (`0xb0f28834…`) |
+| Held 0.000145 WETH claims | Donated at the next window's collapse | Donated by the very next swap, which starts with liquidity in range (`0xad06e5b1…`). sigma updates normally, to 7.31 bps/min. |
+
+The main-pool window ([log](logs/v2/main_window.txt)) and the guards ([log](logs/v2/reverts.txt)) also pass on v2. In total, v2 ran 11 swaps with 37 of 37 checks passing. The main pool holds two-thirds of v1's liquidity, so the same amounts move the price about 1.5× further.
 
 ## Reproduce
 
 ```bash
 export PATH=$HOME/.foundry/bin:$PATH DEPLOYER_PRIVATE_KEY=<key>
-export HOOK=0xBab51E49B798D166f7C1b4cdb69840D25b8450c4 \
+export HOOK=0x9cEDea13Ec37604259C2613a7ac0bd96901410C4 \
        TOKEN0=0x1b4034d6c443eff3d2e9051a08147ef9ed8ebc70 TOKEN1=0x26b5d554c8118f247d5fa8a469ff3a3d3084a449
 python3 script/live/scenarios.py reverts          # no gas
 python3 script/live/scenarios.py main_window      # 7 swaps

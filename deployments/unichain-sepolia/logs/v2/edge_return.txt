@@ -1,0 +1,35 @@
+pool 0x41c903f6de73283a7a5895022070168b636616a50ca8a8489956941135b66d9c
+  price 340256786540325185027894167318044868608.0000 USDC/WETH tick -887272 L 0.000e+00
+  hook state: muC price 3000.0000, interval 60s, sigma 6.981 bps/min, lastCollapse 1794998682
+  accrued [0, 144989218513490], hook claims t0 0 t1 144989218513490
+
+... waiting 45s for the 60s collapse window to close
+
+### 0.001 WETH in after the window: no collapse with L = 0; back into the range, toward mu_c -> no charge
+  tx 0xb0f2883486c5f69eb2e89ca6e7fadbfc6000d82d0f0c11211bd243677d6de9fd (block 68146320, gas 461,680)
+  1->0 exact-in 0.001: paid 0.001, got 3.0082255
+  price 340256786540325185027894167318044868608.0000 -> 3009.4480 USDC/WETH; tick -887272 -> -80100; in-range L after 1.252e+21
+  vs muC (3000.0000): +807163.96 bps -> +31.44 bps; sigma 6.98 bps/min
+  no collapse charge
+  [PASS] quote == settled
+  [PASS] uncharged: user side == pool delta
+pool 0x41c903f6de73283a7a5895022070168b636616a50ca8a8489956941135b66d9c
+  price 3009.4480 USDC/WETH tick -80100 L 1.252e+21
+  hook state: muC price 3000.0000, interval 60s, sigma 6.981 bps/min, lastCollapse 1794998682
+  accrued [0, 144989218513490], hook claims t0 0 t1 144989218513490
+
+### 0.01 USDC in: starts with L > 0 -> Collapse, held claims Donated and burnt
+  tx 0xad06e5b10a537720832ffe28745c9be48d5bdb83197bdb43fbd6205371e19b10 (block 68146328, gas 159,414)
+  0->1 exact-in 0.01: paid 0.01, got 3.3213728e-06
+  price 3009.4480 -> 3009.4489 USDC/WETH; tick -80100 -> -80100; in-range L after 1.252e+21
+  vs muC (3009.4480): -0.00 bps -> +0.00 bps; sigma 7.31 bps/min
+  event {'ev': 'Collapse', 'muC': '-8.00951', 'sigma': '9.43082e-05', 'interval': 60}
+  event {'ev': 'Donated', 'amount0': 0, 'amount1': 144989218513490}
+  event {'ev': 'Donate', 'amount0': 0, 'amount1': 144989218513490}
+  no collapse charge
+  [PASS] quote (prev block) ~= settled (diff 0 wei, first swap of a window)
+  [PASS] uncharged: user side == pool delta
+pool 0x41c903f6de73283a7a5895022070168b636616a50ca8a8489956941135b66d9c
+  price 3009.4489 USDC/WETH tick -80100 L 1.252e+21
+  hook state: muC price 3009.4480, interval 60s, sigma 7.305 bps/min, lastCollapse 1794998756
+  accrued [0, 0], hook claims t0 0 t1 0

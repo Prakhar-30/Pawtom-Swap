@@ -100,15 +100,16 @@ def edge_price_floor():
 
 
 def edge_return():
-    """Next window, from the floor: collapse with L = 0 (claims stay held, sigma clamps at max), the swap jumps back
-    into the range (away from the new mu_c) and is charged; the window after that donates the held claims."""
+    """Next window, from the floor. The pool has no in-range liquidity, so there is no collapse: mu_c keeps the last
+    backed price and the held claims stay held. The swap back into the range moves toward mu_c and is not charged.
+    The next swap starts with liquidity in range: it collapses there and donates the held claims. (Hooks deployed
+    before PWT-11 collapsed at the floor instead, and charged the rescue swap the full cap.)"""
     summary()
     wait_window()
-    swap(False, E // 1000, label="0.001 WETH in after the window: Collapse at the floor with L = 0 (nothing donated),"
-                                  " price jumps back into the range -> charged, donated now")
+    swap(False, E // 1000, label="0.001 WETH in after the window: no collapse with L = 0; back into the range,"
+                                  " toward mu_c -> no charge")
     summary()
-    wait_window()
-    swap(True, E // 100, label="0.01 USDC in, next window: Collapse with L > 0 -> held claims Donated and burnt")
+    swap(True, E // 100, label="0.01 USDC in: starts with L > 0 -> Collapse, held claims Donated and burnt")
     summary()
 
 
