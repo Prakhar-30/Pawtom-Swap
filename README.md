@@ -8,8 +8,8 @@
 ![Solidity](https://img.shields.io/badge/Solidity-0.8.30-363636?logo=solidity)
 ![Foundry](https://img.shields.io/badge/Foundry-1.9.0-orange)
 ![Uniswap v4](https://img.shields.io/badge/Uniswap-v4%20hook-ff007a)
-![Tests](https://img.shields.io/badge/tests-65%20passing-brightgreen)
-![Coverage](https://img.shields.io/badge/line%20coverage-96.8%25-brightgreen)
+![Tests](https://img.shields.io/badge/tests-68%20passing-brightgreen)
+![Coverage](https://img.shields.io/badge/line%20coverage-100%25-brightgreen)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
 <picture>
@@ -164,19 +164,19 @@ flowchart TB
 | Suite | Tests | What it proves |
 |---|---:|---|
 | `PawtomMathTest` | 13 | The overview's reference vectors; `erf` symmetry and bounds; integral non-negativity, monotonicity and additivity. |
-| `PawtomHookTest` | 30 | Charge vs. a plain pool (exact in and exact out); windows across blocks; σ updates and bounds under wash trading; adaptive window; Quoter equals settlement; donation to LPs; JIT sniping regression; gas. |
+| `PawtomHookTest` | 33 | Charge vs. a plain pool (exact in and exact out); windows across blocks; σ updates and bounds under wash trading; adaptive window, including at the σ floor; parameter validation; Quoter equals settlement; donation to LPs; JIT sniping regression; gas. |
 | `PawtomInvariantsTest` | 9 | Split-invariance (one block, across blocks in a window, large moves); 0 ≤ charge ≤ cap; never reverts; toward-μc trades pay the base fee. |
 | `PawtomParityTest` | 2 | Swap-by-swap parity with the Python model, fixed and adaptive windows (≤ 1e-4). |
 | `PawtomHistoryTest` | 1 | **2,190 days of real ETH/USDC** replayed through the hook; every output and charge matches the model (≤ 1e-6). |
 | `PawtomFork…` | 4 | Real deployments on Unichain Sepolia and Unichain mainnet (skipped without an RPC URL). |
 | Template `EasyPosmTest` | 6 | Position-manager helpers. |
-| **Total** | **65** | 18 fuzz tests run 1,000 cases each in CI. |
+| **Total** | **68** | 18 fuzz tests run 1,000 cases each in CI. |
 
 | Coverage (`src/`) | Lines | Statements | Branches | Functions |
 |---|---:|---:|---:|---:|
-| `PawtomHook.sol` | 96.1% | 92.0% | 80.0% | 94.4% |
-| `PawtomMath.sol` | 100% | 96.2% | 91.7% | 100% |
-| **Total** | **96.8%** | **92.9%** | **84.8%** | **95.2%** |
+| `PawtomHook.sol` | 100% | 96.3% | 80.6% | 100% |
+| `PawtomMath.sol` | 100% | 96.2% | 91.3% | 100% |
+| **Total** | **100%** | **96.2%** | **84.8%** | **100%** |
 
 ### Gas
 
@@ -184,13 +184,13 @@ Overhead against a plain v4 pool, measured with cold storage as on a real chain 
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/img/gas-dark.png">
-  <img alt="Bar chart: extra gas per swap. Original design 96.7k first swap and 49.1k later swap; shipped design 38.6k and 39.7k, both under the 40k target" src="assets/img/gas-light.png" width="760">
+  <img alt="Bar chart: extra gas per swap. Original design 96.7k first swap and 49.1k later swap; shipped design about 38.5k and 39.6k, both under the 40k target" src="assets/img/gas-light.png" width="760">
 </picture>
 
 | Swap | Original design | Shipped |
 |---|---:|---:|
-| First swap in a window (collapse + charge) | 96.7k | **38.6k** |
-| Later swap in a window (charge) | 49.1k | **39.7k** |
+| First swap in a window (collapse + charge) | 96.7k | **38.5k** |
+| Later swap in a window (charge) | 49.1k | **39.6k** |
 
 ### Six years of real ETH/USDC through the hook
 
@@ -213,22 +213,33 @@ flowchart LR
 
 ### Competition backtest (six years of minute data)
 
-[`model/backtest.py`](model/backtest.py) re-implements the product overview's method over 3,153,616 minutes. Each pool competes with a plain 5 bps v4 pool for routed retail flow and faces one profit-maximising CEX-DEX arbitrage per minute. Experiment A is Pawtom (4.5 bps + collapse charge); experiment B, the control, is a plain 4.5 bps pool, so A − B isolates what the charge adds beyond undercutting the rival. Retail volume is the key unknown, so it is swept; three seeds per point agree within 0.03 pp.
+[`model/backtest.py`](model/backtest.py) re-implements the product overview's method over 3,153,616 minutes. Each market has two pools of equal capital that compete for routed retail flow, and each pool faces one profit-maximising CEX-DEX arbitrage per minute. One pool is always a standard 5 bps v4 pool; the other is
+
+- **Pawtom** (4.5 bps + collapse charge),
+- the **status quo**: another standard 5 bps pool, or
+- a **plain 4.5 bps** pool, to separate what the charge adds from simply undercutting the fee.
+
+Retail volume is the key unknown, so it is swept from 1 to 16 orders a minute; three seeds per point agree within 0.03 pp.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/img/progression-dark.gif">
+  <img alt="Animation over six years, month by month: cumulative LP loss indexed to the status quo settles near 91 for Pawtom against 100 for a standard 5 bps pool and 99.8 for a plain 4.5 bps pool; the average retail price across the market stays near 4.64 bps with Pawtom, 5.05 bps in the status quo and 4.60 bps with a plain 4.5 bps pool" src="assets/img/progression-light.gif" width="760">
+</picture>
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/img/backtest-dark.png">
-  <img alt="Bar chart: Pawtom LP P&L minus the control's, per year, by retail orders per minute: +25.4 at 1, +23.3 at 2, +19.0 at 4, +10.1 at 8 and −7.4 at 16" src="assets/img/backtest-light.png" width="760">
+  <img alt="Bar chart: with Pawtom instead of a standard 5 bps pool, LP loss is 9.5, 9.5, 9.3, 8.9 and 7.8 percent smaller and the market's retail price 10.4, 9.4, 8.2, 6.8 and 5.5 percent lower at 1, 2, 4, 8 and 16 retail orders per minute" src="assets/img/backtest-light.png" width="760">
 </picture>
 
-| Retail orders / min | Pawtom vs. control (pp/yr) | Pawtom retail share | Control retail share | Charge income (% of capital/yr) |
+| Retail orders / min | LP loss vs. status quo | Price paid by Pawtom's traders | Market-wide retail price | LP loss vs. plain 4.5 bps |
 |---:|---:|---:|---:|---:|
-| 1 | **+25.4** | 41.8% | 78.3% | 49.9 |
-| 2 | **+23.3** | 41.9% | 83.1% | 50.1 |
-| 4 | **+19.0** | 42.2% | 86.6% | 50.5 |
-| 8 | **+10.2** | 42.6% | 88.9% | 51.0 |
-| 16 | **−7.4** | 43.1% | 90.2% | 51.7 |
+| 1 | **9.5% smaller** | 4.30 vs. 5.06 bps (**15.1% less**) | **10.4% lower** | 11.5% smaller |
+| 2 | **9.5% smaller** | 4.36 vs. 5.05 bps (**13.7% less**) | **9.4% lower** | 10.8% smaller |
+| 4 | **9.3% smaller** | 4.44 vs. 5.05 bps (**12.1% less**) | **8.2% lower** | 9.1% smaller |
+| 8 | **8.9% smaller** | 4.51 vs. 5.05 bps (**10.7% less**) | **6.8% lower** | 5.3% smaller |
+| 16 | **7.8% smaller** | 4.55 vs. 5.05 bps (**9.8% less**) | **5.5% lower** | 4.8% larger |
 
-**Reading it.** The charge recovers about half of capital per year from arbitrage and cuts arbitrage losses from 226% to 197% of capital per year. In exchange Pawtom wins about 42% of retail flow instead of 78–90%. While arbitrage dominates a pool's flow Pawtom comes out ahead; once retail fee income dominates (around 12 orders a minute in this model) the plainly cheaper pool wins. **Absolute P&L is negative for every pool** here: a fixed 40× concentrated position through 2021's volatility has very large LVR. Treat only the difference between pools as meaningful. The overview's own backtest reported one point on this curve (+0.39 pp over six months).
+**Reading it.** Compared with the status quo, Pawtom cuts LPs' cumulative six-year loss by 8–10% *and* lowers what retail traders pay. The collapse charge recovers about half of LP capital per year from arbitrageurs, who are the ones paying more. A plain 4.5 bps pool would lower the market's retail price slightly more (about 9%), but it only beats the status quo for LPs when retail flow is heavy. **Absolute P&L is negative for every pool** in this model, because a fixed 40× concentrated position through 2021's volatility has very large LVR, so only the differences between markets are meaningful.
 
 ### On Unichain forks
 
@@ -357,7 +368,7 @@ To rehearse first, fork Unichain Sepolia locally (`anvil --fork-url https://sepo
 - **Cross-window splitting.** An arbitrageur can still spread a move over several windows; each window's dead zone is free. The window length bounds this.
 - **Volatility manipulation.** Wash trading to move σ pays fees and charges, and σ is clamped to `[sigmaMin, sigmaMax]`.
 - **Model results.** The backtest has no gas, idealised arbitrage, non-strategic pools, fixed 40× concentration and an assumed retail intensity. The next validation step is replaying real Uniswap ETH/USDC swaps with real ordering.
-- **Not audited.**
+- **Review.** An internal security review (Slither plus a manual vulnerability checklist) is in [`audit/2026-11-internal-review.md`](audit/2026-11-internal-review.md): five findings fixed, the rest acknowledged as by-design or bounded. It is **not a professional audit**.
 
 ## Repository layout
 
@@ -376,6 +387,7 @@ model/verify_replay.py                   check an on-chain replay against the mo
 model/backtest.py                        six-year competition backtest
 model/figures.py                         README figures
 assets/img/                              figures and animation (light and dark)
+audit/2026-11-internal-review.md         internal security review
 ```
 
 ## References
