@@ -47,8 +47,9 @@ contract PawtomHook is BaseHook {
 
     /// @notice Per-pool measurement state (one slot).
     struct State {
-        uint40 lastCollapse; // 0 = pool not initialised
-        uint32 interval; // current window T, seconds
+        uint32 lastCollapse; // 0 = pool not initialised (seconds; fits until 2106)
+        uint24 interval; // current window T, seconds (<= MAX_INTERVAL)
+        uint8 flags; // CUSTOM_PARAMS | HAS_ACCRUED
         int80 muC; // reference log-price, 1e18
         uint104 sigma2; // per-second variance, 1e18
     }
@@ -79,21 +80,63 @@ contract PawtomHook is BaseHook {
     ///      sigma^2 by at most ~7.5% (alpha = 0.005/min, 60 s): a single push across a window boundary cannot spike
     ///      sigma (PWT-13), while a sustained rise in volatility still doubles it within about ten windows.
     uint256 internal constant MAX_SAMPLE_RATIO = 16;
+    /// @dev Transient slot for the log-price at the start of the current swap. One slot serves every pool: a pool's
+    ///      afterSwap always follows its own beforeSwap with no other swap in between.
     bytes32 internal constant U_START_SLOT = keccak256("pawtom.uStart");
+    /// @dev State.flags: the pool has its own parameters in storage (else the immutable defaults apply); the pool
+    ///      holds charges in `accrued` waiting for the next collapse.
+    uint8 internal constant CUSTOM_PARAMS = 1;
+    uint8 internal constant HAS_ACCRUED = 2;
 
     /// @notice May set a pool's parameters before it is initialised; has no other powers.
     address public immutable owner;
 
-    Params public defaultParams;
+    // Default parameters, in bytecode so that pools using them never read parameters from storage.
+    uint24 internal immutable D_CAP;
+    uint64 internal immutable D_KW;
+    uint64 internal immutable D_KZ;
+    uint64 internal immutable D_ALPHA;
+    uint32 internal immutable D_TMIN;
+    uint32 internal immutable D_TMAX;
+    uint64 internal immutable D_KT;
+    uint64 internal immutable D_SIGMA0;
+    uint64 internal immutable D_SMIN;
+    uint64 internal immutable D_SMAX;
+
+    /// @notice A pool's parameters (written at initialisation for every pool, for reading; swaps of pools on the
+    ///         defaults use the immutable copy instead).
     mapping(PoolId => Params) public params;
-    mapping(PoolId => State) public state;
+    mapping(PoolId => State) internal _state;
     mapping(PoolId => Accrued) public accrued;
 
-    constructor(IPoolManager _poolManager, address _owner, Params memory _defaultParams) BaseHook(_poolManager) {
+    constructor(IPoolManager _poolManager, address _owner, Params memory p) BaseHook(_poolManager) {
         if (_owner == address(0)) revert NotOwner();
-        _validate(_defaultParams, 0);
+        _validate(p, 0);
         owner = _owner;
-        defaultParams = _defaultParams;
+        (D_CAP, D_KW, D_KZ, D_ALPHA, D_TMIN) = (p.capPips, p.kW, p.kZ, p.alpha, p.intervalMin);
+        (D_TMAX, D_KT, D_SIGMA0, D_SMIN, D_SMAX) = (p.intervalMax, p.kT, p.sigma0, p.sigmaMin, p.sigmaMax);
+    }
+
+    /// @notice The parameters pools use unless the owner set their own before initialisation.
+    function defaultParams() public view returns (Params memory) {
+        return Params({
+            capPips: D_CAP,
+            kW: D_KW,
+            kZ: D_KZ,
+            alpha: D_ALPHA,
+            intervalMin: D_TMIN,
+            intervalMax: D_TMAX,
+            kT: D_KT,
+            sigma0: D_SIGMA0,
+            sigmaMin: D_SMIN,
+            sigmaMax: D_SMAX
+        });
+    }
+
+    /// @notice A pool's measurement state.
+    function state(PoolId id) external view returns (uint40 lastCollapse, uint32 interval, int80 muC, uint104 sigma2) {
+        State memory s = _state[id];
+        return (s.lastCollapse, s.interval, s.muC, s.sigma2);
     }
 
     function getHookPermissions() public pure override returns (Hooks.Permissions memory) {
@@ -119,7 +162,7 @@ contract PawtomHook is BaseHook {
     function setPoolParams(PoolKey calldata key, Params calldata p) external {
         if (msg.sender != owner) revert NotOwner();
         PoolId id = key.toId();
-        if (state[id].lastCollapse != 0) revert PoolAlreadyInitialized();
+        if (_state[id].lastCollapse != 0) revert PoolAlreadyInitialized();
         _validate(p, key.fee);
         params[id] = p;
         emit PoolParamsSet(id, p);
@@ -133,8 +176,9 @@ contract PawtomHook is BaseHook {
     /// @notice Current packet width w and dead zone z of a pool (1e18 log units).
     function widths(PoolKey calldata key) external view returns (int256 w, int256 z) {
         PoolId id = key.toId();
-        Params storage p = params[id];
-        return _widths(p.kW, p.kZ, state[id], key.fee);
+        State memory s = _state[id];
+        (, uint256 kW, uint256 kZ) = _chargeParams(id, s.flags);
+        return _widths(kW, kZ, s, key.fee);
     }
 
     function _afterInitialize(address, PoolKey calldata key, uint160 sqrtPriceX96, int24)
@@ -145,15 +189,19 @@ contract PawtomHook is BaseHook {
         if (key.fee.isDynamicFee()) revert DynamicFeeNotSupported();
         PoolId id = key.toId();
         Params memory p = params[id];
+        uint8 flags = CUSTOM_PARAMS;
         if (p.capPips == 0) {
-            p = defaultParams;
+            p = defaultParams();
             _validate(p, key.fee); // custom params were validated against this fee in setPoolParams
             params[id] = p;
+            flags = 0;
         }
         uint256 sigma2 = uint256(p.sigma0) * p.sigma0 / WAD;
-        state[id] = State({
-            lastCollapse: uint40(block.timestamp),
-            interval: uint32(_nextInterval(p, sigma2, key.fee)),
+        // forge-lint: disable-next-line(unsafe-typecast)
+        _state[id] = State({
+            lastCollapse: uint32(block.timestamp),
+            interval: uint24(_nextInterval(p, sigma2, key.fee)),
+            flags: flags,
             muC: int80(logPrice(sqrtPriceX96)),
             sigma2: uint104(sigma2)
         });
@@ -173,13 +221,14 @@ contract PawtomHook is BaseHook {
         // behind it: with none, any dust swap can move the price anywhere (to MIN/MAX_TICK after a drain), and a
         // reference taken there would charge the swap that restores the price. Until then mu_c keeps the last
         // backed price and sigma is not updated.
-        State memory s = state[id];
+        State memory s = _state[id];
         if (block.timestamp >= uint256(s.lastCollapse) + s.interval && poolManager.getLiquidity(id) > 0) {
+            bool held = s.flags & HAS_ACCRUED != 0;
             _collapse(id, key.fee, s, u);
-            _donateAccrued(key, id);
+            if (held) _donateAccrued(key, id);
         }
 
-        bytes32 slot = _uStartSlot(id);
+        bytes32 slot = U_START_SLOT;
         assembly ("memory-safe") {
             tstore(slot, u)
         }
@@ -204,23 +253,22 @@ contract PawtomHook is BaseHook {
     {
         PoolId id = key.toId();
         uint256 avgK;
+        uint256 cap;
         {
             int256 uStart;
-            bytes32 slot = _uStartSlot(id);
+            bytes32 slot = U_START_SLOT;
             assembly ("memory-safe") {
                 uStart := tload(slot)
             }
             (uint160 sqrtPriceX96,,,) = poolManager.getSlot0(id);
-            avgK = _avgK(id, key.fee, uStart, logPrice(sqrtPriceX96));
+            (avgK, cap) = _avgK(id, key.fee, uStart, logPrice(sqrtPriceX96));
             if (avgK == 0) return 0;
         }
 
         // The unspecified side is the output of an exact-input swap and the input of an exact-output swap.
         bool specifiedIs0 = (swapParams.amountSpecified < 0) == swapParams.zeroForOne;
         int128 unspecified = specifiedIs0 ? delta.amount1() : delta.amount0();
-        charge = FixedPointMathLib.fullMulDivUp(
-            FixedPointMathLib.abs(int256(unspecified)), uint256(params[id].capPips) * avgK, PIPS * WAD
-        );
+        charge = FixedPointMathLib.fullMulDivUp(FixedPointMathLib.abs(int256(unspecified)), cap * avgK, PIPS * WAD);
         if (charge == 0) return 0;
 
         Currency currency = specifiedIs0 ? key.currency1 : key.currency0;
@@ -234,17 +282,24 @@ contract PawtomHook is BaseHook {
             Accrued storage acc = accrued[id];
             if (specifiedIs0) acc.amount1 += uint128(charge);
             else acc.amount0 += uint128(charge);
+            _state[id].flags |= HAS_ACCRUED;
             poolManager.mint(address(this), currency.toId(), charge);
         }
     }
 
-    function _avgK(PoolId id, uint24 fee, int256 uStart, int256 uEnd) internal view returns (uint256 avgK) {
-        if (uEnd == uStart) return 0;
-        State memory s = state[id];
-        Params storage p = params[id]; // kW and kZ share the first slot
-        (int256 w, int256 z) = _widths(p.kW, p.kZ, s, fee);
+    function _avgK(PoolId id, uint24 fee, int256 uStart, int256 uEnd)
+        internal
+        view
+        returns (uint256 avgK, uint256 cap)
+    {
+        if (uEnd == uStart) return (0, 0);
+        State memory s = _state[id];
+        uint256 kW;
+        uint256 kZ;
+        (cap, kW, kZ) = _chargeParams(id, s.flags);
+        (int256 w, int256 z) = _widths(kW, kZ, s, fee);
         int256 a = PawtomMath.awayInt(uStart, uEnd, s.muC, w, z);
-        if (a <= 0) return 0;
+        if (a <= 0) return (0, cap);
         avgK = FixedPointMathLib.mulDivUp(uint256(a), WAD, FixedPointMathLib.dist(uEnd, uStart));
         if (avgK > WAD) avgK = WAD;
     }
@@ -255,6 +310,17 @@ contract PawtomHook is BaseHook {
         w = int256(kW * sigma * sqrtT / (WAD * WAD));
         if (w == 0) w = 1;
         z = _deadZone(kZ, fee);
+    }
+
+    /// @dev cap, kW and kZ: from the immutable defaults, or from storage (one slot) for a pool with its own.
+    function _chargeParams(PoolId id, uint8 flags) internal view returns (uint256 cap, uint256 kW, uint256 kZ) {
+        if (flags & CUSTOM_PARAMS == 0) return (D_CAP, D_KW, D_KZ);
+        Params storage p = params[id]; // capPips, kW and kZ share the first slot
+        return (p.capPips, p.kW, p.kZ);
+    }
+
+    function _paramsOf(PoolId id, uint8 flags) internal view returns (Params memory) {
+        return flags & CUSTOM_PARAMS == 0 ? defaultParams() : params[id];
     }
 
     function _deadZone(uint256 kZ, uint24 fee) internal pure returns (int256) {
@@ -275,7 +341,7 @@ contract PawtomHook is BaseHook {
     /// @dev mu_c <- u, and the move since the last collapse (prices only move through swaps) is folded into the
     ///      per-second variance with weight 1 - (1 - alpha)^dt.
     function _collapse(PoolId id, uint24 fee, State memory s, int256 u) internal {
-        Params memory p = params[id];
+        Params memory p = _paramsOf(id, s.flags);
         uint256 dt = block.timestamp - s.lastCollapse;
         if (dt > MAX_GAP) dt = MAX_GAP;
 
@@ -296,8 +362,13 @@ contract PawtomHook is BaseHook {
         uint256 interval = _nextInterval(p, sigma2, fee);
         // Bounded: |u| < 2^79, sigma2 <= 1e18, interval <= MAX_INTERVAL.
         // forge-lint: disable-next-line(unsafe-typecast)
-        state[id] = State({
-            lastCollapse: uint40(block.timestamp), interval: uint32(interval), muC: int80(u), sigma2: uint104(sigma2)
+        // A collapse donates any held charges (see _beforeSwap), so HAS_ACCRUED clears.
+        _state[id] = State({
+            lastCollapse: uint32(block.timestamp),
+            interval: uint24(interval),
+            flags: s.flags & CUSTOM_PARAMS,
+            muC: int80(u),
+            sigma2: uint104(sigma2)
         });
         emit Collapse(id, u, FixedPointMathLib.sqrt(sigma2 * WAD), interval);
     }
@@ -305,17 +376,12 @@ contract PawtomHook is BaseHook {
     /// @dev Donates held charges at a collapse, which only happens with in-range liquidity (donate reverts without).
     function _donateAccrued(PoolKey calldata key, PoolId id) internal {
         Accrued memory a = accrued[id];
-        if (a.amount0 == 0 && a.amount1 == 0) return;
 
         delete accrued[id];
         emit Donated(id, a.amount0, a.amount1);
         poolManager.donate(key, a.amount0, a.amount1, "");
         if (a.amount0 > 0) poolManager.burn(address(this), key.currency0.toId(), a.amount0);
         if (a.amount1 > 0) poolManager.burn(address(this), key.currency1.toId(), a.amount1);
-    }
-
-    function _uStartSlot(PoolId id) internal pure returns (bytes32) {
-        return keccak256(abi.encode(id, U_START_SLOT));
     }
 
     /// @dev kW, kZ and kT are uint64, so at most ~18.4 (1e18 fixed point).
