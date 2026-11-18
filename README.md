@@ -1,26 +1,244 @@
+<div align="center">
+
 # Pawtom Swap
 
+**A Uniswap v4 hook that prices the information a trade takes.**
 *Paw* (Schrödinger's cat) + *atom* (Heisenberg's uncertainty) = **Pawtom**.
 
-A Uniswap v4 hook that charges every swap the pool's normal LP fee **plus a collapse charge for the quantum overlap it destroys**. Small retail trades and trades back toward the last measured price pay about the base fee. Large displacements, typically arbitrage after a CEX move or a jump, pay up to a cap. The charge goes straight to the LPs who were in range for the trade.
+[![CI](https://github.com/Prakhar-30/Pawtom-Swap/actions/workflows/test.yml/badge.svg)](https://github.com/Prakhar-30/Pawtom-Swap/actions/workflows/test.yml)
+![Solidity](https://img.shields.io/badge/Solidity-0.8.30-363636?logo=solidity)
+![Foundry](https://img.shields.io/badge/Foundry-1.9.0-orange)
+![Uniswap v4](https://img.shields.io/badge/Uniswap-v4%20hook-ff007a)
+![Tests](https://img.shields.io/badge/tests-65%20passing-brightgreen)
+![Coverage](https://img.shields.io/badge/line%20coverage-96.8%25-brightgreen)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-Built on the [Uniswap v4 hook template](https://github.com/uniswapfoundation/v4-template) with Foundry.
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/img/collapse-dark.gif">
+  <img alt="Animation: an arbitrage drags the price away from the measured state and pays for the lost overlap, then the next window collapses onto the new price and the rate returns to the base fee" src="assets/img/collapse-light.gif" width="820">
+</picture>
+
+</div>
+
+Every swap pays the pool's normal LP fee **plus a collapse charge for the quantum overlap it destroys**. Retail trades near the last measured price pay the base fee. Trades that drag the price far from it, typically arbitrage after a CEX move, pay up to a cap. The charge goes straight to the LPs who were in range for that trade.
+
+## Contents
+
+- [Why](#why)
+- [How it works](#how-it-works)
+- [Architecture](#architecture)
+- [Results and test metrics](#results-and-test-metrics)
+- [Parameters](#parameters)
+- [Design decisions](#design-decisions)
+- [Getting started](#getting-started)
+- [Deploying to Unichain Sepolia](#deploying-to-unichain-sepolia)
+- [Security and limitations](#security-and-limitations)
+- [Repository layout](#repository-layout)
+- [References](#references)
+
+## Why
+
+Liquidity providers lose money to arbitrageurs every time the pool's price lags the market: *loss-versus-rebalancing* (LVR). A flat fee can't tell an arbitrageur from a retail trader, so raising it to cover LVR drives retail flow away. Pawtom charges by **how far a trade moves the price from where it was last measured**. Small, uninformed trades barely move it and pay the base fee; arbitrage moves it a lot and pays for it.
 
 ## How it works
 
-All prices are log-prices, `u = ln P`.
+All prices are log-prices, `u = ln P`. The physics maps onto the pool like this:
 
 | Physics | Pool |
 |---|---|
-| Measurement / collapse | The first swap after the collapse window `T` has elapsed sets the reference `μc` = the current price. Every swap in that window, across any number of blocks, is measured against the same `μc`. |
-| Schrödinger free spreading | The price state is a Gaussian packet of width `w = k_w · σ · √T`, where `σ` is an EWMA of per-second log-price volatility. |
-| Heisenberg floor | The base fee already prices ±`f₀` of uncertainty, so moves within the dead zone `z = k_z · f₀` of `μc` are never charged. |
-| Born fidelity | A displacement `d` beyond the dead zone keeps overlap `F = exp(−d²/2w²)` with the collapsed state; the decoherence kernel is `K = 1 − F`. |
-| Path integral | A trade pays `c · avg(K) · |amount|`, with `K` averaged over the part of its own price path that moves away from `μc`. The integral is additive, so splitting a trade inside a window doesn't reduce the charge. |
+| **Measurement / collapse** | The first swap after the collapse window `T` has elapsed sets the reference `μc` to the current price. Every swap in that window, across any number of blocks, is measured against it. |
+| **Schrödinger free spreading** | Between measurements the price state is a Gaussian packet of width `w = k_w · σ · √T`, where `σ` is an EWMA of per-second log-price volatility. |
+| **Heisenberg floor** | The base fee already prices ±`f₀` of uncertainty, so moves within the dead zone `z = k_z · f₀` of `μc` are never charged. |
+| **Born fidelity** | A displacement `d` beyond the dead zone keeps overlap `F = exp(−d²/2w²)` with the collapsed state; the decoherence kernel is `K = 1 − F`. |
+| **Path integral** | A trade pays `c · avg(K) · |amount|`, with `K` averaged over the part of its own price path that moves away from `μc`. The integral is additive, so splitting a trade inside a window doesn't reduce the charge. |
 
-The closed form of the path integral, the `erf` approximation (Abramowitz–Stegun 7.1.26) and its fixed-point implementation are in [`src/libraries/PawtomMath.sol`](src/libraries/PawtomMath.sol). A stdlib-only Python reference model is in [`model/pawtom_model.py`](model/pawtom_model.py).
+The integral has a closed form, `∫ₐᵇ K dx = (b − a) − w·√(π/2)·[erf(b/w√2) − erf(a/w√2)]`, evaluated on-chain in 1e18 fixed point with the Abramowitz–Stegun 7.1.26 `erf`.
 
-The charge is taken in the swap's unspecified currency (output for exact-input swaps, input for exact-output) through `afterSwapReturnDelta`, rounded in favour of LPs, and donated in the same swap to the in-range LPs. The v4 Quoter returns exactly what the swap settles.
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/img/rate-vs-move-dark.png">
+  <img alt="Line chart: total rate paid against the price move away from the collapse point. Flat at the 4.5 bps base fee inside the dead zone, rising to 29.5 bps at a 35.5 bps arbitrage move and approaching the 44.5 bps cap" src="assets/img/rate-vs-move-light.png" width="760">
+</picture>
+
+### Lifecycle of a swap
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor Trader
+    participant Router as Router / Quoter
+    participant PM as PoolManager
+    participant Hook as PawtomHook
+    participant LPs as In-range LPs
+
+    Trader->>Router: swap(exact in or out)
+    Router->>PM: unlock → swap(key, params)
+    PM->>Hook: beforeSwap
+    alt window T has elapsed since the last collapse
+        Hook->>Hook: donate any held charges
+        Hook->>Hook: collapse: μc ← u, update σ, next T
+    end
+    Hook->>Hook: remember u_start (transient storage)
+    Hook-->>PM: no delta, no fee override
+    PM->>PM: swap along the curve (LP fee f₀)
+    PM->>Hook: afterSwap(delta)
+    Hook->>Hook: avg K over u_start → u_end beyond the dead zone
+    Hook->>Hook: charge = c · avg K · |unspecified amount| (rounded up)
+    alt in-range liquidity after the swap
+        Hook->>PM: donate(charge)
+        PM-->>LPs: fee growth += charge
+    else no in-range liquidity
+        Hook->>PM: mint ERC-6909 claims (held until the next collapse)
+    end
+    Hook-->>PM: afterSwapReturnDelta = +charge
+    PM-->>Router: trader delta, net of the charge
+    Router-->>Trader: output (exact in) is reduced / input (exact out) is increased
+```
+
+### How the charge is computed
+
+```mermaid
+flowchart LR
+    A["u_start, u_end, μc"] --> B{"moving away from μc?"}
+    B -- "no (toward μc)" --> Z["charge = 0<br/>base fee only"]
+    B -- yes --> C{"beyond the dead zone<br/>|u − μc| > z?"}
+    C -- no --> Z
+    C -- yes --> D["A = ∫ K(u − μc) du<br/>over the away part"]
+    D --> E["avg K = A / |u_end − u_start|"]
+    E --> F["charge = c · avg K · |amount|"]
+```
+
+### Collapse windows
+
+```mermaid
+stateDiagram-v2
+    direction LR
+    [*] --> Measured: pool initialised (μc = price, σ = σ₀)
+    Measured --> Measured: swap within T: charged against the same μc
+    Measured --> Collapse: first swap after T
+    Collapse --> Measured: μc ← price, σ ← EWMA(move²/Δt), T ← fixed or clamp((k_T·z/σ)²)
+```
+
+## Architecture
+
+```mermaid
+flowchart TB
+    subgraph onchain["On-chain"]
+        PM["Uniswap v4 PoolManager"]
+        Hook["PawtomHook<br/>afterInitialize · beforeSwap · afterSwap<br/>afterSwapReturnDelta"]
+        Math["PawtomMath<br/>erf · intK · awayInt"]
+        PM <--> Hook
+        Hook --> Math
+    end
+    subgraph offchain["Off-chain validation"]
+        Data["Binance ETH/USDT<br/>1-minute data, 6 years"]
+        Model["Python reference model<br/>model/pawtom_model.py"]
+        BT["Competition backtest<br/>model/backtest.py"]
+        Hist["Daily replay vectors<br/>model/history.py"]
+        Data --> BT
+        Data --> Hist
+        Model --> BT
+        Model --> Hist
+    end
+    subgraph tests["Foundry test suite"]
+        Unit["Math · hook · invariants"]
+        Parity["Parity with the model"]
+        HistT["6-year replay through the real hook"]
+        Fork["Unichain Sepolia / mainnet forks"]
+    end
+    Hist --> HistT
+    Model --> Parity
+    Unit --> Hook
+    Parity --> Hook
+    HistT --> Hook
+    Fork --> PM
+```
+
+| Contract | Role |
+|---|---|
+| [`src/PawtomHook.sol`](src/PawtomHook.sol) | The hook: per-pool parameters and state, collapse windows, the charge, donation. |
+| [`src/libraries/PawtomMath.sol`](src/libraries/PawtomMath.sol) | Pure 1e18 fixed-point maths: `erf`, the closed-form integral `intK`, and `awayInt`. |
+
+## Results and test metrics
+
+### Test suite
+
+| Suite | Tests | What it proves |
+|---|---:|---|
+| `PawtomMathTest` | 13 | The overview's reference vectors; `erf` symmetry and bounds; integral non-negativity, monotonicity and additivity. |
+| `PawtomHookTest` | 30 | Charge vs. a plain pool (exact in and exact out); windows across blocks; σ updates and bounds under wash trading; adaptive window; Quoter equals settlement; donation to LPs; JIT sniping regression; gas. |
+| `PawtomInvariantsTest` | 9 | Split-invariance (one block, across blocks in a window, large moves); 0 ≤ charge ≤ cap; never reverts; toward-μc trades pay the base fee. |
+| `PawtomParityTest` | 2 | Swap-by-swap parity with the Python model, fixed and adaptive windows (≤ 1e-4). |
+| `PawtomHistoryTest` | 1 | **2,190 days of real ETH/USDC** replayed through the hook; every output and charge matches the model (≤ 1e-6). |
+| `PawtomFork…` | 4 | Real deployments on Unichain Sepolia and Unichain mainnet (skipped without an RPC URL). |
+| Template `EasyPosmTest` | 6 | Position-manager helpers. |
+| **Total** | **65** | 18 fuzz tests run 1,000 cases each in CI. |
+
+| Coverage (`src/`) | Lines | Statements | Branches | Functions |
+|---|---:|---:|---:|---:|
+| `PawtomHook.sol` | 96.1% | 92.0% | 80.0% | 94.4% |
+| `PawtomMath.sol` | 100% | 96.2% | 91.7% | 100% |
+| **Total** | **96.8%** | **92.9%** | **84.8%** | **95.2%** |
+
+### Gas
+
+Overhead against a plain v4 pool, measured with cold storage as on a real chain (`isolate = true`). The same numbers reproduce on a fork of the real Unichain Sepolia deployment, where a plain swap costs 106.6k gas.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/img/gas-dark.png">
+  <img alt="Bar chart: extra gas per swap. Original design 96.7k first swap and 49.1k later swap; shipped design 38.6k and 39.7k, both under the 40k target" src="assets/img/gas-light.png" width="760">
+</picture>
+
+| Swap | Original design | Shipped |
+|---|---:|---:|
+| First swap in a window (collapse + charge) | 96.7k | **38.6k** |
+| Later swap in a window (charge) | 49.1k | **39.7k** |
+
+### Six years of real ETH/USDC through the hook
+
+[`model/history.py`](model/history.py) turns Binance's minute data (Nov 2020 – Oct 2026) into 2,191 daily closes. [`test/PawtomHistoryTest`](test/PawtomHistory.t.sol) moves a Pawtom pool to each day's close, one 1 s window per day, and checks every output and charge against the model. All 2,190 steps match. 2,141 of the 2,190 days are charged, 9.26 bps of arbitrage output on average.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/img/history-dark.png">
+  <img alt="Two stacked charts: ETH price from about 400 to 4,800 and back to 2,256 USD over 2020 to 2026, and the collapse charge per day in basis points, mostly under 10 bps with spikes up to about 30 bps on large daily moves" src="assets/img/history-light.png" width="760">
+</picture>
+
+```mermaid
+flowchart LR
+    B["Binance 1-minute<br/>ETH/USDT, 6 years"] --> H["model/history.py<br/>daily closes + expected<br/>output & charge per step"]
+    H --> T["Foundry: replay through<br/>the real hook (CI)"]
+    H --> S["script/04_ReplayHistory.s.sol<br/>replay on Unichain Sepolia"]
+    S --> V["model/verify_replay.py<br/>re-run the model with the<br/>real block timestamps"]
+    T --> OK1["2,190 / 2,190 match"]
+    V --> OK2["fork rehearsal:<br/>120 / 120 match, 100.000000%"]
+```
+
+### Competition backtest (six years of minute data)
+
+[`model/backtest.py`](model/backtest.py) re-implements the product overview's method over 3,153,616 minutes. Each pool competes with a plain 5 bps v4 pool for routed retail flow and faces one profit-maximising CEX-DEX arbitrage per minute. Experiment A is Pawtom (4.5 bps + collapse charge); experiment B, the control, is a plain 4.5 bps pool, so A − B isolates what the charge adds beyond undercutting the rival. Retail volume is the key unknown, so it is swept; three seeds per point agree within 0.03 pp.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/img/backtest-dark.png">
+  <img alt="Bar chart: Pawtom LP P&L minus the control's, per year, by retail orders per minute: +25.4 at 1, +23.3 at 2, +19.0 at 4, +10.1 at 8 and −7.4 at 16" src="assets/img/backtest-light.png" width="760">
+</picture>
+
+| Retail orders / min | Pawtom vs. control (pp/yr) | Pawtom retail share | Control retail share | Charge income (% of capital/yr) |
+|---:|---:|---:|---:|---:|
+| 1 | **+25.4** | 41.8% | 78.3% | 49.9 |
+| 2 | **+23.3** | 41.9% | 83.1% | 50.1 |
+| 4 | **+19.0** | 42.2% | 86.6% | 50.5 |
+| 8 | **+10.2** | 42.6% | 88.9% | 51.0 |
+| 16 | **−7.4** | 43.1% | 90.2% | 51.7 |
+
+**Reading it.** The charge recovers about half of capital per year from arbitrage and cuts arbitrage losses from 226% to 197% of capital per year. In exchange Pawtom wins about 42% of retail flow instead of 78–90%. While arbitrage dominates a pool's flow Pawtom comes out ahead; once retail fee income dominates (around 12 orders a minute in this model) the plainly cheaper pool wins. **Absolute P&L is negative for every pool** here: a fixed 40× concentrated position through 2021's volatility has very large LVR. Treat only the difference between pools as meaningful. The overview's own backtest reported one point on this curve (+0.39 pp over six months).
+
+### On Unichain forks
+
+| Fork | Check | Result |
+|---|---|---|
+| Unichain mainnet, ETH/USDC at the live 5 bps pool's price and liquidity | 35.5 bps arbitrage | **25.05 bps** on top of the base fee (overview: ~25) |
+| | 1 bp retail buy | base fee only |
+| Unichain Sepolia, canonical v4 deployment | Quoter vs. settlement | equal |
+| | Deploy → pool → liquidity → swaps (scripts, ERC-20 and native ETH) | all succeed |
 
 ## Parameters
 
@@ -35,85 +253,74 @@ Per pool, set by the hook owner before the pool is initialised (`setPoolParams`)
 | `sigma0` | Initial volatility per second | 0.0007/√60 (7 bps per minute) |
 | `sigmaMin`, `sigmaMax` | Volatility clamp | `sigma0/3` … `3·sigma0` |
 | `alpha` | EWMA weight per second | 0.005 per minute |
-| `intervalMin`, `intervalMax` | Collapse window `T` in seconds | 60, 60 (fixed) |
-| `kT` | Adaptive window: `T = clamp((kT·z/σ)², min, max)` | 1.5 (unused while fixed) |
+| `intervalMin`, `intervalMax` | Collapse window `T`, seconds | 60, 60 (fixed) |
+| `kT` | Adaptive window `T = clamp((kT·z/σ)², min, max)` | 1.5 (unused while fixed) |
 
-Other classes from the product overview: USDC/USDT 1 bp (`f₀` = 0.9 bps, `c` = 3 bps, `kZ` = 0.5) is a small gain; the ETH/USDC 30 bps class is not recommended. Recalibrate `sigma0` for the pair you deploy.
+Other classes from the overview: USDC/USDT 1 bp (`f₀` = 0.9 bps, `c` = 3 bps, `kZ` = 0.5) is a small gain; the ETH/USDC 30 bps class is not recommended. Recalibrate `sigma0` for the pair you deploy.
 
-**Choosing `T`.** The window should be long enough that a typical move within it exceeds the dead zone. Otherwise an arbitrageur can follow the CEX price in steps that each stay inside it and pay nothing. That happens below roughly 25 s for ETH. The arbitrage trade probability in Milionis, Moallemi and Roughgarden's fee model reaches 50% at `T ≈ 2(γ/σ)²`, about 50 s for ETH, and the backtest used 60 s, so 30–120 s is the sensible range. The adaptive window (`intervalMin < intervalMax`) keeps the move per window constant as volatility changes, but it hasn't been backtested yet, so the fixed 60 s window is the default.
+**Choosing `T`.** A typical move within one window should exceed the dead zone, or an arbitrageur can follow the CEX price in steps that each stay inside it and pay nothing; for ETH that happens below about 25 s. In Milionis, Moallemi and Roughgarden's fee model the chance of an arbitrage trade reaches 50% at `T ≈ 2(γ/σ)²`, about 50 s for ETH, and the backtest measures every 60 s, so 30–120 s is the sensible range. The adaptive window keeps the move per window constant as volatility changes, but it hasn't been backtested, so the fixed 60 s window is the default.
 
-## Changes from the original design
+## Design decisions
 
-The [product overview](https://claude.ai/artifact/JYpkXjFWkLcv5sHmU9KHsh) specified a collapse at the first swap of every block and donating charges at the next block. Testing changed both:
+The [product overview](https://claude.ai/artifact/JYpkXjFWkLcv5sHmU9KHsh) collapsed the state at the first swap of every block and held charges for donation at the next block. Testing changed both.
 
-- **Time window instead of every block.** On Base and Unichain (1–2 s blocks) a per-block collapse lets an arbitrageur walk a 35 bps move in ~3.5 bps steps, one per block, each inside the 4.5 bps dead zone, paying nothing. With a 60 s window the same walk pays the full charge, and the hook reproduces the backtest's one-minute behaviour (parity with the Python model to about 1e-8).
-- **Immediate donation instead of holding charges.** With held charges, a JIT position of 99× the pool added after a charged trade, plus a dust swap to trigger the donation, collected 98.99% of the charges in one risk-free transaction. Now each charge goes to the LPs in range for the trade that paid it. A charge is held as ERC-6909 claims only if the swap leaves no in-range liquidity, and it is donated at the next collapse that finds some.
-
-## Results
-
-Gas overhead over a plain v4 pool, measured with cold storage as on a real chain (`isolate = true`), and identical on a fork of the real Unichain Sepolia deployment:
-
-| Swap | Extra gas |
-|---|---|
-| First swap in a window (collapse + charge) | 38.6k |
-| Later swap in a window (charge) | 39.7k |
-
-On a fork of Unichain mainnet, with a hook pool started at the live ETH/USDC 5 bps pool's price and given its in-range liquidity, a 35.5 bps arbitrage pays **25.05 bps** on top of the base fee (the overview's worked example: ~25 bps) and a retail buy that moves the price 1 bp pays only the base fee.
-
-## Repository layout
-
-```
-src/PawtomHook.sol                 the hook
-src/libraries/PawtomMath.sol       erf, intK, awayInt (pure, 1e18 fixed point)
-model/pawtom_model.py              Python reference model and parity vectors
-test/PawtomMath.t.sol              reference vectors, erf and integral properties
-test/PawtomHook.t.sol              integration: charge, windows, sigma, quotes, donation, JIT, gas
-test/PawtomInvariants.t.sol        split invariance, bounds, toward-mu_c = base fee
-test/PawtomParity.t.sol            swap-by-swap parity with the Python model
-test/PawtomFork.t.sol              Unichain Sepolia and Unichain mainnet forks
-script/00_DeployHook.s.sol         mine the hook address and deploy PawtomHook
-script/01_CreatePoolAndAddLiquidity.s.sol
-script/02_AddLiquidity.s.sol
-script/03_Swap.s.sol
-script/testing/01_DeployTestTokens.s.sol   mintable test tokens for testnets
+```mermaid
+flowchart TB
+    subgraph per_block["Per-block collapse (1–2 s L2 blocks)"]
+        direction LR
+        a1["block 1: +3.5 bps"] --> a2["block 2: +3.5 bps"] --> a3["… 10 blocks: +35 bps"]
+        a3 --> a4["each step inside the<br/>4.5 bps dead zone:<br/><b>charge 0</b>"]
+    end
+    subgraph window["60 s collapse window"]
+        direction LR
+        b1["block 1: +3.5 bps"] --> b2["block 2: +3.5 bps"] --> b3["… 10 blocks: +35 bps"]
+        b3 --> b4["all measured from one μc:<br/><b>full charge</b>"]
+    end
+    per_block ~~~ window
 ```
 
-## Build and test
+| Decision | Problem found | Fix |
+|---|---|---|
+| **Time window instead of every block** | On Base and Unichain (1–2 s blocks) an arbitrageur walks a 35 bps move in ~3.5 bps steps, one per block, each inside the dead zone, and pays nothing. | Collapse once per `T` seconds, shared across blocks. With `T` = 60 s the hook reproduces the backtest's one-minute measurement (parity ~1e-8). |
+| **Immediate donation instead of holding charges** | With held charges, a JIT position of 99× the pool added after a charged trade, plus a dust swap to trigger the donation, collected **98.99%** of them in one risk-free transaction. | Donate each charge in the same swap to the LPs in range for it. A JIT LP must be in range during the charged trade and bear its price move; a regression test shows a sniper now collects **0%**. It also cut the gas overhead below 40k. |
 
-Requires [Foundry](https://getfoundry.sh) (CI uses v1.9.0) and Python 3 for the model.
+## Getting started
+
+Requires [Foundry](https://getfoundry.sh) (CI uses v1.9.0) and Python 3.
 
 ```bash
 git clone --recurse-submodules https://github.com/Prakhar-30/Pawtom-Swap.git
 cd Pawtom-Swap
 forge build
-forge test                     # unit, integration, invariant and parity tests
-python3 model/pawtom_model.py  # reference vectors and parity sequences
+forge test                       # unit, integration, invariant, parity and 6-year history tests
+python3 model/pawtom_model.py    # reference vectors and parity sequences
 ```
 
-Fork tests run only when an RPC URL is set:
+| Task | Command |
+|---|---|
+| Fork tests | `UNICHAIN_SEPOLIA_RPC_URL=https://sepolia.unichain.org UNICHAIN_RPC_URL=https://mainnet.unichain.org forge test --match-path test/PawtomFork.t.sol -vv` |
+| Coverage | `forge coverage --report summary --no-match-coverage "(test\|script)/"` |
+| Download the 6-year data (~120 MB) | `python3 model/fetch_binance.py` |
+| Rebuild the daily replay vectors | `python3 model/history.py` |
+| Run the competition backtest | `python3 model/backtest.py --seeds 3 --retail 1 2 4 8 16` (standard library only, ~20 min on 4 cores) |
+| Regenerate the figures | `pip install matplotlib numpy pillow && python3 model/figures.py` |
 
-```bash
-UNICHAIN_SEPOLIA_RPC_URL=https://sepolia.unichain.org \
-UNICHAIN_RPC_URL=https://mainnet.unichain.org \
-forge test --match-path test/PawtomFork.t.sol -vv
-```
+CI ([`.github/workflows/test.yml`](.github/workflows/test.yml)) runs on every push and pull request: `forge fmt --check`, `forge build --sizes`, `forge test` with 1,000 fuzz runs, and the model's reference vectors.
 
-CI ([`.github/workflows/test.yml`](.github/workflows/test.yml)) runs on every push and pull request: `forge fmt --check`, `forge build --sizes`, `forge test` with 1000 fuzz runs, and the Python model's reference vectors.
-
-## Deploy to Unichain Sepolia
+## Deploying to Unichain Sepolia
 
 The scripts use the canonical Uniswap v4 contracts on the target chain and the standard CREATE2 deployer.
 
-1. **Get a funded wallet.** Get Sepolia ETH on Unichain Sepolia from a faucet, then import the key into an encrypted Foundry keystore rather than passing it on the command line:
+1. **A funded wallet.** Get Unichain Sepolia ETH from a faucet and import the key into an encrypted Foundry keystore, rather than passing it on the command line:
 
    ```bash
    cast wallet import pawtom-deployer --interactive
-   export RPC=https://sepolia.unichain.org
-   export SENDER=<your address>
+   export RPC=https://sepolia.unichain.org SENDER=<your address>
    deploy() { forge script "$@" --rpc-url "$RPC" --account pawtom-deployer --sender "$SENDER" --broadcast; }
    ```
 
-   Never use Anvil's well-known test keys on a live network. On Unichain Sepolia the first Anvil account is delegated (EIP-7702) to a sweeper contract that takes any ETH sent to it.
+   > [!WARNING]
+   > Never use Anvil's well-known test keys on a live network. On Unichain Sepolia the first Anvil account is delegated (EIP-7702) to a sweeper contract that takes any ETH sent to it.
 
 2. **Deploy the hook.** It is owned by the deployer unless `HOOK_OWNER` is set; the owner can only configure pools before they are initialised.
 
@@ -122,40 +329,64 @@ The scripts use the canonical Uniswap v4 contracts on the target chain and the s
    export HOOK=<printed PawtomHook address>
    ```
 
-3. **Pick the pair.** Use real tokens, `0x0000000000000000000000000000000000000000` for native ETH, or deploy test tokens:
+3. **Create a pool, add liquidity and swap.** Use real tokens, `0x0000000000000000000000000000000000000000` for native ETH, or test tokens:
 
    ```bash
-   deploy script/testing/01_DeployTestTokens.s.sol
-   export TOKEN0=<printed TOKEN0> TOKEN1=<printed TOKEN1>
-   ```
-
-4. **Create the pool and add liquidity.** Optional: `SQRT_PRICE_X96` (default price 1), `AMOUNT0` / `AMOUNT1` (default 100e18), `RANGE_SPACINGS` (default 750 tick spacings each side).
-
-   ```bash
-   deploy script/01_CreatePoolAndAddLiquidity.s.sol
+   deploy script/testing/01_DeployTestTokens.s.sol          # prints TOKEN0 / TOKEN1
+   export TOKEN0=<…> TOKEN1=<…>
+   deploy script/01_CreatePoolAndAddLiquidity.s.sol        # SQRT_PRICE_X96, AMOUNT0/1, RANGE_SPACINGS optional
    AMOUNT0=10e18 AMOUNT1=10e18 deploy script/02_AddLiquidity.s.sol
+   AMOUNT_IN=1e18 deploy script/03_Swap.s.sol              # prints the output and any collapse charge
    ```
 
-5. **Swap.** `AMOUNT_IN` (default 1e18) and `ZERO_FOR_ONE` (default true); the script prints the output and any collapse charge.
+4. **Replay six years of ETH/USDC on chain and verify it.** About 2,190 transactions (~40 min at 1 s blocks, ~0.001 ETH of gas). The broadcaster must own the hook.
 
    ```bash
-   AMOUNT_IN=1e18 deploy script/03_Swap.s.sol
+   deploy script/04_ReplayHistory.s.sol --slow
+   python3 model/verify_replay.py --rpc "$RPC" broadcast/04_ReplayHistory.s.sol/1301/run-latest.json
    ```
 
-To rehearse first, fork Unichain Sepolia locally and point `RPC` at it (`anvil --fork-url https://sepolia.unichain.org`), funding a fresh account with `cast rpc anvil_setBalance`.
+   Use `REPLAY_FROM` / `REPLAY_TO` (with `REPLAY_TOKEN0`, `REPLAY_TOKEN1`, `SWAP_TEST` from the first run) to split it into chunks, then pass every run file to the verifier.
 
-## Security notes and limitations
+To rehearse first, fork Unichain Sepolia locally (`anvil --fork-url https://sepolia.unichain.org --block-time 1`), point `RPC` at it, and fund a fresh account with `cast rpc anvil_setBalance`.
 
-- **Routing.** Hooks that return a swap delta (`afterSwapReturnDelta`) need the Uniswap routing allowlist to receive routed flow. The hook is non-upgradeable, needs no hookData, and the Quoter equals settlement, as the allowlist requires.
+## Security and limitations
+
+- **Routing.** Hooks that return a swap delta need the Uniswap routing allowlist to receive routed flow. The hook is non-upgradeable, needs no hookData, and the Quoter equals settlement, as the allowlist requires.
 - **Owner.** The owner can set a pool's parameters only before the pool is initialised; it has no power over live pools or funds.
-- **Cross-window splitting.** An arbitrageur can still spread a move over several windows; each window's dead zone is free. Competition between arbitrageurs limits this, and the window length bounds it.
+- **Rounding.** Charges round up, in favour of LPs; the math library clamps the integral to `[0, path length]`, so approximation error can never make a charge negative or exceed the cap.
+- **Cross-window splitting.** An arbitrageur can still spread a move over several windows; each window's dead zone is free. The window length bounds this.
 - **Volatility manipulation.** Wash trading to move σ pays fees and charges, and σ is clamped to `[sigmaMin, sigmaMax]`.
-- **Model results.** The overview's backtest is a model on real prices: no gas, idealised arbitrage, a non-strategic rival pool. The next validation step is replaying real Uniswap ETH/USDC swaps with real ordering.
+- **Model results.** The backtest has no gas, idealised arbitrage, non-strategic pools, fixed 40× concentration and an assumed retail intensity. The next validation step is replaying real Uniswap ETH/USDC swaps with real ordering.
 - **Not audited.**
 
-## Sources
+## Repository layout
 
-- Baaquie, *Quantum Finance*; Zhang & Huang; Pedram; Orrell, *Quantum Economics and Finance*; Ahn et al. (2017); Gao & Chen (2017); Piotrowski & Sładkowski; Sarkissian (quantum price operator)
+```
+src/PawtomHook.sol                       the hook
+src/libraries/PawtomMath.sol             erf, intK, awayInt (pure, 1e18 fixed point)
+test/                                    math, hook, invariants, parity, 6-year history, forks
+script/00_DeployHook.s.sol               mine the hook address and deploy PawtomHook
+script/01..03_*.s.sol                    create a pool, add liquidity, swap
+script/04_ReplayHistory.s.sol            replay six years of daily ETH/USDC on a live pool
+script/testing/01_DeployTestTokens.s.sol mintable test tokens for testnets
+model/pawtom_model.py                    Python reference model and parity vectors
+model/fetch_binance.py                   download six years of ETH/USDT minute data
+model/history.py                         daily replay vectors with expected on-chain results
+model/verify_replay.py                   check an on-chain replay against the model
+model/backtest.py                        six-year competition backtest
+model/figures.py                         README figures
+assets/img/                              figures and animation (light and dark)
+```
+
+## References
+
 - Milionis, Moallemi & Roughgarden, [*Automated Market Making and Arbitrage Profits in the Presence of Fees*](https://arxiv.org/abs/2305.14604)
-- Milionis et al., LVR; Campbell, Bergault, Milionis & Nutz (2025); Alexander & Fritz (2024)
-- [Uniswap v4 hook template](https://github.com/uniswapfoundation/v4-template)
+- Milionis, Moallemi, Roughgarden & Zhang, *Automated Market Making and Loss-Versus-Rebalancing* (LVR)
+- Campbell, Bergault, Milionis & Nutz (2025), optimal AMM fees with routed flow; Alexander & Fritz (2024), directional fees
+- Baaquie, *Quantum Finance*; Zhang & Huang; Pedram; Orrell, *Quantum Economics and Finance*; Ahn et al. (2017); Gao & Chen (2017); Piotrowski & Sładkowski; Sarkissian (quantum price operator)
+- [Uniswap v4 hook template](https://github.com/uniswapfoundation/v4-template) · [Uniswap v4 docs](https://docs.uniswap.org/contracts/v4/overview)
+
+## License
+
+[MIT](LICENSE) © 2026 Prakhar Srivastava
