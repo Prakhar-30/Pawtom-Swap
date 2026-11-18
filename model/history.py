@@ -46,25 +46,35 @@ def sqrt_price_x96(price: float) -> int:
     return int(math.isqrt(int(price * 2 ** 64)) * 2 ** 64)  # sqrt(price) * 2^96, exact to ~1e-19
 
 
-def simulate(rows):
-    """Mirror PawtomHook for: init at day 0, then one swap per window to each close."""
+def simulate(rows, times=None):
+    """Mirror PawtomHook for: init at day 0, then one swap to each close.
+
+    times[i] is the block timestamp of step i (times[0] = pool initialisation). By default each step is exactly
+    one 1 s window after the previous one, as in test/PawtomHistory.t.sol.
+    """
     p = REPLAY_PARAMS
     cap = p["cap_pips"] / 1e6
     z = p["k_z"] * p["fee_pips"] / 1e6
     sigma2 = p["sigma0"] ** 2
     smin2, smax2 = p["sigma_min"] ** 2, p["sigma_max"] ** 2
-    keep = (1.0 - p["alpha"]) ** p["interval"]  # one window elapses between steps
+    if times is None:
+        times = list(range(len(rows)))
+    last = times[0]
 
     s = rows[0][2] / Q96
     mu = 2.0 * math.log(s)
     out_rows = [(rows[0][0], rows[0][1], rows[0][2], "", 0, 0)]
-    for day, close, sp in rows[1:]:
+    for (day, close, sp), t in zip(rows[1:], times[1:]):
         u0 = 2.0 * math.log(s)
-        # collapse: sigma EWMA over the elapsed window(s), then mu_c <- current price
-        d = u0 - mu
-        sigma2 = keep * sigma2 + (1.0 - keep) * d * d / p["interval"]
-        sigma2 = min(max(sigma2, smin2), smax2)
-        mu = u0
+        if t >= last + p["interval"]:
+            # collapse: fold the elapsed seconds into the sigma EWMA, then mu_c <- current price
+            dt = t - last
+            keep = (1.0 - p["alpha"]) ** dt
+            d = u0 - mu
+            sigma2 = keep * sigma2 + (1.0 - keep) * d * d / dt
+            sigma2 = min(max(sigma2, smin2), smax2)
+            mu = u0
+            last = t
         s1 = sp / Q96
         u1 = 2.0 * math.log(s1)
         zero_for_one = s1 < s
