@@ -14,3 +14,7 @@ optimizer_runs = 10_000
 [lint]
 exclude_lints = ["screaming-snake-case-immutable", "screaming-snake-case-const"]
 lint_on_build = false
+
+# Used by CI (.github/workflows/test.yml): more fuzz runs than local development.
+[profile.ci]
+fuzz = { runs = 1000 }

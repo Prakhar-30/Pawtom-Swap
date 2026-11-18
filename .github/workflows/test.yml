@@ -1,16 +1,26 @@
-name: Test Suite
+name: CI
 
+# Runs on every push to any branch (a merged pull request arrives as a push to main),
+# on every pull request, and on demand from the Actions tab.
 on:
+  push:
+  pull_request:
   workflow_dispatch:
-  # push:
-  # pull_request:
+
+# A newer push to the same branch or PR cancels the run still in progress.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
 
 env:
   FOUNDRY_PROFILE: ci
 
 jobs:
-  test:
-    name: Foundry Project
+  foundry:
+    name: Build and test (Foundry)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -22,13 +32,26 @@ jobs:
         with:
           version: stable
 
-      - name: Build
+      - name: Check formatting
         run: |
           forge --version
-          forge build --sizes
-        id: build
+          forge fmt --check
+
+      - name: Build
+        run: forge build --sizes
 
       - name: Test
-        run: |
-          forge test -vvv
-        id: test
+        run: forge test -vvv
+
+  model:
+    name: Reference model (Python)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Check reference vectors
+        run: python3 -B model/pawtom_model.py
