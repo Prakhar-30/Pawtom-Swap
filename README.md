@@ -258,6 +258,17 @@ Retail volume is the key unknown, so it is swept from 1 to 16 orders a minute; t
 
 **Reading it.** Compared with the status quo, Pawtom cuts LPs' cumulative six-year loss by 8–10% *and* lowers what retail traders pay. The collapse charge recovers about half of LP capital per year from arbitrageurs, who are the ones paying more. A plain 4.5 bps pool would lower the market's retail price slightly more (about 9%), but it only beats the status quo for LPs when retail flow is heavy. **Absolute P&L is negative for every pool** in this model, because a fixed 40× concentrated position through 2021's volatility has very large LVR, so only the differences between markets are meaningful.
 
+### Split-invariance
+
+Pawtom charges `cap × avgK × output`, where avgK is averaged over the swap's whole price path. A move made in one swap and the same move split into many swaps within a window therefore pay the same total. `testFuzz_splitInvariance`, `testFuzz_splitInvarianceAcrossBlocksInWindow` and `testFuzz_splitInvarianceLargeMoves` check this on the hook, to within 0.1% (0.5% for large moves).
+
+A surcharge measured from a fixed anchor charges each swap by its own end point instead, so early pieces of a split pay less. [`model/split_invariance.py`](model/split_invariance.py) splits one +40 bps move into 1 to 20 swaps. Pawtom stays within 0.03% of the one-swap charge. A linear anchor surcharge in the style of Ekubo's MEVCapture falls to 75% with two swaps and to 52% with twenty.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/img/split-dark.png">
+  <img alt="Line chart: total charge as a percentage of the one-swap charge when a +40 bps move is split into 1 to 20 swaps. Pawtom stays at 100%; a linear anchor surcharge falls to 75% at two swaps and 52% at twenty" src="assets/img/split-light.png" width="760">
+</picture>
+
 ### On Unichain forks
 
 | Fork | Check | Result |
@@ -308,7 +319,7 @@ Charging the trades that move a pool's price away from a recent reference, and p
 
 | Design | What it does | How Pawtom differs |
 |---|---|---|
-| [Ekubo MEVCapture](https://docs.ekubo.org/concepts/extensions) (Ekubo, live) | An extra fee that grows **linearly** with how far a swap moves the tick from an anchor: the start of the block in v1, and a decaying per-pool anchor in v2.1. The fee is held in the pool and credited to LPs at the first interaction in a later block. | Pawtom's charge is **bounded and smooth**: zero inside a dead zone, then K = 1 − e^(−d²/2w²) with the width w set by measured volatility, and never above the cap. It is averaged over the swap's price path, so **splitting a move within a window does not change it** (see below). It is donated to in-range LPs **in the same swap**: holding charges until later let a JIT position collect 99% of them in our tests (PWT-00). |
+| [Ekubo MEVCapture](https://docs.ekubo.org/concepts/extensions) (Ekubo, live) | An extra fee that grows **linearly** with how far a swap moves the tick from an anchor: the start of the block in v1, and a decaying per-pool anchor in v2.1. The fee is held in the pool and credited to LPs at the first interaction in a later block. | Pawtom's charge is **bounded and smooth**: zero inside a dead zone, then K = 1 − e^(−d²/2w²) with the width w set by measured volatility, and never above the cap. It is averaged over the swap's price path, so **splitting a move within a window does not change it** ([see the chart](#split-invariance)). It is donated to in-range LPs **in the same swap**: holding charges until later let a JIT position collect 99% of them in our tests (PWT-00). |
 | [Uniswap StablePair](https://developers.uniswap.org/docs/protocols/uniswap-labs-hooks/stable-pair/concepts/block-price-caching) (Uniswap Labs, 2026) | For stablecoin pools: a fee on trades that **correct** the price toward a **fixed, configured** reference, decaying block by block like a Dutch auction. The pool price is cached once per block. | The reference is re-measured every window, so Pawtom works for **volatile pairs** such as ETH/USDC, where no fixed reference exists. It charges the trades that move the price **away**, not the ones that correct it. |
 | [Directional fees](https://ethresear.ch/t/lvr-minimization-in-uniswap-v4/15900) (Nezlobin, 2023; Alexander & Fritz, 2024) | Raise the fee in the direction the price has moved within a block, through a dynamic LP fee. | Pawtom keeps a static LP fee and charges in `afterSwap`, from the swap's actual price path. The charge follows measured volatility and is capped, and it uses **time windows instead of blocks**: on 1–2 s L2 blocks a per-block reference lets an arbitrageur walk a large move over a few blocks (see [Design decisions](#design-decisions)). |
 | [Arrakis Diamond](https://arrakis.finance/blog/diamond-a-uniswap-v4-hook-minimizing-lvr), Sorella Angstrom | Reduce LVR by changing who orders transactions and how: block builders commit to a price, or swaps settle in an auction. | Pawtom needs no builder, auction, sequencer, oracle or keeper. It is an ordinary v4 hook on ordinary concentrated liquidity. |

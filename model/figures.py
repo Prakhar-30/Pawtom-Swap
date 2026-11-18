@@ -164,6 +164,29 @@ def gas(mode):
     save(fig, "gas", mode)
 
 
+def split(mode):
+    """Total charge when one +40 bps move is split into n swaps within a window, relative to one swap."""
+    from split_invariance import series
+    t = THEMES[mode]
+    fig, ax = figure(t, 8, 3.8)
+    rows = series()
+    ns = [r[0] for r in rows]
+    ax.plot(ns, [100 * r[1] for r in rows], color=t["s1"], linewidth=2.2, marker="o", markersize=3.5,
+            label="Pawtom (path-averaged charge)")
+    ax.plot(ns, [100 * r[2] for r in rows], color=t["s2"], linewidth=2.2, marker="o", markersize=3.5,
+            label="linear anchor surcharge (Ekubo-style)")
+    ax.set_ylim(0, 110)
+    ax.set_xlim(0.5, max(ns) + 0.5)
+    ax.set_xticks([1, 2, 5, 10, 15, 20])
+    style(ax, t, "The same +40 bps move split into n swaps within one window",
+          "number of swaps", "total charge, % of one swap")
+    ax.grid(True, color=t["grid"])
+    leg = ax.legend(loc="lower left", frameon=False, fontsize=9)
+    for txt in leg.get_texts():
+        txt.set_color(t["text"])
+    save(fig, "split", mode)
+
+
 def history(mode):
     t = THEMES[mode]
     days, closes, rates = [], [], []
@@ -333,6 +356,7 @@ def main():
     for mode in THEMES:
         kernel(mode)
         gas(mode)
+        split(mode)
         history(mode)
         backtest(mode)
         wavepacket_gif(mode)
