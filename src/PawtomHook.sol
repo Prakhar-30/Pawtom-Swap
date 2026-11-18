@@ -30,8 +30,11 @@ import {PawtomMath} from "./libraries/PawtomMath.sol";
 ///   - T is either fixed (intervalMin == intervalMax) or adaptive: T = clamp((k_t * z / sigma_s)^2, min, max),
 ///     the time the free packet needs to spread k_t dead-zones wide. This keeps the per-window volatility, and so
 ///     the arbitrage regime the parameters were calibrated in, the same whatever the volatility or block time.
-/// @dev The charge is taken in the unspecified currency via `afterSwapReturnDelta`, held as ERC-6909 claims on the
-///      PoolManager, and donated to in-range LPs at the next collapse.
+/// @dev The charge is taken in the unspecified currency via `afterSwapReturnDelta` and donated in the same swap to the
+///      LPs in range for it. Holding charges for a later donation would let a JIT position added just before the
+///      donation (triggered by any dust swap) take nearly all of them in one risk-free transaction; donating
+///      immediately means a JIT LP must be in range during the charged trade and bear its price move.
+///      Only if a swap leaves no in-range liquidity is the charge held as ERC-6909 claims until the next collapse.
 ///      The contract is non-upgradeable, needs no hookData, and the Quoter result equals settlement.
 contract PawtomHook is BaseHook {
     using PoolIdLibrary for PoolKey;
@@ -237,7 +240,7 @@ contract PawtomHook is BaseHook {
     // Internals
     // ---------------------------------------------------------------------
 
-    /// @dev surcharge = cap * avgK * |unspecified amount|, rounded up in favour of LPs, held as ERC-6909 claims.
+    /// @dev surcharge = cap * avgK * |unspecified amount|, rounded up in favour of LPs, donated to in-range LPs.
     function _takeCharge(address sender, PoolKey calldata key, SwapParams calldata swapParams, BalanceDelta delta)
         internal
         returns (uint256 surcharge)
@@ -264,14 +267,21 @@ contract PawtomHook is BaseHook {
         if (surcharge == 0) return 0;
 
         Currency currency = specifiedIs0 ? key.currency1 : key.currency0;
-        // Resolve the hook's positive delta by minting claims (no token transfer needed).
-        poolManager.mint(address(this), currency.toId(), surcharge);
-
-        Accrued storage acc = accrued[id];
-        if (specifiedIs0) acc.amount1 += uint128(surcharge);
-        else acc.amount0 += uint128(surcharge);
-
         emit CollapseCharge(id, sender, currency, surcharge, avgK);
+
+        if (poolManager.getLiquidity(id) > 0) {
+            // Donate now, to the LPs in range for this very swap. The donation's negative delta cancels the
+            // positive delta returned to the PoolManager, so nothing is held and nothing can be sniped later.
+            (uint256 a0, uint256 a1) = specifiedIs0 ? (uint256(0), surcharge) : (surcharge, uint256(0));
+            poolManager.donate(key, a0, a1, "");
+        } else {
+            // The swap left the price outside every position: hold the charge as ERC-6909 claims and donate it at
+            // the next collapse that finds in-range liquidity.
+            poolManager.mint(address(this), currency.toId(), surcharge);
+            Accrued storage acc = accrued[id];
+            if (specifiedIs0) acc.amount1 += uint128(surcharge);
+            else acc.amount0 += uint128(surcharge);
+        }
     }
 
     function _avgK(PoolId id, uint24 fee, int256 uStart, int256 uEnd) internal view returns (uint256 avgK) {
@@ -338,8 +348,8 @@ contract PawtomHook is BaseHook {
         emit Collapse(id, u, FixedPointMathLib.sqrt(sigma2 * WAD), interval);
     }
 
-    /// @dev Donate the previous window's collapse charges to in-range LPs. Skipped while the pool has no in-range
-    ///      liquidity (donate would revert); the balance simply carries over.
+    /// @dev Donate charges that were held because a swap left no in-range liquidity. Skipped while there is still
+    ///      none (donate would revert); the balance simply carries over.
     function _donateAccrued(PoolKey calldata key, PoolId id) internal {
         Accrued memory a = accrued[id];
         if (a.amount0 == 0 && a.amount1 == 0) return;

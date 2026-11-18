@@ -14,6 +14,7 @@ import {IPositionManager} from "@uniswap/v4-periphery/src/interfaces/IPositionMa
 import {IV4Quoter} from "@uniswap/v4-periphery/src/interfaces/IV4Quoter.sol";
 import {V4Quoter} from "@uniswap/v4-periphery/src/lens/V4Quoter.sol";
 import {FixedPointMathLib} from "solady/utils/FixedPointMathLib.sol";
+import {MockERC20} from "solmate/src/test/utils/mocks/MockERC20.sol";
 
 import {EasyPosm} from "./utils/libraries/EasyPosm.sol";
 import {PawtomFixture} from "./utils/PawtomFixture.sol";
@@ -202,7 +203,7 @@ contract PawtomHookTest is PawtomFixture {
         assertEq(hookOut + surcharge, plainOut);
         (uint128 a0, uint128 a1) = hook.accrued(hookId);
         assertEq(a0, 0);
-        assertEq(a1, surcharge); // output currency
+        assertEq(a1, 0); // donated immediately, nothing held
     }
 
     function test_smallRetailTradePaysOnlyBaseFee() public {
@@ -432,59 +433,75 @@ contract PawtomHookTest is PawtomFixture {
         f1 = currency1.balanceOf(to) - b1;
     }
 
-    function test_chargeDonatedToLPsOnNextBlock() public {
-        (, uint256 surcharge,) = chargedSwapExactIn(false, ARB); // charge in currency0 (output)
+    function test_chargeDonatedToInRangeLPsImmediately() public {
+        // Price-up exact-in: the trader pays token1 (LP fee in token1), the charge is in token0 (the output).
+        (, uint256 surcharge,) = chargedSwapExactIn(false, ARB);
+        assertGt(surcharge, 0);
+
         (uint128 acc0, uint128 acc1) = hook.accrued(hookId);
-        assertEq(acc0, surcharge);
-        assertEq(acc1, 0);
-        assertEq(poolManager.balanceOf(address(hook), currency0.toId()), surcharge, "held as 6909 claims");
-
-        // Same block: not yet donated.
-        address lp = makeAddr("lp");
-        (uint256 f0,) = _collect(hookTokenId, lp);
-        assertEq(f0, 0, "no currency0 fees before donation");
-
-        // Next block: the first swap donates to in-range LPs before swapping.
-        nextWindow();
-        swapExactIn(hookKey, false, 1e12); // tiny token1-in swap: LP fee accrues in token1 only
-        (acc0, acc1) = hook.accrued(hookId);
         assertEq(acc0, 0);
-        assertEq(poolManager.balanceOf(address(hook), currency0.toId()), 0);
+        assertEq(acc1, 0);
+        assertEq(poolManager.balanceOf(address(hook), currency0.toId()), 0, "hook holds nothing");
 
-        (f0,) = _collect(hookTokenId, lp);
-        assertApproxEqAbs(f0, surcharge, 2, "the sole LP receives the whole charge");
+        (uint256 f0,) = _collect(hookTokenId, makeAddr("lp"));
+        assertApproxEqAbs(f0, surcharge, 2, "the sole in-range LP receives the whole charge, in the same swap");
     }
 
-    function test_donationCarriesOverWithoutInRangeLiquidity() public {
-        // Fresh pool with a narrow position; push the price out of range so in-range liquidity is zero.
+    function test_chargeHeldOnlyWhenNoInRangeLiquidity() public {
+        // Fresh pool with a narrow position; the charged swap pushes the price out of range (zero liquidity),
+        // so the charge cannot be donated and is held until a collapse finds in-range liquidity again.
         PoolKey memory k = PoolKey(currency0, currency1, FEE, TICK_SPACING, IHooks(address(hook)));
         k.fee = 500;
         poolManager.initialize(k, Constants.SQRT_PRICE_1_1);
-        positionManager.mint(k, -100, 100, 1_000e18, 100e18, 100e18, address(this), block.timestamp, "");
+        (uint256 posId,) =
+            positionManager.mint(k, -100, 100, 1_000e18, 100e18, 100e18, address(this), block.timestamp, "");
         nextWindow();
         swapExactIn(k, false, 1_000e18); // blows through the range: charged, price ends above tick 100
         (uint128 acc0,) = hook.accrued(k.toId());
         assertGt(acc0, 0);
         assertEq(poolManager.getLiquidity(k.toId()), 0);
+        assertEq(poolManager.balanceOf(address(hook), currency0.toId()), acc0, "held as ERC-6909 claims");
 
+        // No in-range liquidity at the next collapse: must not revert, keeps holding. (This dust swap walks the
+        // price back down to the range edge, so liquidity is in range again afterwards.)
         nextWindow();
-        swapExactIn(k, true, 1e6); // must not revert; donation deferred (charge, if any, is in currency1)
-        (uint128 acc0After,) = hook.accrued(k.toId());
-        assertEq(acc0After, acc0);
+        swapExactIn(k, true, 1e6);
+        (uint128 stillHeld,) = hook.accrued(k.toId());
+        assertEq(stillHeld, acc0);
+        assertGt(poolManager.getLiquidity(k.toId()), 0);
+
+        // The next collapse finds in-range liquidity and donates what was held.
+        nextWindow();
+        swapExactIn(k, true, 1e6);
+        (uint128 after0,) = hook.accrued(k.toId());
+        assertEq(after0, 0);
+        assertEq(poolManager.balanceOf(address(hook), currency0.toId()), 0);
+        (uint256 f0,) = _collect(posId, makeAddr("narrowLp"));
+        assertGe(f0, acc0 - 2, "the LP got the held charge");
     }
 
-    /// @dev A JIT position added just before the donating swap gets at most its pro-rata share of one donation.
-    function test_jitCapturesAtMostProRataShareOfDonation() public {
-        (, uint256 surcharge,) = chargedSwapExactIn(false, ARB);
+    /// @dev Regression for the deferred-donation design: a JIT position added after the charged trade, plus a dust
+    ///      swap, used to collect ~99% of the held charges in one risk-free transaction. It now collects nothing.
+    function test_jitAfterChargeCannotSnipeIt() public {
+        (, uint256 surcharge,) = chargedSwapExactIn(false, ARB); // charge in currency0
+        assertGt(surcharge, 0);
         nextWindow();
 
-        address jit = makeAddr("jit");
-        address lp = makeAddr("lp");
-        uint256 jitId = addFullRange(hookKey, LIQUIDITY, address(this)); // same size as incumbent: 50%
-        swapExactIn(hookKey, false, 1e12); // donates (charge in currency0), LP fee only in currency1
-        (uint256 jit0,) = _collect(jitId, jit);
-        (uint256 lp0,) = _collect(hookTokenId, lp);
+        MockERC20(Currency.unwrap(currency0)).mint(address(this), 200_000_000e18);
+        MockERC20(Currency.unwrap(currency1)).mint(address(this), 200_000_000e18);
+        uint256 jitId = addFullRange(hookKey, LIQUIDITY * 99, address(this)); // 99% of the pool
+        swapExactIn(hookKey, false, 1e6); // dust swap, starts a new window
+        (uint256 jit0,) = _collect(jitId, makeAddr("jit"));
+        assertEq(jit0, 0, "sniper collects none of the earlier charge");
+    }
 
+    /// @dev To share a charge, a JIT LP must be in range during the charged trade (and bear its price move);
+    ///      even then it gets only its pro-rata share.
+    function test_jitInRangeDuringTradeGetsOnlyProRataShare() public {
+        uint256 jitId = addFullRange(hookKey, LIQUIDITY, address(this)); // same size as incumbent: 50%
+        (, uint256 surcharge,) = chargedSwapExactIn(false, ARB * 2); // same price move as ARB on 2x liquidity
+        (uint256 jit0,) = _collect(jitId, makeAddr("jit"));
+        (uint256 lp0,) = _collect(hookTokenId, makeAddr("lp"));
         assertLe(jit0, surcharge / 2 + 1, "JIT <= pro-rata share");
         assertApproxEqAbs(jit0 + lp0, surcharge, 2);
     }
@@ -520,10 +537,8 @@ contract PawtomHookTest is PawtomFixture {
 
         vm.snapshotValue("pawtom_overhead_first_swap_in_window", hookFirst - plainFirst);
         vm.snapshotValue("pawtom_overhead_later_swap_in_window", hookLater - plainLater);
-        // Measured with `isolate = true` (each call is its own transaction, cold storage), which matches a real
-        // chain: ~49k extra per later swap. The overview's < 40k target was set assuming warm storage; reaching it
-        // needs a design change (donating each charge immediately instead of holding it until the next window).
-        // Until then this is a regression guard.
-        assertLt(hookLater - plainLater, 50_000, "regression: later-swap overhead above 50k gas");
+        // Measured with `isolate = true`: each call is its own transaction with cold storage, as on a real chain.
+        assertLt(hookLater - plainLater, 40_000, "target: < 40k extra gas per swap");
+        assertLt(hookFirst - plainFirst, 40_000, "target: < 40k extra gas per swap");
     }
 }
