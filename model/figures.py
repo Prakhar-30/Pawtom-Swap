@@ -219,6 +219,89 @@ def backtest(mode):
     save(fig, "backtest", mode)
 
 
+def _progression(lam):
+    """Seed-averaged monthly series for experiments A (Pawtom), B (plain 4.5 bps) and C (status quo) at `lam`."""
+    path = os.path.join(HERE, "results", "backtest_monthly.json")
+    if not os.path.exists(path):
+        return None
+    with open(path) as f:
+        data = json.load(f)
+    cols = {c: i for i, c in enumerate(data["columns"])}
+    out = {}
+    for exp in ("A", "B", "C"):
+        runs = [r["monthly"] for r in data["runs"] if r["experiment"] == exp and r["retail_per_minute"] == lam]
+        if not runs:
+            return None
+        months = [row[0] for row in runs[0]]
+        lp, cost = [], []
+        for i in range(len(months)):
+            lp.append(sum(r[i][cols["mine_lp_pnl"]] for r in runs) / len(runs))
+            # market-wide retail: both pools' cumulative cost / notional (same order size on both pools)
+            c = sum(r[i][cols["mine_retail_cost"]] + r[i][cols["rival_retail_cost"]] for r in runs)
+            n = sum(r[i][cols["mine_retail_notional"]] + r[i][cols["rival_retail_notional"]] for r in runs)
+            cost.append(1e4 * c / n if n else float("nan"))
+        out[exp] = dict(months=months, lp=lp, cost=cost)
+    return out
+
+
+PROGRESSION_LAM = 4.0
+
+
+def progression(mode, lam=PROGRESSION_LAM):
+    """Animated: cumulative LP loss indexed to the status quo, and market-wide retail price, month by month."""
+    data = _progression(lam)
+    if data is None:
+        return
+    t = THEMES[mode]
+    months = [dt.datetime.strptime(m, "%Y-%m") for m in data["A"]["months"]]
+    series = [("A", "with Pawtom", t["s1"]), ("C", "status quo: standard 5 bps", t["s2"]),
+              ("B", "with a plain 4.5 bps pool", t["s3"])]
+    base = data["C"]["lp"]
+    index = {e: [100.0 * v / b if b else float("nan") for v, b in zip(data[e]["lp"], base)] for e, _, _ in series}
+    start = 3  # first quarter: cumulative values too small to index meaningfully
+
+    fig, (a1, a2) = plt.subplots(2, 1, figsize=(8, 6.4), dpi=150, sharex=True)
+    fig.patch.set_facecolor(t["surface"])
+    fig.subplots_adjust(left=0.1, right=0.78, top=0.9, bottom=0.07, hspace=0.32)
+    lo1 = min(min(index[e][start:]) for e, _, _ in series)
+    hi1 = max(max(index[e][start:]) for e, _, _ in series)
+    lo2 = min(min(data[e]["cost"][start:]) for e, _, _ in series)
+    hi2 = max(max(data[e]["cost"][start:]) for e, _, _ in series)
+    frames = list(range(start, len(months))) + [len(months) - 1] * 18
+
+    def draw(k):
+        for ax in (a1, a2):
+            ax.clear()
+        for e, label, color in series:
+            a1.plot(months[start:k + 1], index[e][start:k + 1], color=color, linewidth=2)
+            a2.plot(months[start:k + 1], data[e]["cost"][start:k + 1], color=color, linewidth=2)
+            for ax, v in ((a1, index[e][k]), (a2, data[e]["cost"][k])):
+                ax.plot([months[k]], [v], "o", markersize=7, color=color, markeredgecolor=t["surface"],
+                        markeredgewidth=2)
+                fmt = f"{v:.0f}" if ax is a1 else f"{v:.2f} bps"
+                ax.annotate(f"{label}\n{fmt}", (months[k], v), xytext=(8, 0), textcoords="offset points",
+                            va="center", fontsize=8, color=t["text"], annotation_clip=False)
+        a1.axhline(100, color=t["text2"], linewidth=1, linestyle=(0, (4, 3)))
+        a1.set_ylim(lo1 - 4, hi1 + 4)
+        a2.set_ylim(lo2 - 0.1, hi2 + 0.1)
+        a1.set_xlim(months[0], months[-1])
+        style(a1, t, "LP loss vs. the status quo (standard 5 bps pool = 100; lower is better)", None,
+              "cumulative LP loss index")
+        style(a2, t, "Average price retail traders paid, whole market (lower is better)", None,
+              "bps above the CEX price")
+        fig.suptitle(f"Six years of ETH/USDC, month by month: {months[k]:%b %Y}", x=0.1, ha="left",
+                     color=t["text"], fontsize=13, fontweight="bold")
+        a2.text(0, -0.16, f"Competition backtest, {lam:g} retail orders/min, mean of 3 seeds; each market pairs the "
+                "pool with a standard 5 bps rival.", transform=a2.transAxes, color=t["text2"], fontsize=7.5)
+
+    anim = animation.FuncAnimation(fig, draw, frames=frames, interval=110)
+    anim.save(os.path.join(OUT, f"progression-{mode}.gif"), writer=animation.PillowWriter(fps=9),
+              savefig_kwargs={"facecolor": t["surface"]})
+    draw(len(months) - 1)
+    fig.savefig(os.path.join(OUT, f"progression-{mode}.png"), facecolor=t["surface"])
+    plt.close(fig)
+
+
 def main():
     os.makedirs(OUT, exist_ok=True)
     for mode in THEMES:
@@ -227,6 +310,7 @@ def main():
         history(mode)
         backtest(mode)
         wavepacket_gif(mode)
+        progression(mode)
     print("figures written to", OUT)
     for name in sorted(os.listdir(OUT)):
         print(f"  {name:28s} {os.path.getsize(os.path.join(OUT, name)) / 1024:7.1f} KB")
