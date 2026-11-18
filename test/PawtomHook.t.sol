@@ -13,6 +13,8 @@ import {Constants} from "@uniswap/v4-core/test/utils/Constants.sol";
 import {IPositionManager} from "@uniswap/v4-periphery/src/interfaces/IPositionManager.sol";
 import {IV4Quoter} from "@uniswap/v4-periphery/src/interfaces/IV4Quoter.sol";
 import {V4Quoter} from "@uniswap/v4-periphery/src/lens/V4Quoter.sol";
+import {FixedPointMathLib} from "solady/utils/FixedPointMathLib.sol";
+import {MockERC20} from "solmate/src/test/utils/mocks/MockERC20.sol";
 
 import {EasyPosm} from "./utils/libraries/EasyPosm.sol";
 import {PawtomFixture} from "./utils/PawtomFixture.sol";
@@ -33,7 +35,7 @@ contract PawtomHookTest is PawtomFixture {
     function setUp() public {
         setUpPawtom();
         quoter = new V4Quoter(poolManager);
-        vm.roll(block.number + 1); // swaps happen in a block after initialisation
+        nextWindow(); // first swaps happen in the window after initialisation
     }
 
     // ------------------------------------------------------------------
@@ -48,22 +50,36 @@ contract PawtomHookTest is PawtomFixture {
     }
 
     function test_initialiseStoresParamsAndState() public view {
-        (uint24 cap, uint64 kW, uint64 kZ, uint64 alpha, uint64 s0, uint64 smin, uint64 smax) = hook.params(hookId);
+        (
+            uint24 cap,
+            uint64 kW,
+            uint64 kZ,
+            uint64 alpha,
+            uint32 iMin,
+            uint32 iMax,,
+            uint64 s0,
+            uint64 smin,
+            uint64 smax
+        ) = hook.params(hookId);
         assertEq(cap, 4000);
         assertEq(kW, 1e18);
         assertEq(kZ, 1e18);
-        assertEq(alpha, 0.005e18);
+        assertEq(alpha, ALPHA);
+        assertEq(iMin, WINDOW);
+        assertEq(iMax, WINDOW);
         assertEq(s0, SIGMA0);
         assertEq(smin, SIGMA0 / 3);
         assertEq(smax, SIGMA0 * 3);
 
-        (uint64 lastBlock, int96 muC, uint96 sigma2) = hookState();
-        assertEq(lastBlock, block.number - 1);
+        (uint40 lastCollapse, uint32 interval, int80 muC, uint104 sigma2) = hookState();
+        assertEq(lastCollapse, block.timestamp - WINDOW);
+        assertEq(interval, WINDOW);
         assertEq(muC, 0); // price 1 -> u = 0
         assertEq(sigma2, uint256(SIGMA0) * SIGMA0 / 1e18);
 
+        // w = sigma_s * sqrt(60 s) = 7 bps, the backtest's per-minute sigma
         (int256 w, int256 z) = hook.widths(hookKey);
-        assertEq(w, int256(uint256(SIGMA0)));
+        assertApproxEqAbs(w, 0.0007e18, 1e6);
         assertEq(z, 0.00045e18);
     }
 
@@ -88,7 +104,7 @@ contract PawtomHookTest is PawtomFixture {
         vm.prank(hookOwner);
         hook.setPoolParams(k, p);
         poolManager.initialize(k, Constants.SQRT_PRICE_1_1);
-        (uint24 cap,, uint64 kZ,,,,) = hook.params(k.toId());
+        (uint24 cap,, uint64 kZ,,,,,,,) = hook.params(k.toId());
         assertEq(cap, 300);
         assertEq(kZ, 0.5e18);
     }
@@ -131,6 +147,31 @@ contract PawtomHookTest is PawtomFixture {
         vm.prank(hookOwner);
         vm.expectRevert(PawtomHook.InvalidParams.selector);
         hook.setPoolParams(k, p);
+
+        p = defaultParams();
+        p.intervalMin = 0;
+        p.intervalMax = 0;
+        vm.prank(hookOwner);
+        vm.expectRevert(PawtomHook.InvalidParams.selector);
+        hook.setPoolParams(k, p);
+
+        p = defaultParams();
+        p.intervalMin = 120; // min > max
+        vm.prank(hookOwner);
+        vm.expectRevert(PawtomHook.InvalidParams.selector);
+        hook.setPoolParams(k, p);
+
+        p = adaptiveParams();
+        p.kT = 0; // adaptive window needs kT
+        vm.prank(hookOwner);
+        vm.expectRevert(PawtomHook.InvalidParams.selector);
+        hook.setPoolParams(k, p);
+
+        p = defaultParams();
+        p.intervalMax = 1 days + 1;
+        vm.prank(hookOwner);
+        vm.expectRevert(PawtomHook.InvalidParams.selector);
+        hook.setPoolParams(k, p);
     }
 
     // ------------------------------------------------------------------
@@ -162,7 +203,7 @@ contract PawtomHookTest is PawtomFixture {
         assertEq(hookOut + surcharge, plainOut);
         (uint128 a0, uint128 a1) = hook.accrued(hookId);
         assertEq(a0, 0);
-        assertEq(a1, surcharge); // output currency
+        assertEq(a1, 0); // donated immediately, nothing held
     }
 
     function test_smallRetailTradePaysOnlyBaseFee() public {
@@ -197,53 +238,86 @@ contract PawtomHookTest is PawtomFixture {
     // Collapse timing and sigma
     // ------------------------------------------------------------------
 
-    function test_collapseOnlyOnFirstSwapOfBlock() public {
+    function test_collapseOncePerWindowAcrossBlocks() public {
         swapExactIn(hookKey, false, ARB);
-        (uint64 lb1, int96 mu1,) = hookState();
-        assertEq(lb1, block.number);
+        (uint40 t1, uint32 iv, int80 mu1,) = hookState();
+        assertEq(t1, block.timestamp);
+        assertEq(iv, WINDOW);
         assertEq(mu1, 0, "first swap measured the pre-swap price");
 
-        int256 uAfter = currentU(hookId);
-        swapExactIn(hookKey, false, ARB);
-        (, int96 mu2,) = hookState();
-        assertEq(mu2, mu1, "same block: mu_c unchanged");
+        // Later blocks inside the same window keep mu_c, so a move spread over blocks is still measured from it.
+        for (uint256 i; i < 5; i++) {
+            vm.roll(block.number + 1);
+            vm.warp(block.timestamp + 2); // Base-like 2 s blocks
+            swapExactIn(hookKey, false, ARB / 5);
+            (,, int80 mu,) = hookState();
+            assertEq(mu, mu1, "same window: mu_c unchanged");
+        }
 
+        // Exactly T seconds after the collapse the next swap measures again.
         vm.roll(block.number + 1);
+        vm.warp(t1 + WINDOW);
         int256 uNext = currentU(hookId);
-        assertGt(uNext, uAfter);
         swapExactIn(hookKey, true, RETAIL);
-        (uint64 lb3, int96 mu3,) = hookState();
-        assertEq(lb3, block.number);
-        assertEq(mu3, uNext, "new block: mu_c collapses to the current price");
+        (uint40 t3,, int80 mu3,) = hookState();
+        assertEq(t3, block.timestamp);
+        assertEq(mu3, uNext, "new window: mu_c collapses to the current price");
     }
 
-    function test_sigmaUpdatesFromBlockMove() public {
-        swapExactIn(hookKey, false, ARB); // block move ~35.5 bps
-        uint256 move = uint256(currentU(hookId));
-        vm.roll(block.number + 1);
-        swapExactIn(hookKey, true, RETAIL);
-        (,, uint96 sigma2) = hookState();
+    function test_crossBlockStepsInsideWindowStillCharged() public {
+        // The L2 failure mode a per-block collapse would allow: an arb walking a 35 bps move in ~3.5 bps steps,
+        // one per 2 s block. Each step alone sits inside the 4.5 bps dead zone, but the window keeps mu_c fixed.
+        uint256 total;
+        for (uint256 i; i < 10; i++) {
+            if (i > 0) {
+                vm.roll(block.number + 1);
+                vm.warp(block.timestamp + 2);
+            }
+            (, uint256 s,) = chargedSwapExactIn(false, ARB / 10);
+            total += s;
+        }
+        assertGt(total, 0);
+
+        // Same walk with a fresh mu_c every step (what a 1-block window would do) pays nothing.
+        uint256 perBlockTotal;
+        for (uint256 i; i < 10; i++) {
+            nextWindow();
+            (, uint256 s,) = chargedSwapExactIn(false, ARB / 10);
+            perBlockTotal += s;
+        }
+        assertEq(perBlockTotal, 0);
+    }
+
+    function test_sigmaUpdatesFromWindowMove() public {
+        uint256 keep = FixedPointMathLib.rpow(1e18 - ALPHA, WINDOW, 1e18);
         uint256 s2 = uint256(SIGMA0) * SIGMA0 / 1e18;
-        s2 = s2 * 995 / 1000; // first collapse of block 2 folded in a zero move since initialisation
-        uint256 expected = (995 * s2 + 5 * (move * move / 1e18)) / 1000;
+        s2 = keep * s2 / 1e18; // the setUp window folded in a zero move since initialisation
+
+        swapExactIn(hookKey, false, ARB); // window move ~35.5 bps
+        uint256 move = uint256(currentU(hookId));
+        nextWindow();
+        swapExactIn(hookKey, true, RETAIL);
+        (,,, uint104 sigma2) = hookState();
+        uint256 expected = (keep * s2 + (1e18 - keep) * (move * move / 1e18 / WINDOW)) / 1e18;
         uint256 max2 = uint256(SIGMA0 * 3) ** 2 / 1e18;
         if (expected > max2) expected = max2;
         assertApproxEqRel(sigma2, expected, 1e12);
     }
 
-    function testFuzz_sigmaStaysWithinBoundsUnderWashTrading(uint256 seed, uint8 nBlocks) public {
-        nBlocks = uint8(bound(nBlocks, 5, 60));
-        (,,,,, uint64 smin, uint64 smax) = hook.params(hookId);
+    function testFuzz_sigmaStaysWithinBoundsUnderWashTrading(uint256 seed, uint8 nWindows) public {
+        nWindows = uint8(bound(nWindows, 5, 60));
+        (,,,,,,,, uint64 smin, uint64 smax) = hook.params(hookId);
         uint256 min2 = uint256(smin) * smin / 1e18;
         uint256 max2 = uint256(smax) * smax / 1e18;
-        for (uint256 i; i < nBlocks; i++) {
+        for (uint256 i; i < nWindows; i++) {
             uint256 r = uint256(keccak256(abi.encode(seed, i)));
             uint256 amt = bound(r, 1e15, 50_000e18);
             swapExactIn(hookKey, true, amt);
             swapExactIn(hookKey, false, amt); // wash it back
-            vm.roll(block.number + 1 + (r >> 200) % 3);
+            vm.roll(block.number + 1);
+            vm.warp(block.timestamp + 1 + (r >> 200) % 300);
             swapExactIn(hookKey, (r & 1) == 1, 1e15);
-            (,, uint96 sigma2) = hookState();
+            (,,, uint104 sigma2) = hookState();
             assertGe(sigma2, min2);
             assertLe(sigma2, max2);
         }
@@ -251,12 +325,55 @@ contract PawtomHookTest is PawtomFixture {
 
     function test_sigmaDecaysTowardFloorWhenQuiet() public {
         for (uint256 i; i < 400; i++) {
-            vm.roll(block.number + 1);
+            nextWindow();
             swapExactIn(hookKey, i % 2 == 0, 1e12); // negligible moves
         }
-        (,, uint96 sigma2) = hookState();
+        (,,, uint104 sigma2) = hookState();
         uint256 s0sq = uint256(SIGMA0) * SIGMA0 / 1e18;
-        assertLt(sigma2, s0sq * 2 / 10); // (0.995)^400 ~ 0.135
+        assertLt(sigma2, s0sq * 2 / 10); // (1 - 0.005/60)^(400*60) ~ 0.135
+    }
+
+    // ------------------------------------------------------------------
+    // Adaptive window
+    // ------------------------------------------------------------------
+
+    function _adaptivePool() internal returns (PoolKey memory k) {
+        k = PoolKey(currency0, currency1, FEE, 60, IHooks(address(hook))); // distinct tick spacing -> new pool
+        vm.prank(hookOwner);
+        hook.setPoolParams(k, adaptiveParams());
+        poolManager.initialize(k, Constants.SQRT_PRICE_1_1);
+        addFullRange(k, LIQUIDITY, address(this));
+    }
+
+    function test_adaptiveWindow_initialFromSigma0() public {
+        PoolKey memory k = _adaptivePool();
+        (, uint32 interval,,) = hook.state(k.toId());
+        // T = (1.5 * 4.5 bps / sigma0)^2 = (6.75e-4 / 9.037e-5)^2 = 55.79 -> 55 s
+        assertEq(interval, 55);
+    }
+
+    function test_adaptiveWindow_shrinksInHighVolatility() public {
+        PoolKey memory k = _adaptivePool();
+        for (uint256 i; i < 20; i++) {
+            vm.roll(block.number + 1);
+            vm.warp(block.timestamp + 60);
+            swapExactIn(k, i % 2 == 0, 20_000e18); // ~4% swings every minute
+        }
+        (, uint32 interval,,) = hook.state(k.toId());
+        // sigma pinned at sigmaMax = 3 * sigma0 -> T = 55.79 / 9 = 6.2 s, clamped to the 12 s floor
+        assertEq(interval, 12);
+    }
+
+    function test_adaptiveWindow_growsWhenQuiet() public {
+        PoolKey memory k = _adaptivePool();
+        for (uint256 i; i < 40; i++) {
+            vm.roll(block.number + 1);
+            vm.warp(block.timestamp + 3600);
+            swapExactIn(k, i % 2 == 0, 1e12);
+        }
+        (, uint32 interval,,) = hook.state(k.toId());
+        // sigma decays to sigmaMin = sigma0 / 3 -> T = 55.79 * 9 = 502 s, clamped to the 300 s ceiling
+        assertEq(interval, 300);
     }
 
     // ------------------------------------------------------------------
@@ -289,7 +406,7 @@ contract PawtomHookTest is PawtomFixture {
         (, uint256 out2) = swapExactIn(hookKey, false, ARB);
         assertEq(q2, out2);
         // ... and the first swap of the next block, which also donates.
-        vm.roll(block.number + 1);
+        nextWindow();
         uint256 q3 = _quoteIn(true, ARB);
         (, uint256 out3) = swapExactIn(hookKey, true, ARB);
         assertEq(q3, out3);
@@ -316,59 +433,75 @@ contract PawtomHookTest is PawtomFixture {
         f1 = currency1.balanceOf(to) - b1;
     }
 
-    function test_chargeDonatedToLPsOnNextBlock() public {
-        (, uint256 surcharge,) = chargedSwapExactIn(false, ARB); // charge in currency0 (output)
+    function test_chargeDonatedToInRangeLPsImmediately() public {
+        // Price-up exact-in: the trader pays token1 (LP fee in token1), the charge is in token0 (the output).
+        (, uint256 surcharge,) = chargedSwapExactIn(false, ARB);
+        assertGt(surcharge, 0);
+
         (uint128 acc0, uint128 acc1) = hook.accrued(hookId);
-        assertEq(acc0, surcharge);
-        assertEq(acc1, 0);
-        assertEq(poolManager.balanceOf(address(hook), currency0.toId()), surcharge, "held as 6909 claims");
-
-        // Same block: not yet donated.
-        address lp = makeAddr("lp");
-        (uint256 f0,) = _collect(hookTokenId, lp);
-        assertEq(f0, 0, "no currency0 fees before donation");
-
-        // Next block: the first swap donates to in-range LPs before swapping.
-        vm.roll(block.number + 1);
-        swapExactIn(hookKey, false, 1e12); // tiny token1-in swap: LP fee accrues in token1 only
-        (acc0, acc1) = hook.accrued(hookId);
         assertEq(acc0, 0);
-        assertEq(poolManager.balanceOf(address(hook), currency0.toId()), 0);
+        assertEq(acc1, 0);
+        assertEq(poolManager.balanceOf(address(hook), currency0.toId()), 0, "hook holds nothing");
 
-        (f0,) = _collect(hookTokenId, lp);
-        assertApproxEqAbs(f0, surcharge, 2, "the sole LP receives the whole charge");
+        (uint256 f0,) = _collect(hookTokenId, makeAddr("lp"));
+        assertApproxEqAbs(f0, surcharge, 2, "the sole in-range LP receives the whole charge, in the same swap");
     }
 
-    function test_donationCarriesOverWithoutInRangeLiquidity() public {
-        // Fresh pool with a narrow position; push the price out of range so in-range liquidity is zero.
+    function test_chargeHeldOnlyWhenNoInRangeLiquidity() public {
+        // Fresh pool with a narrow position; the charged swap pushes the price out of range (zero liquidity),
+        // so the charge cannot be donated and is held until a collapse finds in-range liquidity again.
         PoolKey memory k = PoolKey(currency0, currency1, FEE, TICK_SPACING, IHooks(address(hook)));
         k.fee = 500;
         poolManager.initialize(k, Constants.SQRT_PRICE_1_1);
-        positionManager.mint(k, -100, 100, 1_000e18, 100e18, 100e18, address(this), block.timestamp, "");
-        vm.roll(block.number + 1);
+        (uint256 posId,) =
+            positionManager.mint(k, -100, 100, 1_000e18, 100e18, 100e18, address(this), block.timestamp, "");
+        nextWindow();
         swapExactIn(k, false, 1_000e18); // blows through the range: charged, price ends above tick 100
         (uint128 acc0,) = hook.accrued(k.toId());
         assertGt(acc0, 0);
         assertEq(poolManager.getLiquidity(k.toId()), 0);
+        assertEq(poolManager.balanceOf(address(hook), currency0.toId()), acc0, "held as ERC-6909 claims");
 
-        vm.roll(block.number + 1);
-        swapExactIn(k, true, 1e6); // must not revert; donation deferred (charge, if any, is in currency1)
-        (uint128 acc0After,) = hook.accrued(k.toId());
-        assertEq(acc0After, acc0);
+        // No in-range liquidity at the next collapse: must not revert, keeps holding. (This dust swap walks the
+        // price back down to the range edge, so liquidity is in range again afterwards.)
+        nextWindow();
+        swapExactIn(k, true, 1e6);
+        (uint128 stillHeld,) = hook.accrued(k.toId());
+        assertEq(stillHeld, acc0);
+        assertGt(poolManager.getLiquidity(k.toId()), 0);
+
+        // The next collapse finds in-range liquidity and donates what was held.
+        nextWindow();
+        swapExactIn(k, true, 1e6);
+        (uint128 after0,) = hook.accrued(k.toId());
+        assertEq(after0, 0);
+        assertEq(poolManager.balanceOf(address(hook), currency0.toId()), 0);
+        (uint256 f0,) = _collect(posId, makeAddr("narrowLp"));
+        assertGe(f0, acc0 - 2, "the LP got the held charge");
     }
 
-    /// @dev A JIT position added just before the donating swap gets at most its pro-rata share of one donation.
-    function test_jitCapturesAtMostProRataShareOfDonation() public {
-        (, uint256 surcharge,) = chargedSwapExactIn(false, ARB);
-        vm.roll(block.number + 1);
+    /// @dev Regression for the deferred-donation design: a JIT position added after the charged trade, plus a dust
+    ///      swap, used to collect ~99% of the held charges in one risk-free transaction. It now collects nothing.
+    function test_jitAfterChargeCannotSnipeIt() public {
+        (, uint256 surcharge,) = chargedSwapExactIn(false, ARB); // charge in currency0
+        assertGt(surcharge, 0);
+        nextWindow();
 
-        address jit = makeAddr("jit");
-        address lp = makeAddr("lp");
+        MockERC20(Currency.unwrap(currency0)).mint(address(this), 200_000_000e18);
+        MockERC20(Currency.unwrap(currency1)).mint(address(this), 200_000_000e18);
+        uint256 jitId = addFullRange(hookKey, LIQUIDITY * 99, address(this)); // 99% of the pool
+        swapExactIn(hookKey, false, 1e6); // dust swap, starts a new window
+        (uint256 jit0,) = _collect(jitId, makeAddr("jit"));
+        assertEq(jit0, 0, "sniper collects none of the earlier charge");
+    }
+
+    /// @dev To share a charge, a JIT LP must be in range during the charged trade (and bear its price move);
+    ///      even then it gets only its pro-rata share.
+    function test_jitInRangeDuringTradeGetsOnlyProRataShare() public {
         uint256 jitId = addFullRange(hookKey, LIQUIDITY, address(this)); // same size as incumbent: 50%
-        swapExactIn(hookKey, false, 1e12); // donates (charge in currency0), LP fee only in currency1
-        (uint256 jit0,) = _collect(jitId, jit);
-        (uint256 lp0,) = _collect(hookTokenId, lp);
-
+        (, uint256 surcharge,) = chargedSwapExactIn(false, ARB * 2); // same price move as ARB on 2x liquidity
+        (uint256 jit0,) = _collect(jitId, makeAddr("jit"));
+        (uint256 lp0,) = _collect(hookTokenId, makeAddr("lp"));
         assertLe(jit0, surcharge / 2 + 1, "JIT <= pro-rata share");
         assertApproxEqAbs(jit0 + lp0, surcharge, 2);
     }
@@ -382,7 +515,7 @@ contract PawtomHookTest is PawtomFixture {
         // and a later in-block swap).
         swapExactIn(hookKey, false, ARB);
         swapExactIn(plainKey, false, ARB);
-        vm.roll(block.number + 1);
+        nextWindow();
 
         uint256 g = gasleft();
         swapExactIn(plainKey, true, ARB);
@@ -399,11 +532,13 @@ contract PawtomHookTest is PawtomFixture {
         uint256 hookLater = g - gasleft();
 
         emit log_named_uint("plain swap gas", plainLater);
-        emit log_named_uint("hook overhead: first swap in block (collapse + donate + charge)", hookFirst - plainFirst);
-        emit log_named_uint("hook overhead: later swap in block (charge)", hookLater - plainLater);
+        emit log_named_uint("hook overhead: first swap in window (collapse + donate + charge)", hookFirst - plainFirst);
+        emit log_named_uint("hook overhead: later swap in window (charge)", hookLater - plainLater);
 
-        vm.snapshotValue("pawtom_overhead_first_swap_in_block", hookFirst - plainFirst);
-        vm.snapshotValue("pawtom_overhead_later_swap_in_block", hookLater - plainLater);
+        vm.snapshotValue("pawtom_overhead_first_swap_in_window", hookFirst - plainFirst);
+        vm.snapshotValue("pawtom_overhead_later_swap_in_window", hookLater - plainLater);
+        // Measured with `isolate = true`: each call is its own transaction with cold storage, as on a real chain.
         assertLt(hookLater - plainLater, 40_000, "target: < 40k extra gas per swap");
+        assertLt(hookFirst - plainFirst, 40_000, "target: < 40k extra gas per swap");
     }
 }

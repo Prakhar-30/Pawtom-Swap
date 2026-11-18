@@ -27,10 +27,14 @@ abstract contract PawtomFixture is BaseTest {
     using PoolIdLibrary for PoolKey;
     using StateLibrary for IPoolManager;
 
-    // ETH/USDC 5 bps class (section 3.5): f0 = 4.5 bps, c = 40 bps, k_w = k_z = 1, sigma0 = 7 bps / block.
+    // ETH/USDC 5 bps class (section 3.5) on L2 timing: f0 = 4.5 bps, c = 40 bps, k_w = k_z = 1, fixed 60 s window.
+    // sigma0 = 7 bps per minute (the backtest's per-block sigma) = 0.0007 / sqrt(60) per second.
+    // Must match BASE_POOL in model/pawtom_model.py.
     uint24 constant FEE = 450;
     int24 constant TICK_SPACING = 10;
-    uint64 constant SIGMA0 = 0.0007e18;
+    uint64 constant SIGMA0 = 90369611411506; // 0.0007 / sqrt(60), 1e18
+    uint32 constant WINDOW = 60;
+    uint64 constant ALPHA = 83333333333333; // 0.005 per minute, per second
 
     bytes32 immutable COLLAPSE_CHARGE_SIG = PawtomHook.CollapseCharge.selector;
 
@@ -54,11 +58,27 @@ abstract contract PawtomFixture is BaseTest {
             capPips: 4000,
             kW: 1e18,
             kZ: 1e18,
-            alpha: 0.005e18,
+            alpha: ALPHA,
+            intervalMin: WINDOW,
+            intervalMax: WINDOW,
+            kT: 1.5e18,
             sigma0: SIGMA0,
             sigmaMin: SIGMA0 / 3,
             sigmaMax: SIGMA0 * 3
         });
+    }
+
+    /// @dev Same as defaultParams() but with an adaptive 12..300 s window (ADAPTIVE_POOL in the model).
+    function adaptiveParams() internal pure returns (PawtomHook.Params memory p) {
+        p = defaultParams();
+        p.intervalMin = 12;
+        p.intervalMax = 300;
+    }
+
+    /// @dev Move to the next block and past the current collapse window.
+    function nextWindow() internal {
+        vm.roll(block.number + 1);
+        vm.warp(block.timestamp + WINDOW);
     }
 
     function hookFlags() internal pure returns (uint160) {
@@ -178,8 +198,8 @@ abstract contract PawtomFixture is BaseTest {
         }
     }
 
-    function hookState() internal view returns (uint64 lastBlock, int96 muC, uint96 sigma2) {
-        (lastBlock, muC, sigma2) = hook.state(hookId);
+    function hookState() internal view returns (uint40 lastCollapse, uint32 interval, int80 muC, uint104 sigma2) {
+        (lastCollapse, interval, muC, sigma2) = hook.state(hookId);
     }
 
     function currentU(PoolId id) internal view returns (int256) {

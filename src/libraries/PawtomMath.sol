@@ -37,17 +37,21 @@ library PawtomMath {
         int256 ax = x < 0 ? -x : x;
         if (ax >= ERF_SATURATION) return x < 0 ? -WAD : WAD;
 
-        // t = 1 / (1 + p|x|)
-        int256 t = (WAD * WAD) / (WAD + (P * ax) / WAD);
-        // Horner: t * (a1 + t * (a2 + t * (a3 + t * (a4 + t * a5))))
-        int256 poly = A4 + (A5 * t) / WAD;
-        poly = A3 + (poly * t) / WAD;
-        poly = A2 + (poly * t) / WAD;
-        poly = A1 + (poly * t) / WAD;
-        poly = (poly * t) / WAD;
+        // Every intermediate is bounded (0 < ax < 10e18, 0 < t <= 1e18, |poly| < 2e18, exp <= 1e18), far from int256
+        // limits, so overflow checks are pure overhead here.
+        unchecked {
+            // t = 1 / (1 + p|x|)
+            int256 t = (WAD * WAD) / (WAD + (P * ax) / WAD);
+            // Horner: t * (a1 + t * (a2 + t * (a3 + t * (a4 + t * a5))))
+            int256 poly = A4 + (A5 * t) / WAD;
+            poly = A3 + (poly * t) / WAD;
+            poly = A2 + (poly * t) / WAD;
+            poly = A1 + (poly * t) / WAD;
+            poly = (poly * t) / WAD;
 
-        int256 r = WAD - (poly * FixedPointMathLib.expWad(-((ax * ax) / WAD))) / WAD;
-        return x < 0 ? -r : r;
+            int256 r = WAD - (poly * FixedPointMathLib.expWad(-((ax * ax) / WAD))) / WAD;
+            return x < 0 ? -r : r;
+        }
     }
 
     /// @notice Integral of K(x) = 1 - exp(-x^2/2w^2) over [a, b] (requires a <= b, 0 <= a).
@@ -55,11 +59,16 @@ library PawtomMath {
     function intK(int256 a, int256 b, int256 w) internal pure returns (int256 r) {
         if (w <= 0) revert ZeroWidth();
         if (b <= a) return 0;
-        int256 s = (w * SQRT2) / WAD;
-        int256 dErf = erf((b * WAD) / s) - erf((a * WAD) / s);
-        r = (b - a) - (w * SQRT_PI_OVER_2 * dErf) / (WAD * WAD);
-        if (r < 0) r = 0;
-        else if (r > b - a) r = b - a;
+        // Bounded: |a|, |b| < 200e18 (log-prices are within +-89), 0 < w <= 100e18 (validated by the hook), so the
+        // largest product, w * sqrt(pi/2) * dErf, is below 3e56 — far from int256 limits.
+        unchecked {
+            int256 s = (w * SQRT2) / WAD;
+            if (s == 0) s = 1;
+            int256 dErf = erf((b * WAD) / s) - erf((a * WAD) / s);
+            r = (b - a) - (w * SQRT_PI_OVER_2 * dErf) / (WAD * WAD);
+            if (r < 0) r = 0;
+            else if (r > b - a) r = b - a;
+        }
     }
 
     /// @notice Charged ("away") part of the path u0 -> u1 relative to the collapse point mc.

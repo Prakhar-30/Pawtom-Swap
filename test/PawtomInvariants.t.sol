@@ -9,7 +9,7 @@ contract PawtomInvariantsTest is PawtomFixture {
 
     function setUp() public {
         setUpPawtom();
-        vm.roll(block.number + 1);
+        nextWindow();
     }
 
     // ------------------------------------------------------------------
@@ -48,6 +48,32 @@ contract PawtomInvariantsTest is PawtomFixture {
         } else {
             assertApproxEqRel(parts, whole, 0.001e18, "split charge differs > 0.1%");
         }
+    }
+
+    /// @notice L2 case: the pieces land in different blocks (1-5 s apart) but inside one collapse window, so they
+    ///         share mu_c and the split still pays the same as one swap (within 0.1%).
+    function testFuzz_splitInvarianceAcrossBlocksInWindow(uint256 total, uint8 n, bool zeroForOne, uint256 seed)
+        public
+    {
+        total = bound(total, 500e18, 2_000e18);
+        n = uint8(bound(n, 2, 10)); // at most 10 blocks x 5 s = 50 s < 60 s window
+
+        uint256 snap = vm.snapshotState();
+        (, uint256 whole,) = chargedSwapExactIn(zeroForOne, total);
+        vm.revertToState(snap);
+
+        uint256 parts;
+        uint256 chunk = total / n;
+        for (uint256 i; i < n; i++) {
+            if (i > 0) {
+                vm.roll(block.number + 1);
+                vm.warp(block.timestamp + 1 + uint256(keccak256(abi.encode(seed, i))) % 5);
+            }
+            uint256 amt = i == n - 1 ? total - chunk * (n - 1) : chunk;
+            (, uint256 s,) = chargedSwapExactIn(zeroForOne, amt);
+            parts += s;
+        }
+        assertApproxEqRel(parts, whole, 0.001e18, "cross-block split charge differs > 0.1%");
     }
 
     /// @notice Large moves (up to ~150 bps): the residual is the volume-vs-log-price curvature the spec
@@ -93,7 +119,10 @@ contract PawtomInvariantsTest is PawtomFixture {
         for (uint256 i; i < 25; i++) {
             uint256 r = uint256(keccak256(abi.encode(seed, i)));
             bool zfo = r & 1 == 1;
-            if ((r >> 1) & 3 == 0) vm.roll(block.number + 1 + ((r >> 8) % 4));
+            if ((r >> 1) & 3 == 0) {
+                vm.roll(block.number + 1);
+                vm.warp(block.timestamp + 1 + ((r >> 8) % 120)); // sometimes inside the window, sometimes past it
+            }
             if ((r >> 3) & 1 == 0) {
                 chargedSwapExactIn(zfo, bound(r >> 16, 1, 20_000e18));
             } else {
@@ -126,8 +155,7 @@ contract PawtomInvariantsTest is PawtomFixture {
 
     function test_crossingMuChargesOnlyTheFarSide() public {
         swapExactIn(hookKey, false, 1_000e18); // price up ~20 bps
-        int256 muC;
-        (, muC,) = hookState();
+        (,, int80 muC,) = hookState();
         int256 u0 = currentU(hookId);
         (,, uint256 avgK) = chargedSwapExactIn(true, 2_000e18); // back down through mu_c to ~-20 bps
         int256 u1 = currentU(hookId);
