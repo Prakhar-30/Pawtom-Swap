@@ -1,0 +1,7 @@
+
+### idle drift: quote for 4329.4035 USDC in, every 60 s
+  t=0: 1430707031347537235
+  t=60s: 1430702408532416289 (-3.23 ppm)
+  t=120s: 1430697718855542167 (-6.51 ppm)
+  t=180s: 1430693039458163850 (-9.78 ppm)
+  [PASS] the charged quote falls while the pool is idle

@@ -1,0 +1,29 @@
+pool 0x94289ed3fc942064f23eb99e1bf35f14e7755ac25403691c03c4995e01e1bafc
+  price 3001.5 USDC/WETH tick 196251 L 5.251e+16
+  hook state: muC price 3000, interval 60s, sigma 6.884 bps/min, lastCollapse 1795001121
+  accrued [0, 0], hook claims t0 0 t1 0
+
+### +1 bp: opens a window
+  tx 0x25148f4634ebe35439428d04133a6263bb3108100afcda1243d84e1cd1c069de (block 68148764, gas 143,953)
+  0->1 exact-in 143.91291 USDC: paid 143.91291 USDC, got 0.047923018 WETH
+  price 3001.5 -> 3001.8 USDC/WETH; tick 196251 -> 196250; in-range L after 5.251e+16
+  vs muC (3001.5): -0.00 bps -> +1.00 bps; sigma 6.87 bps/min
+  event {'ev': 'Collapse', 'muC': '19.6242', 'sigma': '8.87305e-05', 'interval': 60}
+  no collapse charge
+  [PASS] quote (prev block) ~= settled (diff 0 wei, first swap of a window)
+  [PASS] uncharged: user side == pool delta
+
+### round trip 4320.735 USDC -> WETH -> USDC in one tx
+  tx 0xf898fb642f1b5fb564f67e489b0e9a71d2ef0324d16a2876a947714cafde2cc0 status 0x1 gas 167,903
+  leg 1: pool delta -4320.735 USDC, 1.4365769 WETH
+  leg 2: pool delta 4306.5701 USDC, -1.4331508 WETH
+  charge 3426126117662878 raw, avgK 0.5962
+  paid 4320.735 USDC, got back 4306.5701 USDC: round-trip cost 32.78 bps
+  [PASS] both legs settle in one transaction
+  [PASS] two swaps through the same pool
+  [PASS] exactly one charge: the away leg pays, the return leg does not
+  [PASS] no collapse inside the window
+pool 0x94289ed3fc942064f23eb99e1bf35f14e7755ac25403691c03c4995e01e1bafc
+  price 3001.8 USDC/WETH tick 196250 L 5.251e+16
+  hook state: muC price 3001.5, interval 60s, sigma 6.873 bps/min, lastCollapse 1795001192
+  accrued [0, 0], hook claims t0 0 t1 0

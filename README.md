@@ -252,12 +252,18 @@ Retail volume is the key unknown, so it is swept from 1 to 16 orders a minute; t
 
 ### Live on Unichain Sepolia
 
-`PawtomHook` v2 is deployed at [`0x9cEDea13Ec37604259C2613a7ac0bd96901410C4`](https://unichain-sepolia.blockscout.com/address/0x9cEDea13Ec37604259C2613a7ac0bd96901410C4) on two USDC/WETH pools, and v1 is kept alongside it. Across both, 25 live swaps passed every check:
-- the dead zone, away and back moves, crossing mu_c, exact-output and window collapse;
-- draining a range to MIN_TICK, holding the charge as claims and donating them later;
-- the revert guards.
+The platform deployment is **v3**: [`PawtomHook`](https://unichain-sepolia.blockscout.com/address/0x876d1D611c905ADE7Ce7DC3d2f65d72de71FD0c4) on the platform's own test [USDC](https://unichain-sepolia.blockscout.com/address/0x577CC3ab9650832658029E3C9dd051A035f8eD23) (6 decimals) and [WETH](https://unichain-sepolia.blockscout.com/address/0x6e28800a4f656E30C03B3d26cF097C624a3932B1), each with a daily faucet. It has three pools: a deep main pool, a narrow pool and a full-range pool. All contracts are verified.
 
-Quotes match settlement to the wei. v1 surfaced PWT-11: the swap that rescues a drained pool paid the full cap. v2 fixes it, and the same sequence on v2 is not charged. The addresses, transactions and observations are in [deployments/unichain-sepolia](deployments/unichain-sepolia/README.md).
+30 live swap transactions passed 120 of 120 checks, alongside 13 guard simulations:
+- dust swaps;
+- the dead zone's edge and the ramp to exactly the 40 bps cap;
+- a buy-and-sell round trip in one transaction;
+- splitting a move across windows;
+- swaps of about 1e33 raw units across the whole tick range;
+- draining a range and rescuing it;
+- idle drift.
+
+Earlier, v1 surfaced PWT-11 and v2 proved its fix. The details are in [deployments/unichain-sepolia](deployments/unichain-sepolia/README.md).
 
 ## Parameters
 

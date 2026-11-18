@@ -1,0 +1,14 @@
+### guards (eth_call)
+  [PASS] setPoolParams on an initialised pool -> PoolAlreadyInitialized
+  [PASS] setPoolParams from a non-owner -> NotOwner
+  [PASS] setPoolParams with sigmaMin below 1e9 -> InvalidParams
+  [PASS] initialize with LP fee + cap = 100% (fee 996,000) -> InvalidParams, wrapped
+  [PASS] initialize with LP fee 995,999 (just under the bound) -> ok
+  [PASS] initialize a dynamic-fee pool -> DynamicFeeNotSupported, wrapped
+  [PASS] zero-amount swap -> SwapAmountCannotBeZero
+  [PASS] exact-in, amountOutMin = quote + 1 (same block) -> SlippageExceeded
+  [PASS] exact-in, amountOutMin = quote (same block) -> ok
+  [PASS] deadline in the past -> DeadlinePassed
+  [PASS] hook.afterSwap called directly -> NotPoolManager
+  [PASS] USDC.mint from a non-owner -> NotOwner
+  [PASS] faucet() from a fresh address -> ok

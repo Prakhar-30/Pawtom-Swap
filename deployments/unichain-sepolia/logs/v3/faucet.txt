@@ -1,0 +1,4 @@
+  faucet USDC: tx 0x4d3c51eb749d1bc1f5c2f5d4ceb3c9be1c94728efdcc3b2d805756fb54de50f6 status 0x1, received 30000 USDC
+  faucet WETH: tx 0x899fdcbd09e47f410b6731b8b60277d53a20cb23773f64f5265a4cd94039f3a5 status 0x1, received 10 WETH
+  [PASS] second USDC faucet claim the same day -> FaucetCooldown
+  [PASS] second WETH faucet claim the same day -> FaucetCooldown

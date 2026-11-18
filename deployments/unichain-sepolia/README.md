@@ -4,8 +4,44 @@ Live deployments of `PawtomHook` against the canonical Uniswap v4 contracts. The
 
 | Version | Hook | Status |
 |---|---|---|
-| **v2** | [`0x9cEDea13Ec37604259C2613a7ac0bd96901410C4`](https://unichain-sepolia.blockscout.com/address/0x9cEDea13Ec37604259C2613a7ac0bd96901410C4) | **Current.** It includes the PWT-11 fix: no collapse without in-range liquidity. See [v2](#v2-the-pwt-11-fix-live). |
+| **v3** | [`0x876d1D611c905ADE7Ce7DC3d2f65d72de71FD0c4`](https://unichain-sepolia.blockscout.com/address/0x876d1D611c905ADE7Ce7DC3d2f65d72de71FD0c4) | **Current platform deployment.** Same code as v2, on the platform's own WETH/USDC test tokens, with real decimals. See [v3](#v3-the-platform-deployment). |
+| v2 | [`0x9cEDea13Ec37604259C2613a7ac0bd96901410C4`](https://unichain-sepolia.blockscout.com/address/0x9cEDea13Ec37604259C2613a7ac0bd96901410C4) | The PWT-11 fix proven live: no collapse without in-range liquidity. See [v2](#v2-the-pwt-11-fix-live). |
 | v1 | [`0xBab51E49B798D166f7C1b4cdb69840D25b8450c4`](https://unichain-sepolia.blockscout.com/address/0xBab51E49B798D166f7C1b4cdb69840D25b8450c4) | Kept as-is: its pools and the 14 swaps below are the record of the first live test. |
+
+## v3: the platform deployment
+
+All five contracts are verified on Blockscout. They show as "partial" matches because the build sets `bytecode_hash = "none"`, so there is no metadata hash to match; the code itself matches exactly. The hook was matched automatically as identical to v2.
+
+| | Address / id |
+|---|---|
+| PawtomHook v3 | [`0x876d1D611c905ADE7Ce7DC3d2f65d72de71FD0c4`](https://unichain-sepolia.blockscout.com/address/0x876d1D611c905ADE7Ce7DC3d2f65d72de71FD0c4) (deploy tx `0x75c43d4b…`) |
+| USDC: Pawtom USD Coin, **6 decimals**, token0 | [`0x577CC3ab9650832658029E3C9dd051A035f8eD23`](https://unichain-sepolia.blockscout.com/address/0x577CC3ab9650832658029E3C9dd051A035f8eD23). Anyone can claim 30,000 a day with `faucet()`. |
+| WETH: Pawtom Wrapped Ether, 18 decimals, token1 | [`0x6e28800a4f656E30C03B3d26cF097C624a3932B1`](https://unichain-sepolia.blockscout.com/address/0x6e28800a4f656E30C03B3d26cF097C624a3932B1). Anyone can claim 10 a day with `faucet()`. |
+| Owner (hook, both tokens) | `0x2A87506f791FBB0FcFbcCEaAB6BE6A2F26b06238` |
+| main pool, tick spacing 10 | `0x94289ed3fc942064f23eb99e1bf35f14e7755ac25403691c03c4995e01e1bafc`, NFT #8033: 900,000 USDC + 300 WETH, ticks [188750, 203750] (about ±112%) |
+| narrow pool, tick spacing 60 | `0x2f8f3465f358648782a96fd35d91f289c9e3fe790d1f35084d8ecef8df78bf62`, NFT #8034: 3,000 USDC + 1 WETH, ticks [196140, 196260] (about ±0.6%) |
+| full-range pool, tick spacing 200 | `0x71f0d3442d38aeb294f084fd5fb8c71826a6e1954db1d692645f4b0494768dc1`, NFT #8035: 3,000 USDC + 1 WETH, ticks [-887200, 887200] |
+
+All pools started at 3,000 USDC per WETH, at tick ~196,256 because of the 6-vs-18 decimal gap. The token contract is `script/testing/PawtomTestToken.sol`, deployed by `script/testing/02_DeployPawtomTokens.s.sol`. Scenarios are in `script/live/extreme.py`, and swap sizes are derived from live liquidity so that each swap moves the price by a chosen number of bps.
+
+### v3 results: 30 swap transactions, 120 checks, 0 failures ([logs](logs/v3))
+
+| Scenario | What it shows | Checks |
+|---|---|---|
+| [Dust](logs/v3/dust.txt) | 1 raw unit in each direction, exact-in and exact-out: nothing reverts and there is no charge. An input of 1e-6 USDC buys 0 WETH, because v4 rounds the LP fee up to the whole unit (core behaviour, in LPs' favour). | 8/8 |
+| [Dead-zone edge and ramp](logs/v3/boundary.txt) | Charge as a share of the output: 0 up to +4.0 bps; 0.0002 bps for +4.0 → +4.6, just past the 4.5 bps edge (avgK 5e-6); then 0.34, 5.2, 26.2 and 39.7 bps for successive legs; exactly 40.0 bps (the cap) from +50 to +400 bps; 0 on the way back. avgK rises monotonically. | 35/35 |
+| [Round trip in one tx](logs/v3/roundtrip.txt) | 4,320 USDC → WETH → USDC through the same pool in a single transaction. The away leg pays avgK 0.60; the return leg pays nothing. The round trip costs 32.8 bps: 9 bps of LP fees plus a 23.9 bps charge. | 6/6 |
+| [Cross-window splitting](logs/v3/split.txt) | +40 bps at once pays 0.00525 WETH (27.4 bps of output). The same move as five +8 bps steps, one per window, pays 0.000106 WETH in total, about 50× less, but it takes 5 minutes. This is the staleness tradeoff in numbers. | 32/32 |
+| [Extreme range](logs/v3/extreme_range.txt) | Full-range pool. A 7.0e26 USDC swap pushes the price to tick −880,000. In the same window, a 7.0e14 WETH swap crosses the whole range to tick +879,999 (avgK 0.39: only the part moving away from mu_c counts). The next window returns it to 3,000. The hook math holds at u ≈ ±88 with amounts near 1e33 raw units; every charge is exact and liquidity stays in range throughout. | 14/14 |
+| [Drain and rescue](logs/v3/drain_rescue.txt) | The narrow pool is drained to MIN_TICK; the 0.00398 WETH charge is held as claims. A further USDC-in swap reverts with `PriceLimitAlreadyExceeded`. The next window has no collapse while L = 0. The rescue swap is not charged, and the next swap collapses and donates the held claims. | 9/9 |
+| [Idle drift](logs/v3/idle.txt) | With the window closed, the quote for a +30 bps move falls by 3.2–3.3 ppm per minute (−9.8 ppm after 3 minutes), as documented in PWT-12. | 1/1 |
+| [Guards](logs/v3/guards.txt) (eth_call) | `PoolAlreadyInitialized`; `NotOwner`; `InvalidParams` for sigmaMin < 1e9 and for LP fee + cap = 100% (fee 996,000), while fee 995,999 initialises; dynamic fee rejected; `SwapAmountCannotBeZero`; slippage exact at quote / quote + 1 in the same block; `DeadlinePassed`; `NotPoolManager`; token `mint` from a non-owner. | 13/13 |
+| [Faucet](logs/v3/faucet.txt) | 30,000 USDC and 10 WETH claimed; a second claim the same day reverts with `FaucetCooldown`. | 2/2 |
+
+**What the extreme cases show beyond v1/v2:**
+- **A restore after a backed extreme price still pays the cap.** With full-range liquidity, an extreme price is backed, so the window that closed there collapsed normally (PWT-11 rightly does not apply). The swap back to 3,000 then paid the full 0.4%. Whoever pushes a pool that far has already paid fees and charges on astronomically large amounts, and the restore's charge goes to the LPs, so this is not exploitable. But it is why the cap matters.
+- **sigma clamps at its max after an extreme window** (21 bps/min) and decays with the EWMA weight of 0.005 per minute, a half-life of about 2.3 hours. Until then the packet is wider, so charges on that pool are lower.
+- **Patient arbitrage pays about 50× less** by splitting a move across windows. That is the design's built-in limit on staleness: the price catches up within a few windows instead of the pool being bypassed. The window length and dead zone set the tradeoff.
 
 ## v1 addresses (chain 1301)
 
