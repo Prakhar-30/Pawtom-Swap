@@ -9,6 +9,8 @@
 | Tool | Result |
 |---|---|
 | Slither 0.11.6 | Run before and after the fixes. All remaining detections are triaged below as by-design or false positives. |
+| Slither 0.11.6, on the gas-optimised hook (v6) | 47 results from 7 detectors, all triaged in [Review of the gas-optimised hook](#review-of-the-gas-optimised-hook-v6): no new finding. |
+| Aderyn | Not run: no Linux binary could be obtained in this environment (it is not on npm, PyPI or crates.io, and its release assets could not be resolved). |
 | Mythril | Not run: it fails to build on Python 3.13 (`pyethash`). Path exploration is instead covered by Foundry fuzzing: 18 fuzz tests at 1,000 runs each, invariants, a 2,190-step replay of real ETH/USDC history checked against an independent model, and fork tests on Unichain Sepolia and mainnet. |
 
 ## Findings
@@ -29,6 +31,7 @@
 | PWT-12 | Informational | — | Quotes for charged swaps drift on an idle pool | Acknowledged (documented) |
 | PWT-13 | Low | — | One large move across a window boundary drives σ to its maximum | Fixed |
 | PWT-14 | Low | — | Holding a charge on any donate failure lets out-of-gas skip the donation | Fixed |
+| PWT-15 | Informational | — | `_id` hashes the pool key straight from calldata | Acknowledged |
 | PWT-00 | High (fixed in PR #2) | — | Held charges could be sniped with one risk-free transaction | Fixed earlier |
 
 ### PWT-01 — A tiny `sigmaMin` bricks adaptive-window pools (Low)
@@ -84,8 +87,35 @@ An attacker who also does most of the arbitrage could come out ahead.
 ### PWT-14 — Holding a charge on any donate failure lets out-of-gas skip the donation (Low)
 Introduced and fixed within the gas work, before merge. To save a liquidity read, `afterSwap` tries `donate` and holds the charge if it fails. The first version treated *every* failure as "no liquidity in range". An out-of-gas inside `donate`, under the 63/64 rule, would then hold the charge instead of donating it, so a swapper could choose that outcome with a tight gas limit. The held charge would later go to whoever is in range at the next collapse (compare PWT-10). It also broke gas estimation: a drain on the live v5 hook ran out of gas at its estimated limit. **Fix:** the hook holds a charge only when `donate` reverts with `Pool.NoLiquidityToReceiveFees` and bubbles every other revert, so a tight gas limit simply fails the swap. `test_donateFailureOtherThanNoLiquidityRevertsTheSwap` fails on the first version and passes on the fix.
 
+### PWT-15 — `_id` hashes the pool key straight from calldata (Informational)
+For gas, `_id` computes the PoolId as `keccak256` of the key's five words copied raw from calldata, instead of decoding them first. A non-canonical encoding (dirty high bits in an address, `uint24` or `int24` field) would give a different id from the PoolManager's, and the hook would read another pool's state. This cannot happen: `beforeSwap` and `afterSwap` are `onlyPoolManager`, and the PoolManager always encodes the key with Solidity's ABI encoder. `_tryDonate` forwards the same raw words, and the PoolManager's decoder would reject a dirty key. **Status:** acknowledged; it would matter only if the hook's entry points were opened to other callers.
+
 ### PWT-00 — Held charges could be sniped (High, fixed in PR #2)
 The original design held every charge until the next window. A 99× JIT position plus a dust swap collected 98.99% of them in one transaction. Charges are now donated in the swap that pays them (`test_jitAfterChargeCannotSnipeIt`).
+
+## Review of the gas-optimised hook (v6)
+
+The gas work replaced storage reads, library calls and an event with immutables, bit flags and four assembly helpers (see the README's gas section). It was re-reviewed by hand and with Slither 0.11.6.
+
+**Slither triage** (47 results, 7 detectors):
+
+| Detector | Where | Assessment |
+|---|---|---|
+| divide-before-multiply | `_collapse`: σ² from the stored σ, then scaled; `PawtomMath.erf`: Horner steps | Benign. σ²/1e18 keeps about 10 significant digits at realistic σ, and model parity still holds to 1e-4 (history to 1e-6). `erf` is PWT-05. |
+| incorrect-equality | `flags & CUSTOM_PARAMS == 0`, `charge == 0`, `w == 0` | False positives: bit tests and zero guards, never balance comparisons. |
+| unused-return | `_donateAccrued` ignores `donate`'s delta | By design: the held claims are burnt in the same call, which settles that delta. |
+| timestamp | windows and σ | By design (PWT-07). |
+| assembly | `_id`, `_poolSlot`, `_extsload`, `_tryDonate`, the transient start price | Reviewed below. |
+| naming-convention, too-many-digits | `D_*` immutables, A&S constants | Style. |
+
+**Assembly, reviewed by hand:**
+
+- `_tryDonate` builds `donate(key, amount0, amount1, "")`: the selector, the key's five words, two amounts, the `hookData` offset 0x100 and a zero length, 0x124 bytes in all. It writes above the free-memory pointer without moving it, which `memory-safe` allows for memory that is not read again. A failed call returns false only for `NoLiquidityToReceiveFees` (exactly 4 bytes, `0xa74f97ab`); any other revert, including out-of-gas under the 63/64 rule, is bubbled up (PWT-14).
+- `_poolSlot` and `_extsload` use only the scratch space 0x00–0x3f, call `extsload(bytes32)` (`0x1e2eaeaf`) as a `staticcall` on the immutable PoolManager, and revert if it fails.
+- `_id` is PWT-15.
+- The state slot packs `uint32 lastCollapse` (valid until 2106), `uint24 interval` (≤ 1 day), `uint8 flags`, `int80 muC` and `uint104 sigma`. The flags are cleared on every collapse (`HAS_ACCRUED`) or kept (`CUSTOM_PARAMS`) exactly as the held-charge and custom-parameter tests expect.
+
+No new finding beyond PWT-14 (fixed before merge) and PWT-15.
 
 ## Checklist (playbook decision tree)
 
