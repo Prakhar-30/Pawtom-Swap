@@ -11,7 +11,8 @@ Method (after the product overview, section 3.2):
   * Retail orders of 0.02% of pool value, Poisson with intensity scaled by Binance volume (one per minute on
     average), random direction, routed to whichever pool quotes the better output.
   * Experiment A: Pawtom (4.5 bps + charge) vs a plain 5 bps rival. Experiment B (control): plain 4.5 bps vs the
-    same rival, so A - B is what the collapse charge adds beyond undercutting the rival's fee.
+    same rival, so A - B is what the collapse charge adds beyond undercutting the rival's fee. Experiment C (status
+    quo): a second plain 5 bps pool vs the same rival, i.e. the market without Pawtom.
   * The collapse window is the minute (the backtest's measurement), sigma is an EWMA per window, as in the hook.
 
 LP P&L is marked to the CEX price at each trade: what the pool receives minus what it pays out, fees and charges
@@ -19,7 +20,7 @@ included. Summed as a fraction of pool value, this is the LP's return over a con
 holding the same assets (fees + charges - LVR), independent of ETH's price trend.
 
 Usage: python3 model/backtest.py [--seeds 3] [--from YYYY-MM-DD] [--to YYYY-MM-DD]
-Writes model/results/backtest.json and model/results/backtest_monthly.csv.
+Writes model/results/backtest.json and model/results/backtest_monthly.json.
 """
 import argparse
 import csv
@@ -222,6 +223,12 @@ def load(path, start, end):
     return ts, ps, vs
 
 
+def _snapshot(month, mine, rival):
+    """Cumulative state at the end of a month: LP P&L, retail cost and notional (fractions of pool value), trades."""
+    return [month] + [x for pool in (mine, rival)
+                      for x in (pool.pnl_frac, pool.retail_cost, pool.retail_notional, pool.retail_n)]
+
+
 def run(args):
     experiment, seed, start, end, retail_per_minute = args
     ts, ps, vs = load(DATA, start, end)
@@ -231,8 +238,10 @@ def run(args):
     rival = Pool("plain 5 bps (rival)", 0.0005, p0)
     if experiment == "A":
         mine = Pool("Pawtom 4.5 bps + collapse charge", 0.00045, p0, cap=0.004)
-    else:
+    elif experiment == "B":
         mine = Pool("plain 4.5 bps (control)", 0.00045, p0)
+    else:  # C: status quo, a second standard 5 bps pool
+        mine = Pool("plain 5 bps (status quo)", 0.0005, p0)
     pools = (mine, rival)
     monthly = []
     month = None
@@ -241,7 +250,7 @@ def run(args):
         m = dt.datetime.fromtimestamp(t, dt.timezone.utc).strftime("%Y-%m")
         if m != month:
             if month is not None:
-                monthly.append((month, mine.pnl_frac, rival.pnl_frac))
+                monthly.append(_snapshot(month, mine, rival))
             month = m
         for pool in pools:
             pool.touch(window)
@@ -256,7 +265,7 @@ def run(args):
         notional = RETAIL_FRACTION * CAPITAL * math.sqrt(p / p0)
         for _ in range(n):
             retail(pools, p, notional, rng.random() < 0.5, rng)
-    monthly.append((month, mine.pnl_frac, rival.pnl_frac))
+    monthly.append(_snapshot(month, mine, rival))
     years = (ts[-1] - ts[0]) / (365.25 * 86400)
     out = {}
     for pool in pools:
@@ -286,21 +295,19 @@ def main():
     ap.add_argument("--retail", type=float, nargs="+", default=[RETAIL_PER_MINUTE],
                     help="average retail orders per minute (one run per value)")
     a = ap.parse_args()
-    jobs = [(e, s, a.start, a.end, lam) for lam in a.retail for e in ("A", "B") for s in range(1, a.seeds + 1)]
+    jobs = [(e, s, a.start, a.end, lam) for lam in a.retail for e in ("A", "B", "C") for s in range(1, a.seeds + 1)]
     with Workers(min(a.workers, len(jobs))) as w:
         results = w.map(run, jobs)
     os.makedirs(RESULTS, exist_ok=True)
     with open(os.path.join(RESULTS, "backtest.json"), "w") as f:
         json.dump([{k: v for k, v in r.items() if k != "monthly"} for r in results], f, indent=2)
-    # Monthly cumulative LP P&L for seed 1 of each experiment (for charts).
-    lam0 = a.retail[-1]
-    a1 = next(r for r in results if r["experiment"] == "A" and r["seed"] == 1 and r["retail_per_minute"] == lam0)
-    b1 = next(r for r in results if r["experiment"] == "B" and r["seed"] == 1 and r["retail_per_minute"] == lam0)
-    with open(os.path.join(RESULTS, "backtest_monthly.csv"), "w", newline="") as f:
-        w = csv.writer(f)
-        w.writerow(["month", "pawtom_pct", "rival_vs_pawtom_pct", "plain45_pct", "rival_vs_plain45_pct"])
-        for (m, pa, ra), (_, pb, rb) in zip(a1["monthly"], b1["monthly"]):
-            w.writerow([m, f"{100 * pa:.4f}", f"{100 * ra:.4f}", f"{100 * pb:.4f}", f"{100 * rb:.4f}"])
+    # Monthly cumulative series of every run (for the progression charts).
+    with open(os.path.join(RESULTS, "backtest_monthly.json"), "w") as f:
+        json.dump({"columns": ["month"] + [f"{who}_{k}" for who in ("mine", "rival")
+                                           for k in ("lp_pnl", "retail_cost", "retail_notional", "retail_n")],
+                   "runs": [{"experiment": r["experiment"], "seed": r["seed"],
+                             "retail_per_minute": r["retail_per_minute"], "monthly": r["monthly"]}
+                            for r in results]}, f)
     r0 = results[0]
     print(f"{r0['minutes']} minutes, {r0['years']:.2f} years, ETH {r0['p_first']:.0f} -> {r0['p_last']:.0f}")
     for r in results:
