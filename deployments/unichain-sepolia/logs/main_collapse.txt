@@ -1,0 +1,39 @@
+pool 0x9419aa312210de878f6d8b0ac54753df127f4d2e0ffb9c56107cce237eb8df71
+  price 2990.2361 USDC/WETH tick -80036 L 8.751e+20
+  hook state: muC price 3000.0000, interval 60s, sigma 6.897 bps/min, lastCollapse 1794996586
+  accrued [0, 0], hook claims t0 0 t1 0
+
+### 2 USDC in after the window: Collapse event, mu_c reset, sigma updated
+  tx 0x13a1f681397d298cfbcf6c42420c90a72bf2405baad67738edc27d06223469d1 (block 68144338, gas 141,852)
+  0->1 exact-in 2: paid 2, got 0.00066851459
+  price 2990.2361 -> 2990.4860 USDC/WETH; tick -80036 -> -80036; in-range L after 8.751e+20
+  vs muC (2990.2361): -0.00 bps -> +0.84 bps; sigma 7.22 bps/min
+  event {'ev': 'Collapse', 'muC': '-8.00311', 'sigma': '9.32109e-05', 'interval': 60}
+  no collapse charge
+  [PASS] quote (prev block) ~= settled (diff 0 wei, first swap of a window)
+  [PASS] uncharged: user side == pool delta
+
+### 8 USDC in, same window: no new Collapse, still inside the dead zone of the new mu_c
+  tx 0x81cc42a5c02f25e3ce0c4ec7a7d38a9196c2252ece732c0bd51e4e5f6e646021 (block 68144343, gas 124,823)
+  0->1 exact-in 8: paid 8, got 0.0026734999
+  price 2990.4860 -> 2991.4855 USDC/WETH; tick -80036 -> -80040; in-range L after 8.751e+20
+  vs muC (2990.2361): +0.84 bps -> +4.18 bps; sigma 7.22 bps/min
+  no collapse charge
+  [PASS] quote == settled
+  [PASS] uncharged: user side == pool delta
+
+### 30 USDC in, same window: leaves the dead zone -> charged
+  tx 0xadbf2017dd5599d19c604a5df119dd23df85c609ec8c7d90713bd034a085a553 (block 68144348, gas 143,139)
+  0->1 exact-in 30: paid 30, got 0.010004948
+  price 2991.4855 -> 2995.2352 USDC/WETH; tick -80040 -> -80052; in-range L after 8.751e+20
+  vs muC (2990.2361): +4.18 bps -> +16.70 bps; sigma 7.22 bps/min
+  event {'ev': 'CollapseCharge', 'currency': '0x26b5d554c8118f247d5fa8a469ff3a3d3084a449', 'amount': 12725548016746, 'avgK': '0.317577'}
+  event {'ev': 'Donate', 'amount0': 0, 'amount1': 12725548016746}
+  [PASS] quote == settled
+  [PASS] charge == ceil(cap*avgK*|unspecified|)
+  [PASS] got == pool out - charge
+  [PASS] charge donated in the same swap
+pool 0x9419aa312210de878f6d8b0ac54753df127f4d2e0ffb9c56107cce237eb8df71
+  price 2995.2352 USDC/WETH tick -80052 L 8.751e+20
+  hook state: muC price 2990.2361, interval 60s, sigma 7.220 bps/min, lastCollapse 1794996766
+  accrued [0, 0], hook claims t0 0 t1 0

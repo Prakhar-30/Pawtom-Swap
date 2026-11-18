@@ -1,0 +1,1 @@
+  [PASS] 1 USDC in at MIN_SQRT_PRICE + 1 -> PriceLimitAlreadyExceeded
