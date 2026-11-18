@@ -1,7 +1,5 @@
 # Pawtom Swap
 
-*Paw* (Schrödinger's cat) + *atom* (Heisenberg's uncertainty) = **Pawtom**.
-
 A Uniswap v4 hook that charges every swap the pool's normal LP fee **plus a collapse charge for the quantum overlap it destroys**. Small retail trades and trades back toward the last measured price pay about the base fee. Large displacements, typically arbitrage after a CEX move or a jump, pay up to a cap. The charge goes straight to the LPs who were in range for the trade.
 
 Built on the [Uniswap v4 hook template](https://github.com/uniswapfoundation/v4-template) with Foundry.
