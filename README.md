@@ -168,9 +168,12 @@ flowchart TB
 | `PawtomInvariantsTest` | 9 | Split-invariance (one block, across blocks in a window, large moves); 0 ≤ charge ≤ cap; never reverts; toward-μc trades pay the base fee. |
 | `PawtomParityTest` | 2 | Swap-by-swap parity with the Python model, fixed and adaptive windows (≤ 1e-4). |
 | `PawtomHistoryTest` | 1 | **2,190 days of real ETH/USDC** replayed through the hook; every output and charge matches the model (≤ 1e-6). |
+| `PawtomLiveCasesTest` | 5 | The cases first proven live, with USDC at 6 decimals against WETH at 18: dust swaps in every direction and mode; the dead zone's edge and the ramp to exactly the cap; a round trip in one transaction (only the away leg is charged); splitting a move across windows (at least 20× cheaper); swaps across the whole tick range, where avgK equals the share of the path beyond μc. |
+| `PawtomNativeEthTest` | 3 | A native-ETH pool, as on Unichain's real ETH/USDC: small trades uncharged; charges in ETH and in USDC donated in the same swap; the hook never holds ETH. |
+| `PawtomTestTokenTest` | 6 | The platform's test tokens: owner minting and the daily faucet cooldown. |
 | `PawtomFork…` | 4 | Real deployments on Unichain Sepolia and Unichain mainnet (skipped without an RPC URL). |
 | Template `EasyPosmTest` | 6 | Position-manager helpers. |
-| **Total** | **68** | 18 fuzz tests run 1,000 cases each in CI. |
+| **Total** | **82** | 18 fuzz tests run 1,000 cases each in CI. |
 
 | Coverage (`src/`) | Lines | Statements | Branches | Functions |
 |---|---:|---:|---:|---:|
