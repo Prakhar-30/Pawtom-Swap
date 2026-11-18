@@ -45,6 +45,25 @@ contract LiquidityHelpers is BaseScript {
         pos.amount1Max = amount1 + 1;
     }
 
+    /// @dev A full-range position (min to max usable tick), sized from token amounts.
+    function _planFullRange(PoolKey memory poolKey, uint160 sqrtPriceX96, uint256 amount0, uint256 amount1)
+        internal
+        pure
+        returns (Position memory pos)
+    {
+        pos.tickLower = TickMath.minUsableTick(poolKey.tickSpacing);
+        pos.tickUpper = TickMath.maxUsableTick(poolKey.tickSpacing);
+        pos.liquidity = LiquidityAmounts.getLiquidityForAmounts(
+            sqrtPriceX96,
+            TickMath.getSqrtPriceAtTick(pos.tickLower),
+            TickMath.getSqrtPriceAtTick(pos.tickUpper),
+            amount0,
+            amount1
+        );
+        pos.amount0Max = amount0 + 1;
+        pos.amount1Max = amount1 + 1;
+    }
+
     /// @dev Calldata for PositionManager.modifyLiquidities minting `pos` to `recipient`.
     function _mintCall(PoolKey memory poolKey, Position memory pos, address recipient, uint256 deadline)
         internal

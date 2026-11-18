@@ -13,20 +13,21 @@ import {LiquidityHelpers} from "./base/LiquidityHelpers.sol";
 /// @dev Env: TOKEN0, TOKEN1, HOOK (required);
 ///      SQRT_PRICE_X96 starting price as sqrt(token1/token0) * 2^96 (default 2^96, i.e. price 1);
 ///      AMOUNT0, AMOUNT1 maximum token amounts for the position (default 100e18 each);
-///      RANGE_SPACINGS half-width of the position in tick spacings (default 750 = +-7,500 ticks).
+///      RANGE_SPACINGS half-width of the position in tick spacings (default 750 = +-7,500 ticks);
+///      FULL_RANGE=true for a min-to-max usable tick position instead.
 contract CreatePoolAndAddLiquidityScript is BaseScript, LiquidityHelpers {
     using CurrencyLibrary for Currency;
 
     function run() external {
         PoolKey memory poolKey = pawtomPoolKey();
         uint160 startingPrice = uint160(vm.envOr("SQRT_PRICE_X96", uint256(2 ** 96)));
-        Position memory pos = _planPosition(
-            poolKey,
-            startingPrice,
-            vm.envOr("AMOUNT0", uint256(100e18)),
-            vm.envOr("AMOUNT1", uint256(100e18)),
-            int24(int256(vm.envOr("RANGE_SPACINGS", uint256(750))))
-        );
+        uint256 amount0 = vm.envOr("AMOUNT0", uint256(100e18));
+        uint256 amount1 = vm.envOr("AMOUNT1", uint256(100e18));
+        Position memory pos = vm.envOr("FULL_RANGE", false)
+            ? _planFullRange(poolKey, startingPrice, amount0, amount1)
+            : _planPosition(
+                poolKey, startingPrice, amount0, amount1, int24(int256(vm.envOr("RANGE_SPACINGS", uint256(750))))
+            );
 
         // Multicall: initialise the pool, then mint the position, atomically.
         bytes[] memory params = new bytes[](2);
