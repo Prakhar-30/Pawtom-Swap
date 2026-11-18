@@ -67,6 +67,7 @@
   --contour-faint: rgb(154 118 82 / 0.38);
   --lp: #1f6a86;
   --lp-soft: rgb(31 106 134 / 0.12);
+  --hachure-max: 0.38;
   --measure: #d39628;
   --measure-text: #855600;
   --measure-soft: rgb(211 150 40 / 0.16);
@@ -94,6 +95,7 @@
   --contour-faint: rgb(185 143 104 / 0.34);
   --lp: #62b6d6;
   --lp-soft: rgb(98 182 214 / 0.14);
+  --hachure-max: 0.24;
   --measure: #f2b544;
   --measure-text: #f2b544;
   --measure-soft: rgb(242 181 68 / 0.14);

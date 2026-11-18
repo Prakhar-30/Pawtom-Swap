@@ -7,9 +7,7 @@
   align-items: center;
   gap: var(--s-5);
   padding: 0 max(var(--s-5), env(safe-area-inset-right)) 0 max(var(--s-5), env(safe-area-inset-left));
-  background: color-mix(in oklab, var(--bg) 82%, transparent);
-  backdrop-filter: blur(14px) saturate(1.2);
-  -webkit-backdrop-filter: blur(14px) saturate(1.2);
+  background: var(--bg);
   border-bottom: 1px solid var(--line);
 }
 

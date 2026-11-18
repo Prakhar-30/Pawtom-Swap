@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { contourPath, sampleField } from "../lib/contours";
-import { BPS, chargeRate, kernel } from "../lib/pawtom-math";
+import { BPS, avgK, chargeRate } from "../lib/pawtom-math";
 import type { PoolSnapshot } from "../lib/chain";
 import { PawGlyph } from "./PawGlyph";
 
@@ -61,17 +61,21 @@ export function SurveyMap({ params, now, move, onMove, width, height, live }: Pr
     return levels;
   }, [width, plotH, range, wB]);
 
-  // Hachures beyond the dead zone: one hairline per 7 px, opacity rising with K.
+  // Hachures beyond the dead zone: darkness follows the charge a move from μ to that point would pay, as a share of
+  // the cap, so the ramp is visible; past the distance where the charge reaches the cap they fade out.
   const hachures = useMemo(() => {
     const out: { x: number; o: number }[] = [];
+    const sat = zB + 4 * wB;
     for (let x = 0; x <= width; x += 6) {
-      const d = Math.abs(bpsOf(x)) - zB;
-      if (d <= 0) continue;
-      out.push({ x, o: 0.03 + 0.55 * kernel(d * BPS, w) });
+      const b = Math.abs(bpsOf(x));
+      if (b <= zB) continue;
+      const share = avgK(0, b * BPS, 0, w, z);
+      const fade = Math.max(0, Math.min(1, 1 - (b - sat) / (2 * wB)));
+      out.push({ x, o: share * fade });
     }
     return out;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [width, range, zB, w]);
+  }, [width, range, zB, wB, w, z]);
 
   // The trade, from the current price to the target, on the "now" line.
   const tNow = Math.min(elapsed, tMax);
@@ -145,7 +149,7 @@ export function SurveyMap({ params, now, move, onMove, width, height, live }: Pr
       {/* hachures: where moves start to pay */}
       <g className="hachures" mask="url(#fade)">
         {hachures.map((h) => (
-          <line key={h.x} x1={h.x} x2={h.x} y1={padTop} y2={padTop + plotH} style={{ opacity: h.o }} />
+          <line key={h.x} x1={h.x} x2={h.x} y1={padTop} y2={padTop + plotH} style={{ opacity: `calc(${h.o.toFixed(3)} * var(--hachure-max))` }} />
         ))}
       </g>
 

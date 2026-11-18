@@ -127,7 +127,7 @@ function Flow() {
       <path d="M300 222 C300 170 260 120 200 96" className="donate" markerEnd="url(#arrow-lp)" />
       <rect x={60} y={62} width={280} height={30} rx={6} className="lp" />
       <text x={200} y={82} textAnchor="middle" className="lp-label">in-range liquidity</text>
-      <text x={300} y={206} textAnchor="middle" className="sub">charged part</text>
+      <text x={300} y={278} textAnchor="middle" className="sub">charged part</text>
     </g>
   );
 }
