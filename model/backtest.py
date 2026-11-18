@@ -85,7 +85,8 @@ class Pool:
             gap = max(1, window - self.last_window)
             d = self.u() - self.mu
             keep = (1.0 - ALPHA) ** gap
-            self.sigma2 = keep * self.sigma2 + (1.0 - keep) * d * d / gap
+            # A window's move counts at most 4 sigma (MAX_SAMPLE_RATIO in the hook, PWT-13).
+            self.sigma2 = keep * self.sigma2 + (1.0 - keep) * min(d * d / gap, 16.0 * self.sigma2)
             self.sigma2 = min(max(self.sigma2, self.smin2), self.smax2)
         self.mu = self.u()
         self.last_window = window

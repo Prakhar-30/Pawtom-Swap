@@ -71,7 +71,8 @@ def simulate(rows, times=None):
             dt = t - last
             keep = (1.0 - p["alpha"]) ** dt
             d = u0 - mu
-            sigma2 = keep * sigma2 + (1.0 - keep) * d * d / dt
+            # A window's move counts at most 4 sigma (MAX_SAMPLE_RATIO in the hook, PWT-13).
+            sigma2 = keep * sigma2 + (1.0 - keep) * min(d * d / dt, 16.0 * sigma2)
             sigma2 = min(max(sigma2, smin2), smax2)
             mu = u0
             last = t

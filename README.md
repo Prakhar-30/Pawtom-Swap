@@ -187,17 +187,17 @@ Overhead against a plain v4 pool, measured with cold storage as on a real chain 
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/img/gas-dark.png">
-  <img alt="Bar chart: extra gas per swap. Original design 96.7k first swap and 49.1k later swap; shipped design about 39.6k each, both under the 40k target" src="assets/img/gas-light.png" width="760">
+  <img alt="Bar chart: extra gas per swap. Original design 96.7k first swap and 49.1k later swap; shipped design about 39.8k and 39.3k, both under the 40k target" src="assets/img/gas-light.png" width="760">
 </picture>
 
 | Swap | Original design | Shipped |
 |---|---:|---:|
-| First swap in a window (collapse + charge) | 96.7k | **39.6k** |
-| Later swap in a window (charge) | 49.1k | **39.6k** |
+| First swap in a window (collapse + charge) | 96.7k | **39.8k** |
+| Later swap in a window (charge) | 49.1k | **39.3k** |
 
 ### Six years of real ETH/USDC through the hook
 
-[`model/history.py`](model/history.py) turns Binance's minute data (Nov 2020 – Oct 2026) into 2,191 daily closes. [`test/PawtomHistoryTest`](test/PawtomHistory.t.sol) moves a Pawtom pool to each day's close, one 1 s window per day, and checks every output and charge against the model. All 2,190 steps match. 2,141 of the 2,190 days are charged, 9.26 bps of arbitrage output on average.
+[`model/history.py`](model/history.py) turns Binance's minute data (Nov 2020 – Oct 2026) into 2,191 daily closes. [`test/PawtomHistoryTest`](test/PawtomHistory.t.sol) moves a Pawtom pool to each day's close, one 1 s window per day, and checks every output and charge against the model. All 2,190 steps match. 2,141 of the 2,190 days are charged, 9.54 bps of arbitrage output on average.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/img/history-dark.png">
@@ -385,9 +385,9 @@ To rehearse first, fork Unichain Sepolia locally (`anvil --fork-url https://sepo
 - **Owner.** The owner can set a pool's parameters only before the pool is initialised; it has no power over live pools or funds.
 - **Rounding.** Charges round up, in favour of LPs; the math library clamps the integral to `[0, path length]`, so approximation error can never make a charge negative or exceed the cap.
 - **Cross-window splitting.** An arbitrageur can still spread a move over several windows; each window's dead zone is free. The window length bounds this.
-- **Volatility manipulation.** Wash trading to move σ pays fees and charges, and σ is clamped to `[sigmaMin, sigmaMax]`.
+- **Volatility manipulation.** A window's move counts at most 4σ, so one large push across a window boundary can raise σ² by at most about 7.5% (PWT-13). Wash trading to move σ pays fees and charges, and σ is clamped to `[sigmaMin, sigmaMax]`.
 - **Model results.** The backtest has no gas, idealised arbitrage, non-strategic pools, fixed 40× concentration and an assumed retail intensity. The next validation step is replaying real Uniswap ETH/USDC swaps with real ordering.
-- **Review.** An internal security review (Slither plus a manual vulnerability checklist) is in [`audit/2026-11-internal-review.md`](audit/2026-11-internal-review.md): six findings fixed, the rest acknowledged as by-design or bounded. It is **not a professional audit**.
+- **Review.** An internal security review (Slither plus a manual vulnerability checklist) is in [`audit/2026-11-internal-review.md`](audit/2026-11-internal-review.md): seven findings fixed, the rest acknowledged as by-design or bounded. It is **not a professional audit**.
 
 ## Repository layout
 

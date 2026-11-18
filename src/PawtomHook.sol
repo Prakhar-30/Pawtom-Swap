@@ -75,6 +75,10 @@ contract PawtomHook is BaseHook {
     uint256 internal constant MAX_GAP = 7 days; // bounds the elapsed time folded into sigma
     uint256 internal constant MAX_INTERVAL = 1 days;
     uint256 internal constant MIN_SIGMA = 1e9; // keeps sigma^2 (1e18 fixed point) non-zero
+    /// @dev A window's move counts at most 4 sigma (its variance sample at most 16 sigma^2), so one window can raise
+    ///      sigma^2 by at most ~7.5% (alpha = 0.005/min, 60 s): a single push across a window boundary cannot spike
+    ///      sigma (PWT-13), while a sustained rise in volatility still doubles it within about ten windows.
+    uint256 internal constant MAX_SAMPLE_RATIO = 16;
     bytes32 internal constant U_START_SLOT = keccak256("pawtom.uStart");
 
     /// @notice May set a pool's parameters before it is initialised; has no other powers.
@@ -275,9 +279,14 @@ contract PawtomHook is BaseHook {
         uint256 dt = block.timestamp - s.lastCollapse;
         if (dt > MAX_GAP) dt = MAX_GAP;
 
-        uint256 d = FixedPointMathLib.dist(u, int256(s.muC));
-        uint256 keep = FixedPointMathLib.rpow(WAD - p.alpha, dt, WAD);
-        uint256 sigma2 = (keep * s.sigma2 + (WAD - keep) * (d * d / (WAD * dt))) / WAD;
+        uint256 sigma2;
+        {
+            uint256 d = FixedPointMathLib.dist(u, int256(s.muC));
+            uint256 sample = d * d / (WAD * dt);
+            if (sample > MAX_SAMPLE_RATIO * s.sigma2) sample = MAX_SAMPLE_RATIO * s.sigma2;
+            uint256 keep = FixedPointMathLib.rpow(WAD - p.alpha, dt, WAD);
+            sigma2 = (keep * s.sigma2 + (WAD - keep) * sample) / WAD;
+        }
 
         uint256 min2 = uint256(p.sigmaMin) * p.sigmaMin / WAD;
         uint256 max2 = uint256(p.sigmaMax) * p.sigmaMax / WAD;
