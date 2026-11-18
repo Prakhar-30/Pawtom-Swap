@@ -581,6 +581,21 @@ contract PawtomHookTest is PawtomFixture {
         }
     }
 
+    /// @dev The hook holds a charge only when donate fails for lack of in-range liquidity. Any other failure, an
+    ///      out-of-gas inside donate included, must revert the swap: a tight gas limit must not turn a donation
+    ///      into a held charge (found live on Unichain Sepolia, v5).
+    function test_donateFailureOtherThanNoLiquidityRevertsTheSwap() public {
+        vm.mockCallRevert(
+            address(poolManager),
+            abi.encodeWithSelector(IPoolManager.donate.selector),
+            abi.encodeWithSignature("Boom()")
+        );
+        vm.expectRevert();
+        swapExactIn(hookKey, false, ARB); // charged, so the hook donates
+        (uint128 a0, uint128 a1) = hook.accrued(hookId);
+        assertEq(a0 + a1, 0, "nothing held");
+    }
+
     /// @dev Regression for the deferred-donation design: a JIT position added after the charged trade, plus a dust
     ///      swap, used to collect ~99% of the held charges in one risk-free transaction. It now collects nothing.
     function test_jitAfterChargeCannotSnipeIt() public {
@@ -632,14 +647,25 @@ contract PawtomHookTest is PawtomFixture {
         swapExactIn(hookKey, true, ARB);
         uint256 hookLater = g - gasleft();
 
+        // A retail-sized swap in the same window: inside the dead zone, so no charge and no donation.
+        g = gasleft();
+        swapExactIn(plainKey, false, RETAIL);
+        uint256 plainRetail = g - gasleft();
+        g = gasleft();
+        swapExactIn(hookKey, false, RETAIL);
+        uint256 hookRetail = g - gasleft();
+
         emit log_named_uint("plain swap gas", plainLater);
+        emit log_named_uint("hook overhead: uncharged swap (inside the dead zone)", hookRetail - plainRetail);
+        vm.snapshotValue("pawtom_overhead_uncharged_swap", hookRetail - plainRetail);
         emit log_named_uint("hook overhead: first swap in window (collapse + donate + charge)", hookFirst - plainFirst);
         emit log_named_uint("hook overhead: later swap in window (charge)", hookLater - plainLater);
 
         vm.snapshotValue("pawtom_overhead_first_swap_in_window", hookFirst - plainFirst);
         vm.snapshotValue("pawtom_overhead_later_swap_in_window", hookLater - plainLater);
         // Measured with `isolate = true`: each call is its own transaction with cold storage, as on a real chain.
-        assertLt(hookLater - plainLater, 40_000, "target: < 40k extra gas per swap");
-        assertLt(hookFirst - plainFirst, 40_000, "target: < 40k extra gas per swap");
+        assertLt(hookLater - plainLater, 30_000, "target: < 30k extra gas per swap");
+        assertLt(hookFirst - plainFirst, 30_000, "target: < 30k extra gas per swap");
+        assertLt(hookRetail - plainRetail, 30_000, "target: < 30k extra gas per swap");
     }
 }

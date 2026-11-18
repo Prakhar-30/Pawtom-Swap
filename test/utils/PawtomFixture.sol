@@ -36,7 +36,7 @@ abstract contract PawtomFixture is BaseTest {
     uint32 constant WINDOW = 60;
     uint64 constant ALPHA = 83333333333333; // 0.005 per minute, per second
 
-    bytes32 immutable COLLAPSE_CHARGE_SIG = PawtomHook.CollapseCharge.selector;
+    bytes32 constant PM_DONATE_SIG = keccak256("Donate(bytes32,address,uint256,uint256)");
 
     Currency currency0;
     Currency currency1;
@@ -188,14 +188,41 @@ abstract contract PawtomFixture is BaseTest {
         (surcharge, avgK) = _parseCharge(vm.getRecordedLogs());
     }
 
+    /// @dev The charge as an indexer sees it: the PoolManager's Donate events sent by the hook, plus charges held
+    ///      (ChargeHeld), minus donations of previously held charges (the hook's Donated). avgK is recovered from the
+    ///      charge and the unspecified amount in the PoolManager's Swap event: charge = ceil(cap * avgK * |unspec|).
     function _parseCharge(Vm.Log[] memory logs) internal view returns (uint256 surcharge, uint256 avgK) {
+        uint256 heldDonated;
+        int256 swap0;
+        int256 swap1;
+        bool in0;
+        bytes32 id;
         for (uint256 i; i < logs.length; i++) {
-            if (logs[i].emitter == address(hook) && logs[i].topics[0] == COLLAPSE_CHARGE_SIG) {
-                (, uint256 amt, uint256 k) = abi.decode(logs[i].data, (address, uint256, uint256));
-                surcharge += amt;
-                avgK = k;
+            Vm.Log memory l = logs[i];
+            if (l.emitter == address(poolManager) && l.topics[0] == PM_DONATE_SIG) {
+                if (address(uint160(uint256(l.topics[2]))) != address(hook)) continue;
+                (uint256 a0, uint256 a1) = abi.decode(l.data, (uint256, uint256));
+                surcharge += a0 + a1;
+                in0 = a0 > 0;
+                id = l.topics[1];
+            } else if (l.emitter == address(hook) && l.topics[0] == PawtomHook.ChargeHeld.selector) {
+                (uint256 a0, uint256 a1) = abi.decode(l.data, (uint256, uint256));
+                surcharge += a0 + a1;
+                in0 = a0 > 0;
+                id = l.topics[1];
+            } else if (l.emitter == address(hook) && l.topics[0] == PawtomHook.Donated.selector) {
+                (uint256 a0, uint256 a1) = abi.decode(l.data, (uint256, uint256));
+                heldDonated += a0 + a1;
+            } else if (l.emitter == address(poolManager) && l.topics[0] == IPoolManager.Swap.selector) {
+                (swap0, swap1) = abi.decode(l.data, (int128, int128));
             }
         }
+        surcharge -= heldDonated;
+        if (surcharge == 0) return (0, 0);
+        uint256 unspec = uint256(in0 ? (swap0 < 0 ? -swap0 : swap0) : (swap1 < 0 ? -swap1 : swap1));
+        (uint24 cap,,,,,,,,,) = hook.params(PoolId.wrap(id));
+        avgK = surcharge * 1e24 / (uint256(cap) * unspec);
+        if (avgK > 1e18) avgK = 1e18;
     }
 
     function hookState() internal view returns (uint40 lastCollapse, uint32 interval, int80 muC, uint104 sigma2) {

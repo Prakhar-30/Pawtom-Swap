@@ -82,8 +82,8 @@ contract PawtomForkUnichainSepoliaTest is PawtomFixture {
         emit log_named_uint("unichain sepolia: plain swap gas", plainLater);
         emit log_named_uint("unichain sepolia: overhead, first swap in window", hookFirst - plainFirst);
         emit log_named_uint("unichain sepolia: overhead, later swap in window", hookLater - plainLater);
-        assertLt(hookFirst - plainFirst, 40_000);
-        assertLt(hookLater - plainLater, 40_000);
+        assertLt(hookFirst - plainFirst, 30_000);
+        assertLt(hookLater - plainLater, 30_000);
     }
 }
 

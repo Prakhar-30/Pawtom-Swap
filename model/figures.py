@@ -138,23 +138,24 @@ def wavepacket_gif(mode):
 
 def gas(mode):
     t = THEMES[mode]
-    fig, ax = figure(t, 8, 3.6)
-    groups = ["Original design\n(held charges)", "Shipped\n(immediate donation)"]
-    first, later = [96.7, 39.8], [49.1, 39.3]
-    y = [1.0, 0.0]
+    fig, ax = figure(t, 8, 4.2)
+    groups = ["Original design\n(held charges)", "Before optimisation", "Optimised"]
+    first, later = [96.7, 39.8, 24.1], [49.1, 39.3, 29.6]
+    y = [2.0, 1.0, 0.0]
     h = 0.34
     b1 = ax.barh([v + h / 2 + 0.02 for v in y], first, height=h, color=t["s1"], label="first swap in a window")
     b2 = ax.barh([v - h / 2 - 0.02 for v in y], later, height=h, color=t["s2"], label="later swap in a window")
     for bars in (b1, b2):
         for b in bars:
-            x = b.get_width() + 1.5 if abs(b.get_width() - 40) > 3 else 42.5
+            wd = b.get_width()
+            x = wd + 1.5 if not 23 < wd < 33 else 31.2  # keep the label clear of the target line
             ax.text(x, b.get_y() + b.get_height() / 2, f"{b.get_width():.1f}k", va="center",
                     color=t["text"], fontsize=9)
-    ax.axvline(40, color=t["text2"], linewidth=1, linestyle=(0, (4, 3)))
-    ax.text(40.8, -0.42, "40k target", color=t["text2"], fontsize=8, va="center")
+    ax.axvline(30, color=t["text2"], linewidth=1, linestyle=(0, (4, 3)))
+    ax.text(30.8, -0.42, "30k target", color=t["text2"], fontsize=8, va="center")
     ax.set_yticks(y, groups)
     ax.set_xlim(0, 110)
-    style(ax, t, "Extra gas per swap vs. a plain v4 pool (cold storage)", "thousand gas")
+    style(ax, t, "Extra gas per charged swap vs. a plain v4 pool (cold storage)", "thousand gas")
     ax.grid(True, axis="x", color=t["grid"])
     ax.grid(False, axis="y")
     leg = ax.legend(loc="lower right", frameon=False, fontsize=9)

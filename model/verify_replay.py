@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """Check an on-chain history replay (script/04_ReplayHistory.s.sol) against the model, step by step.
 
-Reads forge's broadcast receipts, takes each PoolManager Swap event as one day of history, and compares the hook's
-CollapseCharge in the same transaction with the model. The model is re-run with the real block timestamps of the
+Reads forge's broadcast receipts, takes each PoolManager Swap event as one day of history, and compares the charge in
+the same transaction with the model. The charge is the PoolManager's Donate sent by the hook, plus the hook's ChargeHeld,
+minus its Donated (held charges paid out); hooks deployed before the event was dropped emit CollapseCharge instead. The model is re-run with the real block timestamps of the
 pool's creation and of every swap (fetched over RPC), because the hook folds the actually elapsed seconds into its
 volatility estimate. Also checks that every swap landed in a later block than the one before.
 
@@ -21,7 +22,36 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 CSV = os.path.join(HERE, "history", "eth_usdc_daily.csv")
 SWAP = "0x40e9cecb9f5f1f1c5b9c97dec2917b7ee92e57ba5563708daca94dd84ad7112f"
 INITIALIZE = "0xdd466e674ea557f56295e2d0218a125ea4b4f0f6f3307b95f85e6110838d6438"
-COLLAPSE_CHARGE = "0xe8602b0f068c4ba5c17a2b58f71f1587b902ce91f23d8a369b45caf2697b8824"
+COLLAPSE_CHARGE = "0xe8602b0f068c4ba5c17a2b58f71f1587b902ce91f23d8a369b45caf2697b8824"  # hooks v1-v4
+PM_DONATE = "0x29ef05caaff9404b7cb6d1c0e9bbae9eaa7ab2541feba1a9c4248594c08156cb"  # Donate(bytes32,address,uint256,uint256)
+CHARGE_HELD = "0x3aea73074c93dd8a9d9473ac6ca40b8a2295d05c43084fc6abbaa2cff2cd9788"
+DONATED = "0x71bcbe130500f48d1ab573d85084501763aa82b68198d289065de28db3cee786"
+
+
+def words(data):
+    raw = bytes.fromhex(data[2:])
+    return [int.from_bytes(raw[i:i + 32], "big") for i in range(0, len(raw), 32)]
+
+
+def charge_of(logs):
+    """The charge in one swap transaction."""
+    old = [words(lg["data"])[1] for lg in logs if lg["topics"][0] == COLLAPSE_CHARGE]  # (currency, amount, avgK)
+    if old:
+        return sum(old)
+    hooks = {lg["address"].lower() for lg in logs if lg["topics"][0] in (CHARGE_HELD, DONATED)}
+    charge = 0
+    for lg in logs:
+        t = lg["topics"][0]
+        if t == PM_DONATE:
+            sender = "0x" + lg["topics"][2][-40:]
+            # The replay's transactions only swap, so every donation is the hook's; with a known hook, check it.
+            if not hooks or sender.lower() in hooks:
+                charge += sum(words(lg["data"]))
+        elif t == CHARGE_HELD:
+            charge += sum(words(lg["data"]))
+        elif t == DONATED:
+            charge -= sum(words(lg["data"]))
+    return charge
 
 
 def rpc(url, method, params):
@@ -51,11 +81,7 @@ def main():
         if INITIALIZE in topics:
             init_block = int(r["blockNumber"], 16)
         if SWAP in topics:
-            charge = 0
-            for lg in r["logs"]:
-                if lg["topics"][0] == COLLAPSE_CHARGE:
-                    charge += int.from_bytes(bytes.fromhex(lg["data"][2:])[32:64], "big")  # (currency, amount, avgK)
-            swaps.append((int(r["blockNumber"], 16), r["transactionHash"], charge))
+            swaps.append((int(r["blockNumber"], 16), r["transactionHash"], charge_of(r["logs"])))
     if init_block is None:
         raise SystemExit("no pool initialisation in these runs: pass every run, starting with the first")
 

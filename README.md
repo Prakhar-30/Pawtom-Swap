@@ -8,7 +8,7 @@
 ![Solidity](https://img.shields.io/badge/Solidity-0.8.30-363636?logo=solidity)
 ![Foundry](https://img.shields.io/badge/Foundry-1.9.0-orange)
 ![Uniswap v4](https://img.shields.io/badge/Uniswap-v4%20hook-ff007a)
-![Tests](https://img.shields.io/badge/tests-83%20passing-brightgreen)
+![Tests](https://img.shields.io/badge/tests-84%20passing-brightgreen)
 ![Coverage](https://img.shields.io/badge/line%20coverage-100%25-brightgreen)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
@@ -164,7 +164,7 @@ flowchart TB
 | Suite | Tests | What it proves |
 |---|---:|---|
 | `PawtomMathTest` | 13 | The overview's reference vectors; `erf` symmetry and bounds; integral non-negativity, monotonicity and additivity. |
-| `PawtomHookTest` | 33 | Charge vs. a plain pool (exact in and exact out); windows across blocks; σ updates and bounds under wash trading; adaptive window, including at the σ floor; parameter validation; Quoter equals settlement; donation to LPs; JIT sniping regression; gas. |
+| `PawtomHookTest` | 34 | Charge vs. a plain pool (exact in and exact out); windows across blocks; σ updates and bounds under wash trading; adaptive window, including at the σ floor; parameter validation; Quoter equals settlement; donation to LPs; JIT sniping regression; gas. |
 | `PawtomInvariantsTest` | 9 | Split-invariance (one block, across blocks in a window, large moves); 0 ≤ charge ≤ cap; never reverts; toward-μc trades pay the base fee. |
 | `PawtomParityTest` | 2 | Swap-by-swap parity with the Python model, fixed and adaptive windows (≤ 1e-4). |
 | `PawtomHistoryTest` | 1 | **2,190 days of real ETH/USDC** replayed through the hook; every output and charge matches the model (≤ 1e-6). |
@@ -174,7 +174,7 @@ flowchart TB
 | `PawtomTestTokenTest` | 6 | The platform's test tokens: owner minting and the daily faucet cooldown. |
 | `PawtomFork…` | 4 | Real deployments on Unichain Sepolia and Unichain mainnet (skipped without an RPC URL). |
 | Template `EasyPosmTest` | 6 | Position-manager helpers. |
-| **Total** | **83** | 18 fuzz tests run 1,000 cases each in CI. |
+| **Total** | **84** | 18 fuzz tests run 1,000 cases each in CI. |
 
 | Coverage (`src/`) | Lines | Statements | Branches | Functions |
 |---|---:|---:|---:|---:|
@@ -188,13 +188,25 @@ Overhead against a plain v4 pool, measured with cold storage as on a real chain 
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/img/gas-dark.png">
-  <img alt="Bar chart: extra gas per swap. Original design 96.7k first swap and 49.1k later swap; shipped design about 39.8k and 39.3k, both under the 40k target" src="assets/img/gas-light.png" width="760">
+  <img alt="Bar chart: extra gas per swap. Original design 96.7k first swap and 49.1k later swap; before optimisation 39.8k and 39.3k; optimised 24.1k and 29.6k, both under the 30k target" src="assets/img/gas-light.png" width="760">
 </picture>
 
-| Swap | Original design | Shipped |
-|---|---:|---:|
-| First swap in a window (collapse + charge) | 96.7k | **39.8k** |
-| Later swap in a window (charge) | 49.1k | **39.3k** |
+| Swap | Original design | Before optimisation | Optimised |
+|---|---:|---:|---:|
+| First swap in a window (collapse + charge) | 96.7k | 39.8k | **24.1k** |
+| Later swap in a window (charge) | 49.1k | 39.3k | **29.6k** |
+| Swap inside the dead zone (no charge) | | 18.1k | **15.4k** |
+
+A charged swap's floor is the donation to LPs. `donate` costs ~9.8k in the PoolManager, mostly the first write to the output token's fee-growth slot and the Donate event. On top of that come the first call to the hook's address (2.6k) and one read of the pool's state slot (2.1k). The optimisations that brought every swap under 30k, with no change to the charge:
+
+| Optimisation | Saving |
+|---|---|
+| Default parameters are immutables; a pool's own parameters stay in storage, flagged in its state slot | up to 3 cold storage reads |
+| A flag marks held charges, so a collapse reads them only when there are some | 1 cold read per collapse |
+| The state slot stores σ rather than σ²; default fixed windows use an immutable √T | 2 square roots per swap |
+| Pool id hashed, and price and liquidity read, with direct `extsload` calls; `donate` encoded by hand | ~3k |
+| `donate` is tried, and the charge is held only if it reverts with `NoLiquidityToReceiveFees`, instead of reading liquidity first. Any other failure, out-of-gas included, reverts the swap. | ~1.1k |
+| No per-swap charge event: the PoolManager's Donate (sender = hook) already carries it, and avgK = charge / (cap × \|unspecified\|) from its Swap event. `ChargeHeld` is emitted only when a charge is held | ~2.6k |
 
 ### Six years of real ETH/USDC through the hook
 
@@ -256,7 +268,7 @@ Retail volume is the key unknown, so it is swept from 1 to 16 orders a minute; t
 
 ### Live on Unichain Sepolia
 
-The platform deployment is **v3**: [`PawtomHook`](https://unichain-sepolia.blockscout.com/address/0x876d1D611c905ADE7Ce7DC3d2f65d72de71FD0c4) on the platform's own test [USDC](https://unichain-sepolia.blockscout.com/address/0x577CC3ab9650832658029E3C9dd051A035f8eD23) (6 decimals) and [WETH](https://unichain-sepolia.blockscout.com/address/0x6e28800a4f656E30C03B3d26cF097C624a3932B1), each with a daily faucet. It has three pools: a deep main pool, a narrow pool and a full-range pool. All contracts are verified.
+The latest hook code is **v6**, which is gas-optimised: every swap costs under 30k gas on top of a plain v4 swap. On v3's scenarios, with the same liquidity, each charged swap uses 9.7k less gas by actual `gasUsed`. The platform deployment is **v3**: [`PawtomHook`](https://unichain-sepolia.blockscout.com/address/0x876d1D611c905ADE7Ce7DC3d2f65d72de71FD0c4) on the platform's own test [USDC](https://unichain-sepolia.blockscout.com/address/0x577CC3ab9650832658029E3C9dd051A035f8eD23) (6 decimals) and [WETH](https://unichain-sepolia.blockscout.com/address/0x6e28800a4f656E30C03B3d26cF097C624a3932B1), each with a daily faucet. It has three pools: a deep main pool, a narrow pool and a full-range pool. All contracts are verified.
 
 30 live swap transactions passed 120 of 120 checks, alongside 13 guard simulations:
 - dust swaps;
@@ -310,6 +322,7 @@ flowchart TB
 
 | Decision | Problem found | Fix |
 |---|---|---|
+| **No per-swap charge event** | A charge event repeated what the PoolManager already logs: its `Donate` (sender = hook) carries every donated charge, and its `Swap` event gives the amount the charge was taken from. It cost ~2.6k gas per charged swap. | Dropped it. Indexers read `Donate`, derive avgK = charge / (cap × \|unspecified\|), and use the hook's `ChargeHeld` for the rare charge it holds and `Collapse` once per window. |
 | **Time window instead of every block** | On Base and Unichain (1–2 s blocks) an arbitrageur walks a 35 bps move in ~3.5 bps steps, one per block, each inside the dead zone, and pays nothing. | Collapse once per `T` seconds, shared across blocks. With `T` = 60 s the hook reproduces the backtest's one-minute measurement (parity ~1e-8). |
 | **Immediate donation instead of holding charges** | With held charges, a JIT position of 99× the pool added after a charged trade, plus a dust swap to trigger the donation, collected **98.99%** of them in one risk-free transaction. | Donate each charge in the same swap to the LPs in range for it. A JIT LP must be in range during the charged trade and bear its price move; a regression test shows a sniper now collects **0%**. It also cut the gas overhead below 40k. |
 
@@ -388,7 +401,7 @@ To rehearse first, fork Unichain Sepolia locally (`anvil --fork-url https://sepo
 - **Cross-window splitting.** An arbitrageur can still spread a move over several windows; each window's dead zone is free. The window length bounds this.
 - **Volatility manipulation.** A window's move counts at most 4σ, so one large push across a window boundary can raise σ² by at most about 7.5% (PWT-13). Wash trading to move σ pays fees and charges, and σ is clamped to `[sigmaMin, sigmaMax]`.
 - **Model results.** The backtest has no gas, idealised arbitrage, non-strategic pools, fixed 40× concentration and an assumed retail intensity. The next validation step is replaying real Uniswap ETH/USDC swaps with real ordering.
-- **Review.** An internal security review (Slither plus a manual vulnerability checklist) is in [`audit/2026-11-internal-review.md`](audit/2026-11-internal-review.md): seven findings fixed, the rest acknowledged as by-design or bounded. It is **not a professional audit**.
+- **Review.** An internal security review (Slither plus a manual vulnerability checklist) is in [`audit/2026-11-internal-review.md`](audit/2026-11-internal-review.md): eight findings fixed, the rest acknowledged as by-design or bounded. It is **not a professional audit**.
 
 ## Repository layout
 

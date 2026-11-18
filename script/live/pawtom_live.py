@@ -47,7 +47,8 @@ ME = cast("wallet", "address", "--private-key", PK)
 POOL_ID = cast("keccak", cast("abi-encode", f"f{KEY_T}", T0, T1, str(FEE), str(SPACING), HOOK))
 EV = {cast("sig-event", s): n for n, s in {
     "Collapse": "Collapse(bytes32,int256,uint256,uint256)",
-    "CollapseCharge": "CollapseCharge(bytes32,address,address,uint256,uint256)",
+    "CollapseCharge": "CollapseCharge(bytes32,address,address,uint256,uint256)",  # hooks v1-v4 only
+    "ChargeHeld": "ChargeHeld(bytes32,uint256,uint256)",
     "Donated": "Donated(bytes32,uint256,uint256)",
     "Swap": "Swap(bytes32,address,int128,int128,uint160,uint128,int24,uint24)",
     "Donate": "Donate(bytes32,address,uint256,uint256)",
@@ -169,7 +170,9 @@ def swap(zero_for_one, amount, exact_in=True, limit=None, label=""):
         assert exact_in, "exact-output with native ETH in is not supported by this harness"
         value = ["--value", str(amount)]
     rc = json.loads(cast("send", ROUTER, fn, str(amount), lim, str(zero_for_one).lower(), KEY, "0x", ME, deadline,
-                         *value, "--private-key", PK, "--rpc-url", RPC, "--json"))
+                         *value, "--gas-limit", "3000000", "--private-key", PK, "--rpc-url", RPC, "--json"))
+    # A fixed, generous gas limit: a lagging RPC node can estimate against an older state (OP-stack chains charge
+    # only the gas used).
     assert rc["status"] == "0x1", f"swap reverted: {rc['transactionHash']}"
     return analyze(rc["transactionHash"], label)
 
@@ -214,6 +217,9 @@ def analyze(tx, label=""):
         elif n == "Donated":
             res["events"].append(dict(ev=n, amount0=word(d, 0), amount1=word(d, 1)))
         elif n == "Donate" and lg["address"].lower() == POOL_MANAGER.lower():
+            res["events"].append(dict(ev=n, amount0=word(d, 0), amount1=word(d, 1),
+                                      sender="0x" + lg["topics"][2][-40:]))
+        elif n == "ChargeHeld":
             res["events"].append(dict(ev=n, amount0=word(d, 0), amount1=word(d, 1)))
         elif n == "Swap" and lg["address"].lower() == POOL_MANAGER.lower():
             res["swap"] = dict(a0=signed(word(d, 0)), a1=signed(word(d, 1)), sqrtP=word(d, 2), liq=word(d, 3),
@@ -235,6 +241,25 @@ def analyze(tx, label=""):
                price=(price(sq_before), price(sq_after)), sigma_bps_per_min=st_after["sigma"] * math.sqrt(60) * 1e4,
                muC_price=price_from_u(mu))
 
+    unspec = None
+    if "swap" in res:
+        # unspecified side: output of exact-in, input of exact-out. In v4 deltas, token1 is unspecified when
+        # (amountSpecified < 0) == zeroForOne, i.e. exact_in == zero_for_one.
+        unspec = abs(res["swap"]["a1"] if exact_in == zero_for_one else res["swap"]["a0"])
+    if not any(e["ev"] == "CollapseCharge" for e in res["events"]):
+        # Hooks after v4 emit no per-swap charge event: the charge is the PoolManager's Donate sent by the hook (or
+        # ChargeHeld when held), less any held charges paid out at this swap's collapse (Donated); avgK is derived.
+        amt0 = amt1 = 0
+        for e in res["events"]:
+            sign = {"Donate": 1 if e["ev"] == "Donate" and e.get("sender", "").lower() == HOOK.lower() else 0,
+                    "ChargeHeld": 1, "Donated": -1}.get(e["ev"], 0)
+            amt0 += sign * e.get("amount0", 0)
+            amt1 += sign * e.get("amount1", 0)
+        if amt0 + amt1 > 0 and unspec:
+            k = min(10 ** 18, (amt0 + amt1) * 10 ** 24 // (CAP_PIPS * unspec))
+            res["events"].append(dict(ev="CollapseCharge", currency=T0 if amt0 else T1, amount=amt0 + amt1, avgK=k,
+                                      derived=True))
+
     checks = []
     settled = res["got"] if exact_in else res["paid"]
     first_of_window = any(e["ev"] == "Collapse" for e in res["events"])
@@ -245,15 +270,13 @@ def analyze(tx, label=""):
         else:
             checks.append(("quote == settled", q == settled))
     charges = [e for e in res["events"] if e["ev"] == "CollapseCharge"]
-    # unspecified side: output of exact-in, input of exact-out. In v4 deltas, token1 is unspecified when
-    # (amountSpecified < 0) == zeroForOne, i.e. exact_in == zero_for_one.
-    unspec = None
-    if "swap" in res:
-        unspec = abs(res["swap"]["a1"] if exact_in == zero_for_one else res["swap"]["a0"])
     if charges and unspec is not None:
         c = charges[0]
-        expect = -(-unspec * CAP_PIPS * c["avgK"] // (10 ** 6 * 10 ** 18))
-        checks.append(("charge == ceil(cap*avgK*|unspecified|)", expect == c["amount"]))
+        if c.get("derived"):  # avgK comes from the charge itself, so check the cap instead
+            checks.append(("charge <= cap * |unspecified|", c["amount"] <= -(-unspec * CAP_PIPS // 10 ** 6)))
+        else:
+            expect = -(-unspec * CAP_PIPS * c["avgK"] // (10 ** 6 * 10 ** 18))
+            checks.append(("charge == ceil(cap*avgK*|unspecified|)", expect == c["amount"]))
         if exact_in:
             checks.append(("got == pool out - charge", res["got"] == unspec - c["amount"]))
         else:

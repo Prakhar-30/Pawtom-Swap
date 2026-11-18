@@ -4,10 +4,37 @@ Live deployments of `PawtomHook` against the canonical Uniswap v4 contracts. The
 
 | Version | Hook | Status |
 |---|---|---|
-| **v4** | [`0x7387BEb979DB68E264DF712992fbd908bA0F90C4`](https://unichain-sepolia.blockscout.com/address/0x7387BEb979DB68E264DF712992fbd908bA0F90C4) | **Latest hook code**, with the PWT-13 volatility cap. It runs the native ETH/USDC pool. See [v4](#v4-pwt-13-and-a-native-eth-pool). |
+| **v6** | [`0x4c252FC4735909D935e1BdD29C82ab3E130510c4`](https://unichain-sepolia.blockscout.com/address/0x4c252FC4735909D935e1BdD29C82ab3E130510c4) | **Latest hook code: gas-optimised.** Every swap costs under 30k gas on top of a plain v4 swap. See [v6](#v6-gas-optimised-every-swap-under-30k). |
+| v5 | [`0x540567F4C0Fb08817e92bC13C9E412503fe450c4`](https://unichain-sepolia.blockscout.com/address/0x540567F4C0Fb08817e92bC13C9E412503fe450c4) | Superseded. Its first gas-optimised build held a charge whenever `donate` failed for any reason; v6 holds only when no liquidity is in range. |
+| v4 | [`0x7387BEb979DB68E264DF712992fbd908bA0F90C4`](https://unichain-sepolia.blockscout.com/address/0x7387BEb979DB68E264DF712992fbd908bA0F90C4) | The PWT-13 volatility cap. It runs the native ETH/USDC pool. See [v4](#v4-pwt-13-and-a-native-eth-pool). |
 | v3 | [`0x876d1D611c905ADE7Ce7DC3d2f65d72de71FD0c4`](https://unichain-sepolia.blockscout.com/address/0x876d1D611c905ADE7Ce7DC3d2f65d72de71FD0c4) | The platform's WETH/USDC pools. Same code as v2, on the platform's own WETH/USDC test tokens, with real decimals. See [v3](#v3-the-platform-deployment). |
 | v2 | [`0x9cEDea13Ec37604259C2613a7ac0bd96901410C4`](https://unichain-sepolia.blockscout.com/address/0x9cEDea13Ec37604259C2613a7ac0bd96901410C4) | The PWT-11 fix proven live: no collapse without in-range liquidity. See [v2](#v2-the-pwt-11-fix-live). |
 | v1 | [`0xBab51E49B798D166f7C1b4cdb69840D25b8450c4`](https://unichain-sepolia.blockscout.com/address/0xBab51E49B798D166f7C1b4cdb69840D25b8450c4) | Kept as-is: its pools and the 14 swaps below are the record of the first live test. |
+
+## v6: gas-optimised, every swap under 30k
+
+v6 runs the same scenarios as v3 on the same tokens and the same liquidity: main pool L = 5.2511e16 and narrow pool L = 9.443e15, tick spacings 10 and 60, NFTs #8039 and #8040. The source is verified on Blockscout. All checks pass: [guards](logs/v6/guards.txt) 13/13, [dust](logs/v6/dust.txt) 8/8, [ramp](logs/v6/boundary.txt) 35/35, [round trip](logs/v6/roundtrip.txt) 6/6, [drain and rescue](logs/v6/drain_rescue.txt) 9/9.
+
+There is no per-swap charge event any more. The harness reads each charge from the PoolManager's `Donate` sent by the hook, or from `ChargeHeld` when the charge is held, and derives avgK from the `Swap` event.
+
+The same swaps on v3 and v6, by actual `gasUsed`:
+
+| Swap | v3 | v6 | Change |
+|---|---:|---:|---:|
+| Dust, first swap of a window | 135,437 | 124,713 | −10,724 |
+| Dust, later swaps (×3) | 115–126k | 113–121k | −2.3k to −5.1k |
+| +4.0 bps, inside the dead zone (opens the window) | 142,856 | 131,820 | −11,036 |
+| Charged legs of the ramp, +4 → +400 bps (×7) | 142.6–145.2k | 132.9–135.5k | **−9,688 each** |
+| −395 bps back toward mu_c (not charged) | 125,743 | 120,610 | −5,133 |
+| Round trip in one transaction | 167,903 | 155,082 | −12,821 |
+| Drain to MIN_TICK (charge held) | 583,916 | 581,807 | −2,109 |
+| Rescue back into range (no collapse with L = 0) | 561,907 | 556,381 | −5,526 |
+| Collapse that donates held charges | 160,033 | 151,318 | −8,715 |
+| **All 19 swaps** | **3,556,094** | **3,399,514** | **−156,580** |
+
+The −9,688 on every charged leg matches the unit-test overhead, which went from 39.3k to 29.6k.
+
+**Found while deploying v5.** v5 was the first optimised build. A v5 drain ran out of gas at its estimated gas limit, which showed that holding a charge on *any* `donate` failure was unsafe: an out-of-gas inside `donate` would silently turn a donation into a held charge. v6 holds a charge only on `Pool.NoLiquidityToReceiveFees` and reverts on every other failure (`test_donateFailureOtherThanNoLiquidityRevertsTheSwap`). The harness now also sends swaps with a fixed 3M gas limit, so a lagging RPC node's estimate cannot starve them.
 
 ## v4: PWT-13 and a native-ETH pool
 

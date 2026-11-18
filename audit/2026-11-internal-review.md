@@ -28,6 +28,7 @@
 | PWT-11 | Low | — | A collapse with no in-range liquidity charges the swap that restores the price | Fixed |
 | PWT-12 | Informational | — | Quotes for charged swaps drift on an idle pool | Acknowledged (documented) |
 | PWT-13 | Low | — | One large move across a window boundary drives σ to its maximum | Fixed |
+| PWT-14 | Low | — | Holding a charge on any donate failure lets out-of-gas skip the donation | Fixed |
 | PWT-00 | High (fixed in PR #2) | — | Held charges could be sniped with one risk-free transaction | Fixed earlier |
 
 ### PWT-01 — A tiny `sigmaMin` bricks adaptive-window pools (Low)
@@ -79,6 +80,9 @@ Found in the live extreme tests on Unichain Sepolia, where σ clamped at `sigmaM
 An attacker who also does most of the arbitrage could come out ahead.
 
 **Fix:** a window's move counts at most 4σ: the variance sample is capped at `16 σ²` (`MAX_SAMPLE_RATIO`). One window can now raise σ² by at most about 7.5%. The same push moves σ from 7.00 to 7.23 bps/min and saves arbitrageurs 3.6 tokens, against the attacker's cost of about 128 tokens. Sustained volatility is still followed: σ² can double in about 10 windows, and `test_adaptiveWindow_shrinksInHighVolatility` still reaches `sigmaMax`, now in about 30 windows of 4% swings instead of one. The Python model, history vectors, parity vectors and backtest use the same cap. On the six-year daily replay the total charge rises 3.0%, because σ no longer spikes after the largest days. Gas is 39.8k for the first swap of a window and 39.3k for later swaps.
+
+### PWT-14 — Holding a charge on any donate failure lets out-of-gas skip the donation (Low)
+Introduced and fixed within the gas work, before merge. To save a liquidity read, `afterSwap` tries `donate` and holds the charge if it fails. The first version treated *every* failure as "no liquidity in range". An out-of-gas inside `donate`, under the 63/64 rule, would then hold the charge instead of donating it, so a swapper could choose that outcome with a tight gas limit. The held charge would later go to whoever is in range at the next collapse (compare PWT-10). It also broke gas estimation: a drain on the live v5 hook ran out of gas at its estimated limit. **Fix:** the hook holds a charge only when `donate` reverts with `Pool.NoLiquidityToReceiveFees` and bubbles every other revert, so a tight gas limit simply fails the swap. `test_donateFailureOtherThanNoLiquidityRevertsTheSwap` fails on the first version and passes on the fix.
 
 ### PWT-00 — Held charges could be sniped (High, fixed in PR #2)
 The original design held every charge until the next window. A 99× JIT position plus a dust swap collected 98.99% of them in one transaction. Charges are now donated in the swap that pays them (`test_jitAfterChargeCannotSnipeIt`).

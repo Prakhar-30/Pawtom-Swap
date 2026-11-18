@@ -1,0 +1,60 @@
+pool 0x908c109313abaf2afef827561ae5e6e81ea934d967c5a54204f0f255b0e2eb0a
+  price 3000 USDC/WETH tick 196256 L 9.443e+15
+  hook state: muC price 3000, interval 60s, sigma 7.000 bps/min, lastCollapse 1795013373
+  accrued [0, 0], hook claims t0 0 t1 0
+
+... waiting 59s for the 60s collapse window to close
+
+### +0.5 bp: opens a window
+  tx 0x244cba598b8ae391ed7f9f62addf5a01a306466feb8a7081da06095208df759c (block 68161011, gas 149,965)
+  0->1 exact-in 12.936561 USDC: paid 12.936561 USDC, got 0.0043101386 WETH
+  price 3000 -> 3000.15 USDC/WETH; tick 196256 -> 196255; in-range L after 9.443e+15
+  vs muC (3000): -0.00 bps -> +0.50 bps; sigma 6.98 bps/min
+  event {'ev': 'Collapse', 'muC': '19.6247', 'sigma': '9.01214e-05', 'interval': 60}
+  no collapse charge
+  [PASS] quote (prev block) ~= settled (diff 0 wei, first swap of a window)
+  [PASS] uncharged: user side == pool delta
+
+### 50,000 USDC in: drains the range, price runs to the end, L = 0
+  tx 0x5a530afa32f6c6393021d5405a4e8510a683f5a6ae7c31238cb33f8c803dbe45 (block 68161015, gas 581,807)
+  0->1 exact-in 50000 USDC: paid 3005.9241 USDC, got 0.99170715 WETH
+  price 3000.15 -> 3.40257e+50 USDC/WETH; tick 196255 -> -887272; in-range L after 0.000e+00
+  vs muC (3000): +0.50 bps -> +1083474.17 bps; sigma 6.98 bps/min
+  event {'ev': 'ChargeHeld', 'amount0': 0, 'amount1': 3982712581033078}
+  event {'ev': 'CollapseCharge', 'currency': '0x6e28800a4f656E30C03B3d26cF097C624a3932B1', 'amount': '0.0039827126 WETH', 'avgK': '0.999988', 'derived': True}
+  [PASS] charge <= cap * |unspecified|
+  [PASS] got == pool out - charge
+
+### at the price limit (eth_call; run after dust, which approves the router)
+  [PASS] another USDC-in swap at the limit -> PriceLimitAlreadyExceeded
+pool 0x908c109313abaf2afef827561ae5e6e81ea934d967c5a54204f0f255b0e2eb0a
+  price 3.40257e+50 USDC/WETH tick -887272 L 0.000e+00
+  hook state: muC price 3000, interval 60s, sigma 6.981 bps/min, lastCollapse 1795013439
+  accrued [0, 3982712581033078], hook claims t0 0 t1 3982712581033078
+
+... waiting 52s for the 60s collapse window to close
+
+### 0.001 WETH in after the window: no collapse with L = 0, back into range toward mu_c -> no charge
+  tx 0x036e4074807b957f921dd3fa54906b9e883282c28fa11503d2806f502d3727d5 (block 68161076, gas 556,381)
+  1->0 exact-in 0.001 WETH: paid 0.001 WETH, got 3.033722 USDC
+  price 3.40257e+50 -> 3035.07 USDC/WETH; tick -887272 -> 196140; in-range L after 9.443e+15
+  vs muC (3000): +1083474.17 bps -> +116.23 bps; sigma 6.98 bps/min
+  no collapse charge
+  [PASS] quote == settled
+  [PASS] uncharged: user side == pool delta
+
+### 1 USDC in: starts with L > 0 -> Collapse, held claims Donated
+  tx 0x7fdf0dade04391a6dcd18c518544169e8d8fe2b3ada86ed726d27ad38dc29d35 (block 68161081, gas 151,318)
+  0->1 exact-in 1 USDC: paid 1 USDC, got 0.00032933269 WETH
+  price 3035.07 -> 3035.08 USDC/WETH; tick 196140 -> 196140; in-range L after 9.443e+15
+  vs muC (3035.07): -0.00 bps -> +0.04 bps; sigma 7.28 bps/min
+  event {'ev': 'Collapse', 'muC': '19.613', 'sigma': '9.39707e-05', 'interval': 60}
+  event {'ev': 'Donated', 'amount0': 0, 'amount1': 3982712581033078}
+  event {'ev': 'Donate', 'amount0': 0, 'amount1': 3982712581033078, 'sender': '0x4c252fc4735909d935e1bdd29c82ab3e130510c4'}
+  no collapse charge
+  [PASS] quote (prev block) ~= settled (diff 0 wei, first swap of a window)
+  [PASS] uncharged: user side == pool delta
+pool 0x908c109313abaf2afef827561ae5e6e81ea934d967c5a54204f0f255b0e2eb0a
+  price 3035.08 USDC/WETH tick 196140 L 9.443e+15
+  hook state: muC price 3035.07, interval 60s, sigma 7.279 bps/min, lastCollapse 1795013509
+  accrued [0, 0], hook claims t0 0 t1 0

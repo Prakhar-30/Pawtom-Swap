@@ -1,0 +1,47 @@
+pool 0x03ff79442ede2b859f130dc1064ff2987fc5198b27d8814882a08b84c013e87c
+  price 3000 USDC/WETH tick 196256 L 5.251e+16
+  hook state: muC price 3000, interval 60s, sigma 7.000 bps/min, lastCollapse 1795013106
+  accrued [0, 0], hook claims t0 0 t1 0
+
+... waiting 10s for the 60s collapse window to close
+
+### 1 raw unit of USDC in (1e-6): first swap of the window
+  tx 0x2912280b4aad564c7ad9a27c59946a3101e4a8d0d308a9642c4ef2a4f6754c27 (block 68160744, gas 124,713)
+  0->1 exact-in 1e-06 USDC: paid 1e-06 USDC, got 0 WETH
+  price 3000 -> 3000 USDC/WETH; tick 196256 -> 196256; in-range L after 5.251e+16
+  vs muC (3000): -0.00 bps -> -0.00 bps; sigma 6.98 bps/min
+  event {'ev': 'Collapse', 'muC': '19.6247', 'sigma': '9.01214e-05', 'interval': 60}
+  no collapse charge
+  [PASS] quote (prev block) ~= settled (diff 0 wei, first swap of a window)
+  [PASS] uncharged: user side == pool delta
+
+### 1 wei of WETH in
+  tx 0xa1ae4b2b3f33c165036e6fd4e80eca544e2a90ec376e607fa48052ed013b74b2 (block 68160751, gas 112,950)
+  1->0 exact-in 1e-18 WETH: paid 1e-18 WETH, got 0 USDC
+  price 3000 -> 3000 USDC/WETH; tick 196256 -> 196256; in-range L after 5.251e+16
+  vs muC (3000): -0.00 bps -> -0.00 bps; sigma 6.98 bps/min
+  no collapse charge
+  [PASS] quote == settled
+  [PASS] uncharged: user side == pool delta
+
+### exact-out 1 wei of WETH
+  tx 0xb8075f6d821259fbc287c72b47970150ad67575cbac366b8a31709b4c09d4993 (block 68160756, gas 118,157)
+  0->1 exact-out 1e-18 WETH: paid 2e-06 USDC, got 1e-18 WETH
+  price 3000 -> 3000 USDC/WETH; tick 196256 -> 196256; in-range L after 5.251e+16
+  vs muC (3000): -0.00 bps -> -0.00 bps; sigma 6.98 bps/min
+  no collapse charge
+  [PASS] quote == settled
+  [PASS] uncharged: user side == pool delta
+
+### exact-out 1 raw unit of USDC
+  tx 0x1a6824bf9200c7b043f19fbad7ed4e34117b31f593bc26ee25ce175f9576753a (block 68160762, gas 121,014)
+  1->0 exact-out 1e-06 USDC: paid 3.334834e-10 WETH, got 1e-06 USDC
+  price 3000 -> 3000 USDC/WETH; tick 196256 -> 196256; in-range L after 5.251e+16
+  vs muC (3000): -0.00 bps -> -0.00 bps; sigma 6.98 bps/min
+  no collapse charge
+  [PASS] quote == settled
+  [PASS] uncharged: user side == pool delta
+pool 0x03ff79442ede2b859f130dc1064ff2987fc5198b27d8814882a08b84c013e87c
+  price 3000 USDC/WETH tick 196256 L 5.251e+16
+  hook state: muC price 3000, interval 60s, sigma 6.981 bps/min, lastCollapse 1795013172
+  accrued [0, 0], hook claims t0 0 t1 0

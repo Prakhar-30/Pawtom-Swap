@@ -120,8 +120,11 @@ def roundtrip():
         n = P.EV.get(lg["topics"][0])
         if n == "Swap" and lg["address"].lower() == POOL_MANAGER.lower():
             swaps.append((P.signed(P.word(lg["data"], 0)), P.signed(P.word(lg["data"], 1))))
-        elif n == "CollapseCharge":
+        elif n == "CollapseCharge":  # hooks v1-v4
             charges.append((P.word(lg["data"], 1), P.word(lg["data"], 2) / 1e18))
+        elif n == "Donate" and lg["address"].lower() == POOL_MANAGER.lower() \
+                and lg["topics"][2][-40:].lower() == P.HOOK[2:].lower():  # later hooks: the PoolManager's Donate
+            charges.append((P.word(lg["data"], 0) + P.word(lg["data"], 1), float("nan")))
         elif n == "Collapse":
             collapses += 1
         elif lg["topics"][0] == P.TRANSFER and lg["address"].lower() == QUOTE.lower() \
@@ -130,7 +133,7 @@ def roundtrip():
     for i, (a0, a1) in enumerate(swaps):
         print(f"  leg {i + 1}: pool delta {fmt(T0, a0)}, {fmt(T1, a1)}")
     for amount, k in charges:
-        print(f"  charge {amount} raw, avgK {k:.4f}")
+        print(f"  charge {amount} raw" + ("" if k != k else f", avgK {k:.4f}"))
     print(f"  paid {fmt(QUOTE, amt)}, got back {fmt(QUOTE, back)}: round-trip cost {(amt - back) / amt * 1e4:.2f} bps")
     print(f"  [{'PASS' if rc['status'] == '0x1' else 'FAIL'}] both legs settle in one transaction")
     print(f"  [{'PASS' if len(swaps) == 2 else 'FAIL'}] two swaps through the same pool")
