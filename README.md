@@ -325,7 +325,7 @@ Charging the trades that move a pool's price away from a recent reference, and p
 | [Arrakis Diamond](https://arrakis.finance/blog/diamond-a-uniswap-v4-hook-minimizing-lvr), Sorella Angstrom | Reduce LVR by changing who orders transactions and how: block builders commit to a price, or swaps settle in an auction. | Pawtom needs no builder, auction, sequencer, oracle or keeper. It is an ordinary v4 hook on ordinary concentrated liquidity. |
 | [Volatility and oracle fee hooks](https://docs.uniswap.org/contracts/v4/guides/hooks/Volatility-fee-hook) | Raise every swap's fee when an oracle or a volatility estimate says the market is volatile. | Pawtom charges **only the part of a swap that moves the price away** from the last measurement, so small retail trades in a volatile market still pay just the base fee. |
 
-**What is new in Pawtom**, taken together:
+**What is new in Pawtom**, taken together. [`MECHANISM.md`](MECHANISM.md) gives the exact formulas and links each property to the test that checks it.
 
 1. **A bounded, volatility-scaled charge curve with a dead zone.** Small trades pay nothing extra by construction, and no trade pays more than the cap.
 2. **A charge averaged over the swap's price path, so it is split-invariant within a window.** One swap or many smaller swaps through the same prices pay the same total.
@@ -440,6 +440,7 @@ To rehearse first, fork Unichain Sepolia locally (`anvil --fork-url https://sepo
 ```
 src/PawtomHook.sol                       the hook
 src/libraries/PawtomMath.sol             erf, intK, awayInt (pure, 1e18 fixed point)
+MECHANISM.md                             the formulas, and each property with the test that checks it
 test/                                    math, hook, invariants, parity, 6-year history, forks
 script/00_DeployHook.s.sol               mine the hook address and deploy PawtomHook
 script/01..03_*.s.sol                    create a pool, add liquidity, swap
