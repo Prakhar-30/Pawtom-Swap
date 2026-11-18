@@ -1,32 +1,37 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.26;
 
-import {Hooks} from "@uniswap/v4-core/src/libraries/Hooks.sol";
+import {console2} from "forge-std/console2.sol";
 import {HookMiner} from "@uniswap/v4-periphery/src/utils/HookMiner.sol";
 
 import {BaseScript} from "./base/BaseScript.sol";
+import {PawtomConfig} from "./base/PawtomConfig.sol";
 
-import {Counter} from "../src/Counter.sol";
+import {PawtomHook} from "../src/PawtomHook.sol";
 
-/// @notice Mines the address and deploys the Counter.sol Hook contract
+/// @notice Mines a CREATE2 salt that gives an address with the hook's permission flags, and deploys PawtomHook
+///         with the recommended ETH/USDC 5 bps parameters as its defaults.
+/// @dev Env: HOOK_OWNER (optional, defaults to the deployer) may set per-pool params before a pool is initialised.
 contract DeployHookScript is BaseScript {
-    function run() public {
-        // hook contracts must have specific flags encoded in the address
-        uint160 flags = uint160(
-            Hooks.BEFORE_SWAP_FLAG | Hooks.AFTER_SWAP_FLAG | Hooks.BEFORE_ADD_LIQUIDITY_FLAG
-                | Hooks.BEFORE_REMOVE_LIQUIDITY_FLAG
-        );
+    function run() public returns (PawtomHook hook) {
+        address owner = vm.envOr("HOOK_OWNER", deployerAddress);
+        PawtomHook.Params memory params = PawtomConfig.ethUsdc5bps();
 
-        // Mine a salt that will produce a hook address with the correct flags
-        bytes memory constructorArgs = abi.encode(poolManager);
+        bytes memory constructorArgs = abi.encode(poolManager, owner, params);
         (address hookAddress, bytes32 salt) =
-            HookMiner.find(CREATE2_FACTORY, flags, type(Counter).creationCode, constructorArgs);
+            HookMiner.find(CREATE2_FACTORY, PawtomConfig.FLAGS, type(PawtomHook).creationCode, constructorArgs);
 
-        // Deploy the hook using CREATE2
+        // Deploy through the deterministic CREATE2 deployer explicitly (calldata = salt ++ initcode), rather than
+        // relying on Foundry to route `new X{salt: ...}` through it, which it does not do on every setup.
         vm.startBroadcast();
-        Counter counter = new Counter{salt: salt}(poolManager);
+        (bool ok, bytes memory ret) =
+            CREATE2_FACTORY.call(abi.encodePacked(salt, type(PawtomHook).creationCode, constructorArgs));
         vm.stopBroadcast();
 
-        require(address(counter) == hookAddress, "DeployHookScript: Hook Address Mismatch");
+        require(ok && ret.length == 20, "DeployHookScript: CREATE2 deployment failed");
+        hook = PawtomHook(address(bytes20(ret)));
+        require(address(hook) == hookAddress, "DeployHookScript: hook address mismatch");
+        console2.log("PawtomHook deployed at", address(hook));
+        console2.log("owner", owner);
     }
 }

@@ -1,183 +1,161 @@
-# Uniswap v4 Hook Template
+# Pawtom Swap
 
-**A template for writing Uniswap v4 Hooks 🦄**
+*Paw* (Schrödinger's cat) + *atom* (Heisenberg's uncertainty) = **Pawtom**.
 
-### Get Started
+A Uniswap v4 hook that charges every swap the pool's normal LP fee **plus a collapse charge for the quantum overlap it destroys**. Small retail trades and trades back toward the last measured price pay about the base fee. Large displacements, typically arbitrage after a CEX move or a jump, pay up to a cap. The charge goes straight to the LPs who were in range for the trade.
 
-This template provides a starting point for writing Uniswap v4 Hooks, including a simple example and preconfigured test environment. Start by creating a new repository using the "Use this template" button at the top right of this page. Alternatively you can also click this link:
+Built on the [Uniswap v4 hook template](https://github.com/uniswapfoundation/v4-template) with Foundry.
 
-[![Use this Template](https://img.shields.io/badge/Use%20this%20Template-101010?style=for-the-badge&logo=github)](https://github.com/uniswapfoundation/v4-template/generate)
+## How it works
 
-1. The example hook [Counter.sol](src/Counter.sol) demonstrates the `beforeSwap()` and `afterSwap()` hooks
-2. The test template [Counter.t.sol](test/Counter.t.sol) preconfigures the v4 pool manager, test tokens, and test liquidity.
+All prices are log-prices, `u = ln P`.
 
-<details>
-<summary>Updating to v4-template:latest</summary>
+| Physics | Pool |
+|---|---|
+| Measurement / collapse | The first swap after the collapse window `T` has elapsed sets the reference `μc` = the current price. Every swap in that window, across any number of blocks, is measured against the same `μc`. |
+| Schrödinger free spreading | The price state is a Gaussian packet of width `w = k_w · σ · √T`, where `σ` is an EWMA of per-second log-price volatility. |
+| Heisenberg floor | The base fee already prices ±`f₀` of uncertainty, so moves within the dead zone `z = k_z · f₀` of `μc` are never charged. |
+| Born fidelity | A displacement `d` beyond the dead zone keeps overlap `F = exp(−d²/2w²)` with the collapsed state; the decoherence kernel is `K = 1 − F`. |
+| Path integral | A trade pays `c · avg(K) · |amount|`, with `K` averaged over the part of its own price path that moves away from `μc`. The integral is additive, so splitting a trade inside a window doesn't reduce the charge. |
 
-This template is actively maintained -- you can update the v4 dependencies, scripts, and helpers:
+The closed form of the path integral, the `erf` approximation (Abramowitz–Stegun 7.1.26) and its fixed-point implementation are in [`src/libraries/PawtomMath.sol`](src/libraries/PawtomMath.sol). A stdlib-only Python reference model is in [`model/pawtom_model.py`](model/pawtom_model.py).
+
+The charge is taken in the swap's unspecified currency (output for exact-input swaps, input for exact-output) through `afterSwapReturnDelta`, rounded in favour of LPs, and donated in the same swap to the in-range LPs. The v4 Quoter returns exactly what the swap settles.
+
+## Parameters
+
+Per pool, set by the hook owner before the pool is initialised (`setPoolParams`), otherwise the hook's defaults. All values except pips and seconds are 1e18 fixed point.
+
+| Parameter | Meaning | ETH/USDC 5 bps class (default) |
+|---|---|---|
+| Pool LP fee `f₀` | Static fee of the pool itself | 450 pips (4.5 bps) |
+| `capPips` (`c`) | Maximum collapse charge | 4000 (40 bps) |
+| `kW` | Packet width multiplier | 1.0 |
+| `kZ` | Dead zone = `kZ · f₀` | 1.0 |
+| `sigma0` | Initial volatility per second | 0.0007/√60 (7 bps per minute) |
+| `sigmaMin`, `sigmaMax` | Volatility clamp | `sigma0/3` … `3·sigma0` |
+| `alpha` | EWMA weight per second | 0.005 per minute |
+| `intervalMin`, `intervalMax` | Collapse window `T` in seconds | 60, 60 (fixed) |
+| `kT` | Adaptive window: `T = clamp((kT·z/σ)², min, max)` | 1.5 (unused while fixed) |
+
+Other classes from the product overview: USDC/USDT 1 bp (`f₀` = 0.9 bps, `c` = 3 bps, `kZ` = 0.5) is a small gain; the ETH/USDC 30 bps class is not recommended. Recalibrate `sigma0` for the pair you deploy.
+
+**Choosing `T`.** The window should be long enough that a typical move within it exceeds the dead zone. Otherwise an arbitrageur can follow the CEX price in steps that each stay inside it and pay nothing. That happens below roughly 25 s for ETH. The arbitrage trade probability in Milionis, Moallemi and Roughgarden's fee model reaches 50% at `T ≈ 2(γ/σ)²`, about 50 s for ETH, and the backtest used 60 s, so 30–120 s is the sensible range. The adaptive window (`intervalMin < intervalMax`) keeps the move per window constant as volatility changes, but it hasn't been backtested yet, so the fixed 60 s window is the default.
+
+## Changes from the original design
+
+The [product overview](https://claude.ai/artifact/JYpkXjFWkLcv5sHmU9KHsh) specified a collapse at the first swap of every block and donating charges at the next block. Testing changed both:
+
+- **Time window instead of every block.** On Base and Unichain (1–2 s blocks) a per-block collapse lets an arbitrageur walk a 35 bps move in ~3.5 bps steps, one per block, each inside the 4.5 bps dead zone, paying nothing. With a 60 s window the same walk pays the full charge, and the hook reproduces the backtest's one-minute behaviour (parity with the Python model to about 1e-8).
+- **Immediate donation instead of holding charges.** With held charges, a JIT position of 99× the pool added after a charged trade, plus a dust swap to trigger the donation, collected 98.99% of the charges in one risk-free transaction. Now each charge goes to the LPs in range for the trade that paid it. A charge is held as ERC-6909 claims only if the swap leaves no in-range liquidity, and it is donated at the next collapse that finds some.
+
+## Results
+
+Gas overhead over a plain v4 pool, measured with cold storage as on a real chain (`isolate = true`), and identical on a fork of the real Unichain Sepolia deployment:
+
+| Swap | Extra gas |
+|---|---|
+| First swap in a window (collapse + charge) | 38.6k |
+| Later swap in a window (charge) | 39.7k |
+
+On a fork of Unichain mainnet, with a hook pool started at the live ETH/USDC 5 bps pool's price and given its in-range liquidity, a 35.5 bps arbitrage pays **25.05 bps** on top of the base fee (the overview's worked example: ~25 bps) and a retail buy that moves the price 1 bp pays only the base fee.
+
+## Repository layout
+
+```
+src/PawtomHook.sol                 the hook
+src/libraries/PawtomMath.sol       erf, intK, awayInt (pure, 1e18 fixed point)
+model/pawtom_model.py              Python reference model and parity vectors
+test/PawtomMath.t.sol              reference vectors, erf and integral properties
+test/PawtomHook.t.sol              integration: charge, windows, sigma, quotes, donation, JIT, gas
+test/PawtomInvariants.t.sol        split invariance, bounds, toward-mu_c = base fee
+test/PawtomParity.t.sol            swap-by-swap parity with the Python model
+test/PawtomFork.t.sol              Unichain Sepolia and Unichain mainnet forks
+script/00_DeployHook.s.sol         mine the hook address and deploy PawtomHook
+script/01_CreatePoolAndAddLiquidity.s.sol
+script/02_AddLiquidity.s.sol
+script/03_Swap.s.sol
+script/testing/01_DeployTestTokens.s.sol   mintable test tokens for testnets
+```
+
+## Build and test
+
+Requires [Foundry](https://getfoundry.sh) (CI uses v1.9.0) and Python 3 for the model.
 
 ```bash
-git remote add template https://github.com/uniswapfoundation/v4-template
-git fetch template
-git merge template/main <BRANCH> --allow-unrelated-histories
+git clone --recurse-submodules https://github.com/Prakhar-30/Pawtom-Swap.git
+cd Pawtom-Swap
+forge build
+forge test                     # unit, integration, invariant and parity tests
+python3 model/pawtom_model.py  # reference vectors and parity sequences
 ```
 
-</details>
-
-### Requirements
-
-This template is designed to work with Foundry (stable). If you are using Foundry Nightly, you may encounter compatibility issues. You can update your Foundry installation to the latest stable version by running:
-
-```
-foundryup
-```
-
-To set up the project, run the following commands in your terminal to install dependencies and run the tests:
-
-```
-forge install
-forge test
-```
-
-### Local Development
-
-Other than writing unit tests (recommended!), you can only deploy & test hooks on [anvil](https://book.getfoundry.sh/anvil/) locally. Scripts are available in the `script/` directory, which can be used to deploy hooks, create pools, provide liquidity and swap tokens. The scripts support both local `anvil` environment as well as running them directly on a production network.
-
-### Executing locally with using **Anvil**:
-
-1. Start Anvil (or fork a specific chain using anvil):
+Fork tests run only when an RPC URL is set:
 
 ```bash
-anvil
+UNICHAIN_SEPOLIA_RPC_URL=https://sepolia.unichain.org \
+UNICHAIN_RPC_URL=https://mainnet.unichain.org \
+forge test --match-path test/PawtomFork.t.sol -vv
 ```
 
-or
+CI ([`.github/workflows/test.yml`](.github/workflows/test.yml)) runs on every push and pull request: `forge fmt --check`, `forge build --sizes`, `forge test` with 1000 fuzz runs, and the Python model's reference vectors.
 
-```bash
-anvil --fork-url <YOUR_RPC_URL>
-```
+## Deploy to Unichain Sepolia
 
-2. Execute scripts:
+The scripts use the canonical Uniswap v4 contracts on the target chain and the standard CREATE2 deployer.
 
-```bash
-forge script script/00_DeployHook.s.sol \
-    --rpc-url http://localhost:8545 \
-    --private-key <PRIVATE_KEY> \
-    --broadcast
-```
+1. **Get a funded wallet.** Get Sepolia ETH on Unichain Sepolia from a faucet, then import the key into an encrypted Foundry keystore rather than passing it on the command line:
 
-### Using **RPC URLs** (actual transactions):
+   ```bash
+   cast wallet import pawtom-deployer --interactive
+   export RPC=https://sepolia.unichain.org
+   export SENDER=<your address>
+   deploy() { forge script "$@" --rpc-url "$RPC" --account pawtom-deployer --sender "$SENDER" --broadcast; }
+   ```
 
-:::info
-It is best to not store your private key even in .env or enter it directly in the command line. Instead use the `--account` flag to select your private key from your keystore.
-:::
+   Never use Anvil's well-known test keys on a live network. On Unichain Sepolia the first Anvil account is delegated (EIP-7702) to a sweeper contract that takes any ETH sent to it.
 
-### Follow these steps if you have not stored your private key in the keystore:
+2. **Deploy the hook.** It is owned by the deployer unless `HOOK_OWNER` is set; the owner can only configure pools before they are initialised.
 
-<details>
+   ```bash
+   deploy script/00_DeployHook.s.sol
+   export HOOK=<printed PawtomHook address>
+   ```
 
-1. Add your private key to the keystore:
+3. **Pick the pair.** Use real tokens, `0x0000000000000000000000000000000000000000` for native ETH, or deploy test tokens:
 
-```bash
-cast wallet import <SET_A_NAME_FOR_KEY> --interactive
-```
+   ```bash
+   deploy script/testing/01_DeployTestTokens.s.sol
+   export TOKEN0=<printed TOKEN0> TOKEN1=<printed TOKEN1>
+   ```
 
-2. You will prompted to enter your private key and set a password, fill and press enter:
+4. **Create the pool and add liquidity.** Optional: `SQRT_PRICE_X96` (default price 1), `AMOUNT0` / `AMOUNT1` (default 100e18), `RANGE_SPACINGS` (default 750 tick spacings each side).
 
-```
-Enter private key: <YOUR_PRIVATE_KEY>
-Enter keystore password: <SET_NEW_PASSWORD>
-```
+   ```bash
+   deploy script/01_CreatePoolAndAddLiquidity.s.sol
+   AMOUNT0=10e18 AMOUNT1=10e18 deploy script/02_AddLiquidity.s.sol
+   ```
 
-You should see this:
+5. **Swap.** `AMOUNT_IN` (default 1e18) and `ZERO_FOR_ONE` (default true); the script prints the output and any collapse charge.
 
-```
-`<YOUR_WALLET_PRIVATE_KEY_NAME>` keystore was saved successfully. Address: <YOUR_WALLET_ADDRESS>
-```
+   ```bash
+   AMOUNT_IN=1e18 deploy script/03_Swap.s.sol
+   ```
 
-::: warning
-Use `history -c` to clear your command history.
-:::
+To rehearse first, fork Unichain Sepolia locally and point `RPC` at it (`anvil --fork-url https://sepolia.unichain.org`), funding a fresh account with `cast rpc anvil_setBalance`.
 
-</details>
+## Security notes and limitations
 
-1. Execute scripts:
+- **Routing.** Hooks that return a swap delta (`afterSwapReturnDelta`) need the Uniswap routing allowlist to receive routed flow. The hook is non-upgradeable, needs no hookData, and the Quoter equals settlement, as the allowlist requires.
+- **Owner.** The owner can set a pool's parameters only before the pool is initialised; it has no power over live pools or funds.
+- **Cross-window splitting.** An arbitrageur can still spread a move over several windows; each window's dead zone is free. Competition between arbitrageurs limits this, and the window length bounds it.
+- **Volatility manipulation.** Wash trading to move σ pays fees and charges, and σ is clamped to `[sigmaMin, sigmaMax]`.
+- **Model results.** The overview's backtest is a model on real prices: no gas, idealised arbitrage, a non-strategic rival pool. The next validation step is replaying real Uniswap ETH/USDC swaps with real ordering.
+- **Not audited.**
 
-```bash
-forge script script/00_DeployHook.s.sol \
-    --rpc-url <YOUR_RPC_URL> \
-    --account <YOUR_WALLET_PRIVATE_KEY_NAME> \
-    --sender <YOUR_WALLET_ADDRESS> \
-    --broadcast
-```
+## Sources
 
-You will prompted to enter your wallet password, fill and press enter:
-
-```
-Enter keystore password: <YOUR_PASSWORD>
-```
-
-### Key Modifications to note:
-
-1. Update the `token0` and `token1` addresses in the `BaseScript.sol` file to match the tokens you want to use in the network of your choice for sepolia and mainnet deployments.
-2. Update the `token0Amount` and `token1Amount` in the `CreatePoolAndAddLiquidity.s.sol` file to match the amount of tokens you want to provide liquidity with.
-3. Update the `token0Amount` and `token1Amount` in the `AddLiquidity.s.sol` file to match the amount of tokens you want to provide liquidity with.
-4. Update the `amountIn` and `amountOutMin` in the `Swap.s.sol` file to match the amount of tokens you want to swap.
-
-### Verifying the hook contract
-
-```bash
-forge verify-contract \
-  --rpc-url <URL> \
-  --chain <CHAIN_NAME_OR_ID> \
-  # Generally etherscan
-  --verifier <Verification_Provider> \
-  # Use --etherscan-api-key <ETHERSCAN_API_KEY> if you are using etherscan
-  --verifier-api-key <Verification_Provider_API_KEY> \
-  --constructor-args <ABI_ENCODED_ARGS> \
-  --num-of-optimizations <OPTIMIZER_RUNS> \
-  <Contract_Address> \
-  <path/to/Contract.sol:ContractName>
-  --watch
-```
-
-### Troubleshooting
-
-<details>
-
-#### Permission Denied
-
-When installing dependencies with `forge install`, Github may throw a `Permission Denied` error
-
-Typically caused by missing Github SSH keys, and can be resolved by following the steps [here](https://docs.github.com/en/github/authenticating-to-github/connecting-to-github-with-ssh)
-
-Or [adding the keys to your ssh-agent](https://docs.github.com/en/authentication/connecting-to-github-with-ssh/generating-a-new-ssh-key-and-adding-it-to-the-ssh-agent#adding-your-ssh-key-to-the-ssh-agent), if you have already uploaded SSH keys
-
-#### Anvil fork test failures
-
-Some versions of Foundry may limit contract code size to ~25kb, which could prevent local tests to fail. You can resolve this by setting the `code-size-limit` flag
-
-```
-anvil --code-size-limit 40000
-```
-
-#### Hook deployment failures
-
-Hook deployment failures are caused by incorrect flags or incorrect salt mining
-
-1. Verify the flags are in agreement:
-   - `getHookCalls()` returns the correct flags
-   - `flags` provided to `HookMiner.find(...)`
-2. Verify salt mining is correct:
-   - In **forge test**: the _deployer_ for: `new Hook{salt: salt}(...)` and `HookMiner.find(deployer, ...)` are the same. This will be `address(this)`. If using `vm.prank`, the deployer will be the pranking address
-   - In **forge script**: the deployer must be the CREATE2 Proxy: `0x4e59b44847b379578588920cA78FbF26c0B4956C`
-     - If anvil does not have the CREATE2 deployer, your foundry may be out of date. You can update it with `foundryup`
-
-</details>
-
-### Additional Resources
-
-- [Uniswap v4 docs](https://docs.uniswap.org/contracts/v4/overview)
-- [v4-periphery](https://github.com/uniswap/v4-periphery)
-- [v4-core](https://github.com/uniswap/v4-core)
-- [v4-by-example](https://v4-by-example.org)
+- Baaquie, *Quantum Finance*; Zhang & Huang; Pedram; Orrell, *Quantum Economics and Finance*; Ahn et al. (2017); Gao & Chen (2017); Piotrowski & Sładkowski; Sarkissian (quantum price operator)
+- Milionis, Moallemi & Roughgarden, [*Automated Market Making and Arbitrage Profits in the Presence of Fees*](https://arxiv.org/abs/2305.14604)
+- Milionis et al., LVR; Campbell, Bergault, Milionis & Nutz (2025); Alexander & Fritz (2024)
+- [Uniswap v4 hook template](https://github.com/uniswapfoundation/v4-template)
