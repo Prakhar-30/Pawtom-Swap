@@ -1,82 +1,48 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.26;
 
+import {console2} from "forge-std/console2.sol";
+
 import {PoolKey} from "@uniswap/v4-core/src/types/PoolKey.sol";
 import {CurrencyLibrary, Currency} from "@uniswap/v4-core/src/types/Currency.sol";
-import {LiquidityAmounts} from "@uniswap/v4-core/test/utils/LiquidityAmounts.sol";
-import {TickMath} from "@uniswap/v4-core/src/libraries/TickMath.sol";
 
 import {BaseScript} from "./base/BaseScript.sol";
 import {LiquidityHelpers} from "./base/LiquidityHelpers.sol";
 
+/// @notice Creates the Pawtom pool (4.5 bps LP fee, tick spacing 10, PawtomHook) and adds a first position.
+/// @dev Env: TOKEN0, TOKEN1, HOOK (required);
+///      SQRT_PRICE_X96 starting price as sqrt(token1/token0) * 2^96 (default 2^96, i.e. price 1);
+///      AMOUNT0, AMOUNT1 maximum token amounts for the position (default 100e18 each);
+///      RANGE_SPACINGS half-width of the position in tick spacings (default 750 = +-7,500 ticks).
 contract CreatePoolAndAddLiquidityScript is BaseScript, LiquidityHelpers {
     using CurrencyLibrary for Currency;
 
-    /////////////////////////////////////
-    // --- Configure These ---
-    /////////////////////////////////////
-
-    uint24 lpFee = 3000; // 0.30%
-    int24 tickSpacing = 60;
-    uint160 startingPrice = 2 ** 96; // Starting price, sqrtPriceX96; floor(sqrt(1) * 2^96)
-
-    // --- liquidity position configuration --- //
-    uint256 public token0Amount = 100e18;
-    uint256 public token1Amount = 100e18;
-
-    // range of the position, must be a multiple of tickSpacing
-    int24 tickLower;
-    int24 tickUpper;
-    /////////////////////////////////////
-
     function run() external {
-        PoolKey memory poolKey = PoolKey({
-            currency0: currency0, currency1: currency1, fee: lpFee, tickSpacing: tickSpacing, hooks: hookContract
-        });
-
-        bytes memory hookData = new bytes(0);
-
-        int24 currentTick = TickMath.getTickAtSqrtPrice(startingPrice);
-
-        tickLower = truncateTickSpacing((currentTick - 750 * tickSpacing), tickSpacing);
-        tickUpper = truncateTickSpacing((currentTick + 750 * tickSpacing), tickSpacing);
-
-        // Converts token amounts to liquidity units
-        uint128 liquidity = LiquidityAmounts.getLiquidityForAmounts(
+        PoolKey memory poolKey = pawtomPoolKey();
+        uint160 startingPrice = uint160(vm.envOr("SQRT_PRICE_X96", uint256(2 ** 96)));
+        Position memory pos = _planPosition(
+            poolKey,
             startingPrice,
-            TickMath.getSqrtPriceAtTick(tickLower),
-            TickMath.getSqrtPriceAtTick(tickUpper),
-            token0Amount,
-            token1Amount
+            vm.envOr("AMOUNT0", uint256(100e18)),
+            vm.envOr("AMOUNT1", uint256(100e18)),
+            int24(int256(vm.envOr("RANGE_SPACINGS", uint256(750))))
         );
 
-        // slippage limits
-        uint256 amount0Max = token0Amount + 1;
-        uint256 amount1Max = token1Amount + 1;
-
-        (bytes memory actions, bytes[] memory mintParams) = _mintLiquidityParams(
-            poolKey, tickLower, tickUpper, liquidity, amount0Max, amount1Max, deployerAddress, hookData
-        );
-
-        // multicall parameters
+        // Multicall: initialise the pool, then mint the position, atomically.
         bytes[] memory params = new bytes[](2);
-
-        // Initialize Pool
-        params[0] = abi.encodeWithSelector(positionManager.initializePool.selector, poolKey, startingPrice, hookData);
-
-        // Mint Liquidity
-        params[1] = abi.encodeWithSelector(
-            positionManager.modifyLiquidities.selector, abi.encode(actions, mintParams), block.timestamp + 3600
-        );
+        params[0] = abi.encodeWithSelector(positionManager.initializePool.selector, poolKey, startingPrice, "");
+        params[1] = _mintCall(poolKey, pos, deployerAddress, block.timestamp + 3600);
 
         // If the pool is an ETH pair, native tokens are to be transferred
-        uint256 valueToPass = currency0.isAddressZero() ? amount0Max : 0;
+        uint256 valueToPass = poolKey.currency0.isAddressZero() ? pos.amount0Max : 0;
 
         vm.startBroadcast();
-        tokenApprovals();
-
-        // Multicall to atomically create pool & add liquidity
+        tokenApprovals(poolKey);
         positionManager.multicall{value: valueToPass}(params);
         vm.stopBroadcast();
+
+        console2.log("Pawtom pool created; liquidity", pos.liquidity);
+        console2.log("tickLower", int256(pos.tickLower));
+        console2.log("tickUpper", int256(pos.tickUpper));
     }
 }
