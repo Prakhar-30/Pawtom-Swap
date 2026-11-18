@@ -3,7 +3,6 @@
 # Pawtom Swap
 
 **A Uniswap v4 hook that prices the information a trade takes.**
-*Paw* (Schrödinger's cat) + *atom* (Heisenberg's uncertainty) = **Pawtom**.
 
 [![CI](https://github.com/Prakhar-30/Pawtom-Swap/actions/workflows/test.yml/badge.svg)](https://github.com/Prakhar-30/Pawtom-Swap/actions/workflows/test.yml)
 ![Solidity](https://img.shields.io/badge/Solidity-0.8.30-363636?logo=solidity)
