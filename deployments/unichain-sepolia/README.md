@@ -1,6 +1,6 @@
 # Pawtom on Unichain Sepolia
 
-Live deployments of `PawtomHook` against the canonical Uniswap v4 contracts. They use the ETH/USDC 5 bps defaults: f0 = 4.5 bps, cap 40 bps, a 60 s collapse window and sigma0 = 7 bps/min. The swaps below exercise the edge cases of the collapse charge. The six-year history replay (`script/04_ReplayHistory.s.sol`) has **not** been run here yet.
+Live deployments of `PawtomHook` against the canonical Uniswap v4 contracts. They use the ETH/USDC 5 bps defaults: f0 = 4.5 bps, cap 40 bps, a 60 s collapse window and sigma0 = 7 bps/min. The swaps below exercise the edge cases of the collapse charge. The [six-year history replay](#v6-six-years-of-ethusdc-replayed-on-chain) has been run through v6: 2,190 daily swaps, all matching the model.
 
 | Version | Hook | Status |
 |---|---|---|
@@ -35,6 +35,25 @@ The same swaps on v3 and v6, by actual `gasUsed`:
 The −9,688 on every charged leg matches the unit-test overhead, which went from 39.3k to 29.6k.
 
 **Found while deploying v5.** v5 was the first optimised build. A v5 drain ran out of gas at its estimated gas limit, which showed that holding a charge on *any* `donate` failure was unsafe: an out-of-gas inside `donate` would silently turn a donation into a held charge. v6 holds a charge only on `Pool.NoLiquidityToReceiveFees` and reverts on every other failure (`test_donateFailureOtherThanNoLiquidityRevertsTheSwap`). The harness now also sends swaps with a fixed 3M gas limit, so a lagging RPC node's estimate cannot starve them.
+
+## v6: six years of ETH/USDC, replayed on chain
+
+[`script/04_ReplayHistory.s.sol`](../../script/04_ReplayHistory.s.sol) created a fresh pool on hook v6 with its own test tokens, then swapped it to each of 2,190 daily ETH/USDC closes (Nov 2020 to Oct 2026), one swap a day, in chunks of 150 steps. That is 2,204 transactions: 14 to set up, 2,190 swaps, every receipt successful, from block 68,172,786 to 68,179,156.
+
+| | Address |
+|---|---|
+| Hook (v6) | [`0x4c252FC4735909D935e1BdD29C82ab3E130510c4`](https://unichain-sepolia.blockscout.com/address/0x4c252FC4735909D935e1BdD29C82ab3E130510c4) |
+| Replay token0 | [`0x28C589485057DA49A5f0100878A0cab87fC82BCB`](https://unichain-sepolia.blockscout.com/address/0x28C589485057DA49A5f0100878A0cab87fC82BCB) |
+| Replay token1 | [`0xd1b07611C1aE1fB92d8F8aCB442A90755C03d935`](https://unichain-sepolia.blockscout.com/address/0xd1b07611C1aE1fB92d8F8aCB442A90755C03d935) |
+| Swap router (PoolSwapTest) | [`0x5be87188791E537ade4C1e285A52A5a197e6AE16`](https://unichain-sepolia.blockscout.com/address/0x5be87188791E537ade4C1e285A52A5a197e6AE16) |
+
+[`model/verify_replay.py`](../../model/verify_replay.py) reads the broadcast receipts, takes each PoolManager `Swap` as one day, derives its charge from the hook's same-transaction donation, and re-runs the model with the real block timestamps ([log](logs/replay_v6.txt)):
+
+- **2,190 of 2,190 swaps match the model**, 0 differ.
+- **Total charge on chain equals the model to 100.000000%** (1.123030e24 against 1.123030e24 wei of the output token).
+- No swap shared a block with the one before, so every day opened its own collapse window.
+
+The broadcast records are in [`broadcast/04_ReplayHistory.s.sol/1301`](../../broadcast/04_ReplayHistory.s.sol/1301). Forge's attempts that sent nothing are not kept.
 
 ## v4: PWT-13 and a native-ETH pool
 

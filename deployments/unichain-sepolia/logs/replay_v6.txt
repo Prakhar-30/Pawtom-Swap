@@ -1,0 +1,7 @@
+python3 -B model/verify_replay.py --rpc https://sepolia.unichain.org \
+  broadcast/04_ReplayHistory.s.sol/1301/run-1795025212536.json broadcast/04_ReplayHistory.s.sol/1301/run-1795026342923.json broadcast/04_ReplayHistory.s.sol/1301/run-1795027572670.json \
+  broadcast/04_ReplayHistory.s.sol/1301/run-1795028795199.json broadcast/04_ReplayHistory.s.sol/1301/run-1795030215413.json broadcast/04_ReplayHistory.s.sol/1301/run-1795030626309.json \
+  broadcast/04_ReplayHistory.s.sol/1301/run-1795031016975.json broadcast/04_ReplayHistory.s.sol/1301/run-1795031435574.json
+
+2190 swaps checked (days 1..2190); 2190 match the model, 0 differ; 0 shared a block with the previous swap
+total collapse charge on chain 1123030033289662841715462, model 1123030033289557170027509 (100.000000%)

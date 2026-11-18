@@ -274,6 +274,8 @@ Minute data cannot resolve windows under a minute, so the backtest runs 1–5 mi
 
 [`model/history.py`](model/history.py) turns Binance's minute data (Nov 2020 – Oct 2026) into 2,191 daily closes. [`test/PawtomHistoryTest`](test/PawtomHistory.t.sol) moves a Pawtom pool to each day's close, one 1 s window per day, and checks every output and charge against the model. All 2,190 steps match. 2,141 of the 2,190 days are charged, 9.54 bps of arbitrage output on average.
 
+The same replay has also run **on chain**, through hook v6 on Unichain Sepolia: 2,190 swaps, each in a later block than the one before, and all 2,190 charges match the model, re-run with the real block timestamps. The total charge equals the model to 100.000000% ([record](deployments/unichain-sepolia/README.md#v6-six-years-of-ethusdc-replayed-on-chain)).
+
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/img/history-dark.png">
   <img alt="Two stacked charts: ETH price from about 400 to 4,800 and back to 2,256 USD over 2020 to 2026, and the collapse charge per day in basis points, mostly under 10 bps with spikes up to about 30 bps on large daily moves" src="assets/img/history-light.png" width="760">
@@ -286,7 +288,7 @@ flowchart LR
     H --> S["script/04_ReplayHistory.s.sol<br/>replay on Unichain Sepolia"]
     S --> V["model/verify_replay.py<br/>re-run the model with the<br/>real block timestamps"]
     T --> OK1["2,190 / 2,190 match"]
-    V --> OK2["fork rehearsal:<br/>120 / 120 match, 100.000000%"]
+    V --> OK2["Unichain Sepolia, v6:<br/>2,190 / 2,190 match, 100.000000%"]
 ```
 
 ### Live on Unichain Sepolia
