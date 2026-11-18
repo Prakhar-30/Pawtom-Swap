@@ -269,6 +269,27 @@ A surcharge measured from a fixed anchor charges each swap by its own end point 
   <img alt="Line chart: total charge as a percentage of the one-swap charge when a +40 bps move is split into 1 to 20 swaps. Pawtom stays at 100%; a linear anchor surcharge falls to 75% at two swaps and 52% at twenty" src="assets/img/split-light.png" width="760">
 </picture>
 
+### Real Unichain flow: who would pay
+
+The backtest assumes one arbitrage per minute and random retail orders in between. [`model/real_swaps.py`](model/real_swaps.py) tests that assumption against reality. It takes every swap of the live Uniswap v4 ETH/USDC pool on Unichain mainnet over three days (Nov 15–18, 2026: 30,620 swaps, $2.82M), walks the real price path with Pawtom's own window, volatility and charge logic, and computes what each swap would have paid. Each swap is labelled **informed** if it moved the pool toward Binance's price at the close of its minute, less the trailing USDT/USDC basis (a median of −6.7 bps over these days), and **uninformed** otherwise.
+
+| Default settings (60 s window, dead zone = fee) | Swaps | Volume | Charge | bps of volume |
+|---|---:|---:|---:|---:|
+| All swaps | 30,620 | $2.82M | $1,693 | 6.00 |
+| Informed (toward the exchange price) | 15,689 | $1.60M | $754 | **4.72** |
+| Uninformed (away from it) | 8,113 | $0.59M | $599 | **10.23** |
+
+*Swaps after the last published Binance day are not labelled.*
+
+**This result goes against the design's intent.** On real flow, per dollar traded, uninformed swaps would pay about twice what informed swaps pay. The live pool is arbitraged in small swaps every second, so its price stays close to the exchange price and the window's reference is effectively fair value. A noise trade that pushes the pool off fair value moves away from the reference and is charged; the arbitrage that pushes it back moves toward the reference and is free. Arbitrage is charged heavily only when the exchange price moves past the dead zone within a window. No setting reverses this: windows of 120–300 s narrow the gap (ratio 0.53), and a wider dead zone lowers both groups' charges without changing the order.
+
+| Window | 6 s | 12 s | 30 s | 60 s | 120 s | 300 s |
+|---|---:|---:|---:|---:|---:|---:|
+| Informed / uninformed charge per $, dead zone = fee | 0.30 | 0.36 | 0.45 | 0.46 | 0.53 | 0.53 |
+| Same, dead zone = 2 × fee | 0.19 | 0.23 | 0.33 | 0.36 | 0.44 | 0.47 |
+
+**Caveats.** This is a static re-pricing: it takes the observed flow as given, while a charged pool would see different flow. Informedness is judged from minute closes, which is coarse against a pool that moves every second. The pool holds about $1M a day of volume, mostly in swaps under $1,000. The six-year backtest's results (8–10% less LP loss) rest on its stylised flow, which this data does not match. The open question for the mechanism is a reference that tracks fair value inside the window without an oracle.
+
 ### On Unichain forks
 
 | Fork | Check | Result |
@@ -432,6 +453,7 @@ To rehearse first, fork Unichain Sepolia locally (`anvil --fork-url https://sepo
 - **Rounding.** Charges round up, in favour of LPs; the math library clamps the integral to `[0, path length]`, so approximation error can never make a charge negative or exceed the cap.
 - **Cross-window splitting.** An arbitrageur can still spread a move over several windows; each window's dead zone is free. The window length bounds this.
 - **Volatility manipulation.** A window's move counts at most 4σ, so one large push across a window boundary can raise σ² by at most about 7.5% (PWT-13). Wash trading to move σ pays fees and charges, and σ is clamped to `[sigmaMin, sigmaMax]`.
+- **Real flow.** On three days of real Unichain ETH/USDC swaps, the default charge would fall about twice as heavily, per dollar, on swaps moving the pool away from the exchange price as on swaps moving it toward it (see [Real Unichain flow](#real-unichain-flow-who-would-pay)). The backtest's stylised flow does not show this.
 - **Model results.** The backtest has no gas, idealised arbitrage, non-strategic pools, fixed 40× concentration and an assumed retail intensity. The next validation step is replaying real Uniswap ETH/USDC swaps with real ordering.
 - **Review.** An internal security review (Slither plus a manual vulnerability checklist) is in [`audit/2026-11-internal-review.md`](audit/2026-11-internal-review.md): eight findings fixed, the rest acknowledged as by-design or bounded. It is **not a professional audit**.
 
@@ -453,6 +475,7 @@ model/fetch_binance.py                   download six years of ETH/USDT minute d
 model/history.py                         daily replay vectors with expected on-chain results
 model/verify_replay.py                   check an on-chain replay against the model
 model/backtest.py                        six-year competition backtest
+model/real_swaps.py                      real Unichain swaps re-priced with Pawtom: who would pay
 model/figures.py                         README figures
 assets/img/                              figures and animation (light and dark)
 audit/2026-11-internal-review.md         internal security review
