@@ -220,7 +220,8 @@ contract PawtomHook is BaseHook {
     /// @notice Current packet width w = kW * sigma_s * sqrt(T) and dead zone z = kZ * f0 (1e18 log units).
     function widths(PoolKey calldata key) external view returns (int256 w, int256 z) {
         PoolId id = key.toId();
-        return _widths(params[id], state[id], key.fee);
+        Params storage p = params[id];
+        return _widths(p.kW, p.kZ, state[id], key.fee);
     }
 
     /// @notice Collapse charge (in pips) a move from the current price to `uEnd` would pay right now.
@@ -276,23 +277,24 @@ contract PawtomHook is BaseHook {
     function _avgK(PoolId id, uint24 fee, int256 uStart, int256 uEnd) internal view returns (uint256 avgK) {
         if (uEnd == uStart) return 0;
         State memory s = state[id];
-        (int256 w, int256 z) = _widths(params[id], s, fee);
+        Params storage p = params[id]; // kW and kZ share the first slot: one cold read, not three
+        (int256 w, int256 z) = _widths(p.kW, p.kZ, s, fee);
         int256 a = PawtomMath.awayInt(uStart, uEnd, s.muC, w, z);
         if (a <= 0) return 0;
         avgK = FixedPointMathLib.mulDivUp(uint256(a), WAD, FixedPointMathLib.dist(uEnd, uStart));
         if (avgK > WAD) avgK = WAD;
     }
 
-    function _widths(Params memory p, State memory s, uint24 fee) internal pure returns (int256 w, int256 z) {
+    function _widths(uint256 kW, uint256 kZ, State memory s, uint24 fee) internal pure returns (int256 w, int256 z) {
         uint256 sigma = FixedPointMathLib.sqrt(uint256(s.sigma2) * WAD); // per second
         uint256 sqrtT = FixedPointMathLib.sqrt(uint256(s.interval) * WAD * WAD); // sqrt(seconds), 1e18
-        w = int256(uint256(p.kW) * sigma / WAD * sqrtT / WAD);
+        w = int256(kW * sigma / WAD * sqrtT / WAD);
         if (w == 0) w = 1; // sigma >= sigmaMin > 0 and T >= 1 by validation; guard the division anyway
-        z = _deadZone(p, fee);
+        z = _deadZone(kZ, fee);
     }
 
-    function _deadZone(Params memory p, uint24 fee) internal pure returns (int256) {
-        return int256(uint256(p.kZ) * uint256(fee) * (WAD / PIPS) / WAD);
+    function _deadZone(uint256 kZ, uint24 fee) internal pure returns (int256) {
+        return int256(kZ * uint256(fee) * (WAD / PIPS) / WAD);
     }
 
     /// @dev Collapse window for the next measurement. Fixed when intervalMin == intervalMax, otherwise
@@ -301,7 +303,7 @@ contract PawtomHook is BaseHook {
         if (p.intervalMin == p.intervalMax) return p.intervalMin;
         uint256 sigma = FixedPointMathLib.sqrt(sigma2 * WAD);
         // r = kT * z / sigma = sqrt(T), 1e18 fixed point
-        uint256 r = FixedPointMathLib.fullMulDiv(p.kT, uint256(_deadZone(p, fee)), sigma);
+        uint256 r = FixedPointMathLib.fullMulDiv(p.kT, uint256(_deadZone(p.kZ, fee)), sigma);
         // sqrt(MAX_INTERVAL) < 1e3, so anything above 1e6 is far past intervalMax; this also keeps r * r in range.
         if (r > 1e6 * WAD) return p.intervalMax;
         t = r * r / (WAD * WAD);
@@ -361,6 +363,8 @@ contract PawtomHook is BaseHook {
                 || p.sigmaMin > p.sigma0 || p.sigma0 > p.sigmaMax || p.sigmaMax > WAD || p.intervalMin == 0
                 || p.intervalMin > p.intervalMax || p.intervalMax > MAX_INTERVAL
                 || (p.intervalMin != p.intervalMax && (p.kT == 0 || p.kT > 100e18))
-        ) revert InvalidParams();
+        ) {
+            revert InvalidParams();
+        }
     }
 }

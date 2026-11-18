@@ -10,6 +10,8 @@ src = "src"
 via_ir = false
 optimizer = true
 optimizer_runs = 10_000
+# Each top-level call in a test runs as its own transaction (cold storage), so gas figures match a real chain.
+isolate = true
 
 [lint]
 exclude_lints = ["screaming-snake-case-immutable", "screaming-snake-case-const"]
