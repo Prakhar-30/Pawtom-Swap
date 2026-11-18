@@ -1,0 +1,1052 @@
+[
+  {
+    "experiment": "F",
+    "seed": 1,
+    "retail_per_minute": 1.0,
+    "years": 5.998629173321165,
+    "minutes": 3153616,
+    "pools": {
+      "Pawtom adaptive window 1-5 min": {
+        "lp_pnl_pct": -1137.6900552154905,
+        "lp_pnl_pct_per_year": -189.65834065478728,
+        "fees_pct": 413.2567744163061,
+        "charges_pct": 362.3961646641929,
+        "arb_pnl_pct": -1147.2067545262908,
+        "arb_trades": 1754149,
+        "retail_trades": 1134372,
+        "retail_cost_bps": 4.194699874863209,
+        "retail_share_pct": 35.999089845397485
+      },
+      "plain 5 bps (rival)": {
+        "lp_pnl_pct": -1292.8092216315777,
+        "lp_pnl_pct_per_year": -215.51744311539244,
+        "fees_pct": 613.2584059652335,
+        "charges_pct": 0.0,
+        "arb_pnl_pct": -1312.1381579422032,
+        "arb_trades": 1611685,
+        "retail_trades": 2016741,
+        "retail_cost_bps": 4.792121758546955,
+        "retail_share_pct": 64.00091015460252
+      }
+    },
+    "first": 1604188800,
+    "last": 1793491140,
+    "p_first": 385.32,
+    "p_last": 2255.66
+  },
+  {
+    "experiment": "F",
+    "seed": 2,
+    "retail_per_minute": 1.0,
+    "years": 5.998629173321165,
+    "minutes": 3153616,
+    "pools": {
+      "Pawtom adaptive window 1-5 min": {
+        "lp_pnl_pct": -1138.0095302960956,
+        "lp_pnl_pct_per_year": -189.7115986694727,
+        "fees_pct": 413.2934590659875,
+        "charges_pct": 362.18410333767133,
+        "arb_pnl_pct": -1147.5618819315325,
+        "arb_trades": 1754257,
+        "retail_trades": 1136160,
+        "retail_cost_bps": 4.203788422284784,
+        "retail_share_pct": 36.02424445349151
+      },
+      "plain 5 bps (rival)": {
+        "lp_pnl_pct": -1292.7699874665414,
+        "lp_pnl_pct_per_year": -215.51090259356607,
+        "fees_pct": 613.295739153534,
+        "charges_pct": 0.0,
+        "arb_pnl_pct": -1312.1198052850264,
+        "arb_trades": 1611662,
+        "retail_trades": 2017716,
+        "retail_cost_bps": 4.794980652117338,
+        "retail_share_pct": 63.97575554650849
+      }
+    },
+    "first": 1604188800,
+    "last": 1793491140,
+    "p_first": 385.32,
+    "p_last": 2255.66
+  },
+  {
+    "experiment": "F",
+    "seed": 3,
+    "retail_per_minute": 1.0,
+    "years": 5.998629173321165,
+    "minutes": 3153616,
+    "pools": {
+      "Pawtom adaptive window 1-5 min": {
+        "lp_pnl_pct": -1137.7256686470662,
+        "lp_pnl_pct_per_year": -189.66427758313318,
+        "fees_pct": 413.2946921840139,
+        "charges_pct": 362.3267255443781,
+        "arb_pnl_pct": -1147.2670460427742,
+        "arb_trades": 1754808,
+        "retail_trades": 1136389,
+        "retail_cost_bps": 4.198112732352267,
+        "retail_share_pct": 36.02171721029957
+      },
+      "plain 5 bps (rival)": {
+        "lp_pnl_pct": -1292.7591876144575,
+        "lp_pnl_pct_per_year": -215.5091022068824,
+        "fees_pct": 613.2876729133704,
+        "charges_pct": 0.0,
+        "arb_pnl_pct": -1312.0995030163724,
+        "arb_trades": 1611854,
+        "retail_trades": 2018344,
+        "retail_cost_bps": 4.791134699148159,
+        "retail_share_pct": 63.97828278970043
+      }
+    },
+    "first": 1604188800,
+    "last": 1793491140,
+    "p_first": 385.32,
+    "p_last": 2255.66
+  },
+  {
+    "experiment": "G",
+    "seed": 1,
+    "retail_per_minute": 1.0,
+    "years": 5.998629173321165,
+    "minutes": 3153616,
+    "pools": {
+      "linear anchor surcharge, arbitrage split 10x": {
+        "lp_pnl_pct": -1088.9860729755196,
+        "lp_pnl_pct_per_year": -181.53915528213892,
+        "fees_pct": 440.2079570704072,
+        "charges_pct": 373.28575054759017,
+        "arb_pnl_pct": -1094.424393996369,
+        "arb_trades": 18385090,
+        "retail_trades": 1329346,
+        "retail_cost_bps": 2.0454877943382463,
+        "retail_share_pct": 42.18655440157176
+      },
+      "plain 5 bps (rival)": {
+        "lp_pnl_pct": -1293.0705714331207,
+        "lp_pnl_pct_per_year": -215.56101136973717,
+        "fees_pct": 613.0155456595514,
+        "charges_pct": 0.0,
+        "arb_pnl_pct": -1316.9649519592851,
+        "arb_trades": 1614914,
+        "retail_trades": 1821767,
+        "retail_cost_bps": 6.5580234017439665,
+        "retail_share_pct": 57.81344559842824
+      }
+    },
+    "first": 1604188800,
+    "last": 1793491140,
+    "p_first": 385.32,
+    "p_last": 2255.66
+  },
+  {
+    "experiment": "G",
+    "seed": 2,
+    "retail_per_minute": 1.0,
+    "years": 5.998629173321165,
+    "minutes": 3153616,
+    "pools": {
+      "linear anchor surcharge, arbitrage split 10x": {
+        "lp_pnl_pct": -1088.9245541351672,
+        "lp_pnl_pct_per_year": -181.52889979899854,
+        "fees_pct": 440.2264965667843,
+        "charges_pct": 373.2944223583254,
+        "arb_pnl_pct": -1094.3816456661893,
+        "arb_trades": 18382560,
+        "retail_trades": 1330105,
+        "retail_cost_bps": 2.051376599974322,
+        "retail_share_pct": 42.17366186876085
+      },
+      "plain 5 bps (rival)": {
+        "lp_pnl_pct": -1293.0610114959352,
+        "lp_pnl_pct_per_year": -215.55941768276148,
+        "fees_pct": 613.0601679450004,
+        "charges_pct": 0.0,
+        "arb_pnl_pct": -1317.0011213419843,
+        "arb_trades": 1615053,
+        "retail_trades": 1823771,
+        "retail_cost_bps": 6.563354323982333,
+        "retail_share_pct": 57.82633813123915
+      }
+    },
+    "first": 1604188800,
+    "last": 1793491140,
+    "p_first": 385.32,
+    "p_last": 2255.66
+  },
+  {
+    "experiment": "G",
+    "seed": 3,
+    "retail_per_minute": 1.0,
+    "years": 5.998629173321165,
+    "minutes": 3153616,
+    "pools": {
+      "linear anchor surcharge, arbitrage split 10x": {
+        "lp_pnl_pct": -1088.8772426726466,
+        "lp_pnl_pct_per_year": -181.521012753283,
+        "fees_pct": 440.21545661574703,
+        "charges_pct": 373.25947881601405,
+        "arb_pnl_pct": -1094.3312120029357,
+        "arb_trades": 18383230,
+        "retail_trades": 1330253,
+        "retail_cost_bps": 2.0499748326762965,
+        "retail_share_pct": 42.16689653292371
+      },
+      "plain 5 bps (rival)": {
+        "lp_pnl_pct": -1293.032197102798,
+        "lp_pnl_pct_per_year": -215.55461418644512,
+        "fees_pct": 613.0620072602815,
+        "charges_pct": 0.0,
+        "arb_pnl_pct": -1316.9595178224604,
+        "arb_trades": 1615174,
+        "retail_trades": 1824480,
+        "retail_cost_bps": 6.5572989102239125,
+        "retail_share_pct": 57.83310346707629
+      }
+    },
+    "first": 1604188800,
+    "last": 1793491140,
+    "p_first": 385.32,
+    "p_last": 2255.66
+  },
+  {
+    "experiment": "F",
+    "seed": 1,
+    "retail_per_minute": 2.0,
+    "years": 5.998629173321165,
+    "minutes": 3153616,
+    "pools": {
+      "Pawtom adaptive window 1-5 min": {
+        "lp_pnl_pct": -1126.281854332878,
+        "lp_pnl_pct_per_year": -187.7565393343539,
+        "fees_pct": 423.65069370958395,
+        "charges_pct": 363.3746394058192,
+        "arb_pnl_pct": -1145.7723006300546,
+        "arb_trades": 1753244,
+        "retail_trades": 2286398,
+        "retail_cost_bps": 4.262260504046703,
+        "retail_share_pct": 36.25807577031034
+      },
+      "plain 5 bps (rival)": {
+        "lp_pnl_pct": -1273.2366912280982,
+        "lp_pnl_pct_per_year": -212.25460925152765,
+        "fees_pct": 632.9743342520585,
+        "charges_pct": 0.0,
+        "arb_pnl_pct": -1312.0264277322508,
+        "arb_trades": 1611138,
+        "retail_trades": 4019502,
+        "retail_cost_bps": 4.825191977455425,
+        "retail_share_pct": 63.74192422968966
+      }
+    },
+    "first": 1604188800,
+    "last": 1793491140,
+    "p_first": 385.32,
+    "p_last": 2255.66
+  },
+  {
+    "experiment": "F",
+    "seed": 2,
+    "retail_per_minute": 2.0,
+    "years": 5.998629173321165,
+    "minutes": 3153616,
+    "pools": {
+      "Pawtom adaptive window 1-5 min": {
+        "lp_pnl_pct": -1125.7355521989366,
+        "lp_pnl_pct_per_year": -187.66546817156706,
+        "fees_pct": 423.58071508395625,
+        "charges_pct": 363.46193891316096,
+        "arb_pnl_pct": -1145.1636312563592,
+        "arb_trades": 1753764,
+        "retail_trades": 2281099,
+        "retail_cost_bps": 4.258491311845586,
+        "retail_share_pct": 36.19085922985513
+      },
+      "plain 5 bps (rival)": {
+        "lp_pnl_pct": -1273.215013583853,
+        "lp_pnl_pct_per_year": -212.25099548517892,
+        "fees_pct": 632.9965799560284,
+        "charges_pct": 0.0,
+        "arb_pnl_pct": -1312.0432700889912,
+        "arb_trades": 1611363,
+        "retail_trades": 4021871,
+        "retail_cost_bps": 4.827138614069331,
+        "retail_share_pct": 63.80914077014487
+      }
+    },
+    "first": 1604188800,
+    "last": 1793491140,
+    "p_first": 385.32,
+    "p_last": 2255.66
+  },
+  {
+    "experiment": "F",
+    "seed": 3,
+    "retail_per_minute": 2.0,
+    "years": 5.998629173321165,
+    "minutes": 3153616,
+    "pools": {
+      "Pawtom adaptive window 1-5 min": {
+        "lp_pnl_pct": -1126.192156559874,
+        "lp_pnl_pct_per_year": -187.74158628918101,
+        "fees_pct": 423.63865438517365,
+        "charges_pct": 363.23949818041405,
+        "arb_pnl_pct": -1145.6669709148762,
+        "arb_trades": 1752207,
+        "retail_trades": 2285218,
+        "retail_cost_bps": 4.261041144480978,
+        "retail_share_pct": 36.23170414031002
+      },
+      "plain 5 bps (rival)": {
+        "lp_pnl_pct": -1273.1352364633476,
+        "lp_pnl_pct_per_year": -212.2376962599392,
+        "fees_pct": 632.986958373826,
+        "charges_pct": 0.0,
+        "arb_pnl_pct": -1311.9281659864323,
+        "arb_trades": 1611050,
+        "retail_trades": 4022015,
+        "retail_cost_bps": 4.822574086231496,
+        "retail_share_pct": 63.76829585968998
+      }
+    },
+    "first": 1604188800,
+    "last": 1793491140,
+    "p_first": 385.32,
+    "p_last": 2255.66
+  },
+  {
+    "experiment": "G",
+    "seed": 1,
+    "retail_per_minute": 2.0,
+    "years": 5.998629173321165,
+    "minutes": 3153616,
+    "pools": {
+      "linear anchor surcharge, arbitrage split 10x": {
+        "lp_pnl_pct": -1077.947291178525,
+        "lp_pnl_pct_per_year": -179.69893787945475,
+        "fees_pct": 448.5013317556113,
+        "charges_pct": 375.99817937945124,
+        "arb_pnl_pct": -1089.938276360575,
+        "arb_trades": 18366910,
+        "retail_trades": 2376670,
+        "retail_cost_bps": 2.5226444903347938,
+        "retail_share_pct": 37.6896240029179
+      },
+      "plain 5 bps (rival)": {
+        "lp_pnl_pct": -1271.4707763053307,
+        "lp_pnl_pct_per_year": -211.9602228389417,
+        "fees_pct": 634.8174719986544,
+        "charges_pct": 0.0,
+        "arb_pnl_pct": -1319.214488660871,
+        "arb_trades": 1616919,
+        "retail_trades": 3929230,
+        "retail_cost_bps": 6.075454204872866,
+        "retail_share_pct": 62.3103759970821
+      }
+    },
+    "first": 1604188800,
+    "last": 1793491140,
+    "p_first": 385.32,
+    "p_last": 2255.66
+  },
+  {
+    "experiment": "G",
+    "seed": 2,
+    "retail_per_minute": 2.0,
+    "years": 5.998629173321165,
+    "minutes": 3153616,
+    "pools": {
+      "linear anchor surcharge, arbitrage split 10x": {
+        "lp_pnl_pct": -1077.9786034093634,
+        "lp_pnl_pct_per_year": -179.70415777719032,
+        "fees_pct": 448.4947409723202,
+        "charges_pct": 376.01642430360454,
+        "arb_pnl_pct": -1089.9587479780778,
+        "arb_trades": 18364860,
+        "retail_trades": 2375186,
+        "retail_cost_bps": 2.521938564750502,
+        "retail_share_pct": 37.68359995367263
+      },
+      "plain 5 bps (rival)": {
+        "lp_pnl_pct": -1271.4510474701465,
+        "lp_pnl_pct_per_year": -211.95693394832782,
+        "fees_pct": 634.8017864114884,
+        "charges_pct": 0.0,
+        "arb_pnl_pct": -1319.1665696466662,
+        "arb_trades": 1617042,
+        "retail_trades": 3927784,
+        "retail_cost_bps": 6.074102301846905,
+        "retail_share_pct": 62.31640004632737
+      }
+    },
+    "first": 1604188800,
+    "last": 1793491140,
+    "p_first": 385.32,
+    "p_last": 2255.66
+  },
+  {
+    "experiment": "G",
+    "seed": 3,
+    "retail_per_minute": 2.0,
+    "years": 5.998629173321165,
+    "minutes": 3153616,
+    "pools": {
+      "linear anchor surcharge, arbitrage split 10x": {
+        "lp_pnl_pct": -1077.9532360415187,
+        "lp_pnl_pct_per_year": -179.69992891637702,
+        "fees_pct": 448.4856308685643,
+        "charges_pct": 375.99528322374147,
+        "arb_pnl_pct": -1089.9184127549565,
+        "arb_trades": 18364080,
+        "retail_trades": 2374828,
+        "retail_cost_bps": 2.519167383684681,
+        "retail_share_pct": 37.65245393661531
+      },
+      "plain 5 bps (rival)": {
+        "lp_pnl_pct": -1271.3561646121755,
+        "lp_pnl_pct_per_year": -211.94111652484165,
+        "fees_pct": 634.8594667399545,
+        "charges_pct": 0.0,
+        "arb_pnl_pct": -1319.1128514295165,
+        "arb_trades": 1616817,
+        "retail_trades": 3932405,
+        "retail_cost_bps": 6.072198605348436,
+        "retail_share_pct": 62.34754606338469
+      }
+    },
+    "first": 1604188800,
+    "last": 1793491140,
+    "p_first": 385.32,
+    "p_last": 2255.66
+  },
+  {
+    "experiment": "F",
+    "seed": 1,
+    "retail_per_minute": 4.0,
+    "years": 5.998629173321165,
+    "minutes": 3153616,
+    "pools": {
+      "Pawtom adaptive window 1-5 min": {
+        "lp_pnl_pct": -1103.2523555471873,
+        "lp_pnl_pct_per_year": -183.91741240713623,
+        "fees_pct": 444.5077479204872,
+        "charges_pct": 365.0237664108412,
+        "arb_pnl_pct": -1143.2180379114393,
+        "arb_trades": 1751577,
+        "retail_trades": 4593683,
+        "retail_cost_bps": 4.350069962516968,
+        "retail_share_pct": 36.41735231383872
+      },
+      "plain 5 bps (rival)": {
+        "lp_pnl_pct": -1233.4676173135308,
+        "lp_pnl_pct_per_year": -205.62491557227176,
+        "fees_pct": 672.4742362067525,
+        "charges_pct": 0.0,
+        "arb_pnl_pct": -1311.5763469323258,
+        "arb_trades": 1610272,
+        "retail_trades": 8020312,
+        "retail_cost_bps": 4.869432253790875,
+        "retail_share_pct": 63.58264768616128
+      }
+    },
+    "first": 1604188800,
+    "last": 1793491140,
+    "p_first": 385.32,
+    "p_last": 2255.66
+  },
+  {
+    "experiment": "F",
+    "seed": 2,
+    "retail_per_minute": 4.0,
+    "years": 5.998629173321165,
+    "minutes": 3153616,
+    "pools": {
+      "Pawtom adaptive window 1-5 min": {
+        "lp_pnl_pct": -1103.2351439818483,
+        "lp_pnl_pct_per_year": -183.91454315737238,
+        "fees_pct": 444.4779756136173,
+        "charges_pct": 365.12317834124445,
+        "arb_pnl_pct": -1143.1175377233278,
+        "arb_trades": 1751805,
+        "retail_trades": 4588734,
+        "retail_cost_bps": 4.3456862219727315,
+        "retail_share_pct": 36.38968065549949
+      },
+      "plain 5 bps (rival)": {
+        "lp_pnl_pct": -1233.6206515625702,
+        "lp_pnl_pct_per_year": -205.6504271090942,
+        "fees_pct": 672.5105504467257,
+        "charges_pct": 0.0,
+        "arb_pnl_pct": -1311.7758399111426,
+        "arb_trades": 1609931,
+        "retail_trades": 8021253,
+        "retail_cost_bps": 4.871756981631905,
+        "retail_share_pct": 63.61031934450051
+      }
+    },
+    "first": 1604188800,
+    "last": 1793491140,
+    "p_first": 385.32,
+    "p_last": 2255.66
+  },
+  {
+    "experiment": "F",
+    "seed": 3,
+    "retail_per_minute": 4.0,
+    "years": 5.998629173321165,
+    "minutes": 3153616,
+    "pools": {
+      "Pawtom adaptive window 1-5 min": {
+        "lp_pnl_pct": -1103.2110897772393,
+        "lp_pnl_pct_per_year": -183.91053320711308,
+        "fees_pct": 444.5077695173296,
+        "charges_pct": 365.14586134529645,
+        "arb_pnl_pct": -1143.187197686501,
+        "arb_trades": 1752028,
+        "retail_trades": 4595798,
+        "retail_cost_bps": 4.349202294933808,
+        "retail_share_pct": 36.433163373136225
+      },
+      "plain 5 bps (rival)": {
+        "lp_pnl_pct": -1233.8210355425442,
+        "lp_pnl_pct_per_year": -205.68383207115875,
+        "fees_pct": 672.4457537368952,
+        "charges_pct": 0.0,
+        "arb_pnl_pct": -1311.9293918277367,
+        "arb_trades": 1610043,
+        "retail_trades": 8018528,
+        "retail_cost_bps": 4.87049234863267,
+        "retail_share_pct": 63.566836626863775
+      }
+    },
+    "first": 1604188800,
+    "last": 1793491140,
+    "p_first": 385.32,
+    "p_last": 2255.66
+  },
+  {
+    "experiment": "G",
+    "seed": 1,
+    "retail_per_minute": 4.0,
+    "years": 5.998629173321165,
+    "minutes": 3153616,
+    "pools": {
+      "linear anchor surcharge, arbitrage split 10x": {
+        "lp_pnl_pct": -1059.2396453815647,
+        "lp_pnl_pct_per_year": -176.58028439106073,
+        "fees_pct": 464.1982658984658,
+        "charges_pct": 378.87866606309785,
+        "arb_pnl_pct": -1085.3502379970787,
+        "arb_trades": 18344100,
+        "retail_trades": 4263301,
+        "retail_cost_bps": 3.0622509782340677,
+        "retail_share_pct": 33.798182098534205
+      },
+      "plain 5 bps (rival)": {
+        "lp_pnl_pct": -1226.0591214313758,
+        "lp_pnl_pct_per_year": -204.38988408956163,
+        "fees_pct": 679.9819151968139,
+        "charges_pct": 0.0,
+        "arb_pnl_pct": -1321.436696778954,
+        "arb_trades": 1619113,
+        "retail_trades": 8350694,
+        "retail_cost_bps": 5.710757601792455,
+        "retail_share_pct": 66.20181790146579
+      }
+    },
+    "first": 1604188800,
+    "last": 1793491140,
+    "p_first": 385.32,
+    "p_last": 2255.66
+  },
+  {
+    "experiment": "G",
+    "seed": 2,
+    "retail_per_minute": 4.0,
+    "years": 5.998629173321165,
+    "minutes": 3153616,
+    "pools": {
+      "linear anchor surcharge, arbitrage split 10x": {
+        "lp_pnl_pct": -1059.2714903153098,
+        "lp_pnl_pct_per_year": -176.58559309290325,
+        "fees_pct": 464.18292918330445,
+        "charges_pct": 378.8749571667692,
+        "arb_pnl_pct": -1085.3658903535202,
+        "arb_trades": 18342150,
+        "retail_trades": 4261552,
+        "retail_cost_bps": 3.0616079235463656,
+        "retail_share_pct": 33.795054665797835
+      },
+      "plain 5 bps (rival)": {
+        "lp_pnl_pct": -1226.2551331391992,
+        "lp_pnl_pct_per_year": -204.42256017307338,
+        "fees_pct": 679.9555718378208,
+        "charges_pct": 0.0,
+        "arb_pnl_pct": -1321.6262944873063,
+        "arb_trades": 1619111,
+        "retail_trades": 8348435,
+        "retail_cost_bps": 5.711918729948342,
+        "retail_share_pct": 66.20494533420216
+      }
+    },
+    "first": 1604188800,
+    "last": 1793491140,
+    "p_first": 385.32,
+    "p_last": 2255.66
+  },
+  {
+    "experiment": "G",
+    "seed": 3,
+    "retail_per_minute": 4.0,
+    "years": 5.998629173321165,
+    "minutes": 3153616,
+    "pools": {
+      "linear anchor surcharge, arbitrage split 10x": {
+        "lp_pnl_pct": -1059.227403351559,
+        "lp_pnl_pct_per_year": -176.57824358646153,
+        "fees_pct": 464.2162097865761,
+        "charges_pct": 378.8985051364692,
+        "arb_pnl_pct": -1085.3837723867462,
+        "arb_trades": 18341540,
+        "retail_trades": 4266726,
+        "retail_cost_bps": 3.0651571886319964,
+        "retail_share_pct": 33.824446902672406
+      },
+      "plain 5 bps (rival)": {
+        "lp_pnl_pct": -1226.4260461161068,
+        "lp_pnl_pct_per_year": -204.4510521788249,
+        "fees_pct": 679.9549432286412,
+        "charges_pct": 0.0,
+        "arb_pnl_pct": -1321.789386301643,
+        "arb_trades": 1618965,
+        "retail_trades": 8347600,
+        "retail_cost_bps": 5.7120216181195556,
+        "retail_share_pct": 66.1755530973276
+      }
+    },
+    "first": 1604188800,
+    "last": 1793491140,
+    "p_first": 385.32,
+    "p_last": 2255.66
+  },
+  {
+    "experiment": "F",
+    "seed": 1,
+    "retail_per_minute": 8.0,
+    "years": 5.998629173321165,
+    "minutes": 3153616,
+    "pools": {
+      "Pawtom adaptive window 1-5 min": {
+        "lp_pnl_pct": -1058.8368756129482,
+        "lp_pnl_pct_per_year": -176.51314075591023,
+        "fees_pct": 486.7252987260312,
+        "charges_pct": 367.4875088632409,
+        "arb_pnl_pct": -1140.9252009312745,
+        "arb_trades": 1750661,
+        "retail_trades": 9246623,
+        "retail_cost_bps": 4.438827530682257,
+        "retail_share_pct": 36.656590021127855
+      },
+      "plain 5 bps (rival)": {
+        "lp_pnl_pct": -1154.8349772077104,
+        "lp_pnl_pct_per_year": -192.51648065591817,
+        "fees_pct": 751.548830878715,
+        "charges_pct": 0.0,
+        "arb_pnl_pct": -1312.2786495456592,
+        "arb_trades": 1608375,
+        "retail_trades": 15978372,
+        "retail_cost_bps": 4.926774675080136,
+        "retail_share_pct": 63.343409978872145
+      }
+    },
+    "first": 1604188800,
+    "last": 1793491140,
+    "p_first": 385.32,
+    "p_last": 2255.66
+  },
+  {
+    "experiment": "F",
+    "seed": 2,
+    "retail_per_minute": 8.0,
+    "years": 5.998629173321165,
+    "minutes": 3153616,
+    "pools": {
+      "Pawtom adaptive window 1-5 min": {
+        "lp_pnl_pct": -1058.7531706694558,
+        "lp_pnl_pct_per_year": -176.4991867439062,
+        "fees_pct": 486.58690645602184,
+        "charges_pct": 367.6651624631669,
+        "arb_pnl_pct": -1140.7830069380796,
+        "arb_trades": 1750232,
+        "retail_trades": 9242816,
+        "retail_cost_bps": 4.437491800129114,
+        "retail_share_pct": 36.63695907582491
+      },
+      "plain 5 bps (rival)": {
+        "lp_pnl_pct": -1154.1410027813197,
+        "lp_pnl_pct_per_year": -192.4007918199626,
+        "fees_pct": 751.5246310722197,
+        "charges_pct": 0.0,
+        "arb_pnl_pct": -1311.5796998309013,
+        "arb_trades": 1607956,
+        "retail_trades": 15985304,
+        "retail_cost_bps": 4.924482566937968,
+        "retail_share_pct": 63.36304092417509
+      }
+    },
+    "first": 1604188800,
+    "last": 1793491140,
+    "p_first": 385.32,
+    "p_last": 2255.66
+  },
+  {
+    "experiment": "F",
+    "seed": 3,
+    "retail_per_minute": 8.0,
+    "years": 5.998629173321165,
+    "minutes": 3153616,
+    "pools": {
+      "Pawtom adaptive window 1-5 min": {
+        "lp_pnl_pct": -1058.6962986189683,
+        "lp_pnl_pct_per_year": -176.4897059027266,
+        "fees_pct": 486.66301680988033,
+        "charges_pct": 367.5484814678457,
+        "arb_pnl_pct": -1140.8008103997543,
+        "arb_trades": 1750332,
+        "retail_trades": 9249099,
+        "retail_cost_bps": 4.43851427690417,
+        "retail_share_pct": 36.65630321750438
+      },
+      "plain 5 bps (rival)": {
+        "lp_pnl_pct": -1154.311437010418,
+        "lp_pnl_pct_per_year": -192.42920401617843,
+        "fees_pct": 751.4793226557755,
+        "charges_pct": 0.0,
+        "arb_pnl_pct": -1311.7488817933965,
+        "arb_trades": 1607596,
+        "retail_trades": 15982848,
+        "retail_cost_bps": 4.925200110988942,
+        "retail_share_pct": 63.34369678249562
+      }
+    },
+    "first": 1604188800,
+    "last": 1793491140,
+    "p_first": 385.32,
+    "p_last": 2255.66
+  },
+  {
+    "experiment": "G",
+    "seed": 1,
+    "retail_per_minute": 8.0,
+    "years": 5.998629173321165,
+    "minutes": 3153616,
+    "pools": {
+      "linear anchor surcharge, arbitrage split 10x": {
+        "lp_pnl_pct": -1024.8039759648805,
+        "lp_pnl_pct_per_year": -170.83969459600613,
+        "fees_pct": 494.55020091578916,
+        "charges_pct": 382.7901391680858,
+        "arb_pnl_pct": -1080.4531112965385,
+        "arb_trades": 18317130,
+        "retail_trades": 7799026,
+        "retail_cost_bps": 3.5676980218897825,
+        "retail_share_pct": 30.917849537730334
+      },
+      "plain 5 bps (rival)": {
+        "lp_pnl_pct": -1134.5388905513214,
+        "lp_pnl_pct_per_year": -189.13302652498845,
+        "fees_pct": 772.1680903507049,
+        "charges_pct": 0.0,
+        "arb_pnl_pct": -1325.5337520991814,
+        "arb_trades": 1622097,
+        "retail_trades": 17425969,
+        "retail_cost_bps": 5.480179269935723,
+        "retail_share_pct": 69.08215046226967
+      }
+    },
+    "first": 1604188800,
+    "last": 1793491140,
+    "p_first": 385.32,
+    "p_last": 2255.66
+  },
+  {
+    "experiment": "G",
+    "seed": 2,
+    "retail_per_minute": 8.0,
+    "years": 5.998629173321165,
+    "minutes": 3153616,
+    "pools": {
+      "linear anchor surcharge, arbitrage split 10x": {
+        "lp_pnl_pct": -1024.6889192577714,
+        "lp_pnl_pct_per_year": -170.82051409596443,
+        "fees_pct": 494.56310093471353,
+        "charges_pct": 382.79295252490346,
+        "arb_pnl_pct": -1080.3120885243309,
+        "arb_trades": 18317240,
+        "retail_trades": 7799928,
+        "retail_cost_bps": 3.565620939529386,
+        "retail_share_pct": 30.91759512797624
+      },
+      "plain 5 bps (rival)": {
+        "lp_pnl_pct": -1133.8991582004205,
+        "lp_pnl_pct_per_year": -189.02638010087773,
+        "fees_pct": 772.0762234468394,
+        "charges_pct": 0.0,
+        "arb_pnl_pct": -1324.8766029959888,
+        "arb_trades": 1621917,
+        "retail_trades": 17428192,
+        "retail_cost_bps": 5.4789805906707105,
+        "retail_share_pct": 69.08240487202376
+      }
+    },
+    "first": 1604188800,
+    "last": 1793491140,
+    "p_first": 385.32,
+    "p_last": 2255.66
+  },
+  {
+    "experiment": "G",
+    "seed": 3,
+    "retail_per_minute": 8.0,
+    "years": 5.998629173321165,
+    "minutes": 3153616,
+    "pools": {
+      "linear anchor surcharge, arbitrage split 10x": {
+        "lp_pnl_pct": -1024.7266836462727,
+        "lp_pnl_pct_per_year": -170.82680959905522,
+        "fees_pct": 494.55141213858127,
+        "charges_pct": 382.7328913323449,
+        "arb_pnl_pct": -1080.3774466428197,
+        "arb_trades": 18312610,
+        "retail_trades": 7800092,
+        "retail_cost_bps": 3.5673147779547527,
+        "retail_share_pct": 30.913555739475832
+      },
+      "plain 5 bps (rival)": {
+        "lp_pnl_pct": -1134.0081138782596,
+        "lp_pnl_pct_per_year": -189.04454353033654,
+        "fees_pct": 772.1003402230307,
+        "charges_pct": 0.0,
+        "arb_pnl_pct": -1325.0441368733,
+        "arb_trades": 1621685,
+        "retail_trades": 17431855,
+        "retail_cost_bps": 5.47950948432784,
+        "retail_share_pct": 69.08644426052417
+      }
+    },
+    "first": 1604188800,
+    "last": 1793491140,
+    "p_first": 385.32,
+    "p_last": 2255.66
+  },
+  {
+    "experiment": "F",
+    "seed": 1,
+    "retail_per_minute": 16.0,
+    "years": 5.998629173321165,
+    "minutes": 3153616,
+    "pools": {
+      "Pawtom adaptive window 1-5 min": {
+        "lp_pnl_pct": -969.9755370926706,
+        "lp_pnl_pct_per_year": -161.6995331877866,
+        "fees_pct": 571.726189437361,
+        "charges_pct": 371.32554837615237,
+        "arb_pnl_pct": -1137.888058004245,
+        "arb_trades": 1749905,
+        "retail_trades": 18641806,
+        "retail_cost_bps": 4.503655059564967,
+        "retail_share_pct": 36.97900117571516
+      },
+      "plain 5 bps (rival)": {
+        "lp_pnl_pct": -997.1199776946394,
+        "lp_pnl_pct_per_year": -166.22464047774767,
+        "fees_pct": 909.2139365845858,
+        "charges_pct": 0.0,
+        "arb_pnl_pct": -1313.7864024568353,
+        "arb_trades": 1605553,
+        "retail_trades": 31770064,
+        "retail_cost_bps": 4.983723586482718,
+        "retail_share_pct": 63.02099882428484
+      }
+    },
+    "first": 1604188800,
+    "last": 1793491140,
+    "p_first": 385.32,
+    "p_last": 2255.66
+  },
+  {
+    "experiment": "F",
+    "seed": 2,
+    "retail_per_minute": 16.0,
+    "years": 5.998629173321165,
+    "minutes": 3153616,
+    "pools": {
+      "Pawtom adaptive window 1-5 min": {
+        "lp_pnl_pct": -969.9563412628372,
+        "lp_pnl_pct_per_year": -161.69633315169855,
+        "fees_pct": 571.7446736358075,
+        "charges_pct": 371.40170534531023,
+        "arb_pnl_pct": -1137.8644237883939,
+        "arb_trades": 1749123,
+        "retail_trades": 18643324,
+        "retail_cost_bps": 4.503169323052482,
+        "retail_share_pct": 36.972239770218046
+      },
+      "plain 5 bps (rival)": {
+        "lp_pnl_pct": -996.9073075137084,
+        "lp_pnl_pct_per_year": -166.1891873475764,
+        "fees_pct": 909.2934831819491,
+        "charges_pct": 0.0,
+        "arb_pnl_pct": -1313.7590157403406,
+        "arb_trades": 1605283,
+        "retail_trades": 31781871,
+        "retail_cost_bps": 4.9847870518498425,
+        "retail_share_pct": 63.027760229781954
+      }
+    },
+    "first": 1604188800,
+    "last": 1793491140,
+    "p_first": 385.32,
+    "p_last": 2255.66
+  },
+  {
+    "experiment": "F",
+    "seed": 3,
+    "retail_per_minute": 16.0,
+    "years": 5.998629173321165,
+    "minutes": 3153616,
+    "pools": {
+      "Pawtom adaptive window 1-5 min": {
+        "lp_pnl_pct": -970.1913687402952,
+        "lp_pnl_pct_per_year": -161.73551334948496,
+        "fees_pct": 571.5722627304065,
+        "charges_pct": 371.2511348377658,
+        "arb_pnl_pct": -1138.060298123293,
+        "arb_trades": 1749438,
+        "retail_trades": 18636020,
+        "retail_cost_bps": 4.503883777174595,
+        "retail_share_pct": 36.9660395604434
+      },
+      "plain 5 bps (rival)": {
+        "lp_pnl_pct": -997.0577378420908,
+        "lp_pnl_pct_per_year": -166.21426479844658,
+        "fees_pct": 909.2943160337306,
+        "charges_pct": 0.0,
+        "arb_pnl_pct": -1313.7829665721933,
+        "arb_trades": 1605082,
+        "retail_trades": 31777874,
+        "retail_cost_bps": 4.983423978664509,
+        "retail_share_pct": 63.0339604395566
+      }
+    },
+    "first": 1604188800,
+    "last": 1793491140,
+    "p_first": 385.32,
+    "p_last": 2255.66
+  },
+  {
+    "experiment": "G",
+    "seed": 1,
+    "retail_per_minute": 16.0,
+    "years": 5.998629173321165,
+    "minutes": 3153616,
+    "pools": {
+      "linear anchor surcharge, arbitrage split 10x": {
+        "lp_pnl_pct": -959.4102978645051,
+        "lp_pnl_pct_per_year": -159.93825758249426,
+        "fees_pct": 553.542665644877,
+        "charges_pct": 388.98046227270277,
+        "arb_pnl_pct": -1074.7806818236754,
+        "arb_trades": 18282180,
+        "retail_trades": 14536501,
+        "retail_cost_bps": 3.968299855929453,
+        "retail_share_pct": 28.835472677367452
+      },
+      "plain 5 bps (rival)": {
+        "lp_pnl_pct": -948.1298534732281,
+        "lp_pnl_pct_per_year": -158.05775387650647,
+        "fees_pct": 958.7821604440187,
+        "charges_pct": 0.0,
+        "arb_pnl_pct": -1331.0301600056039,
+        "arb_trades": 1625324,
+        "retail_trades": 35875369,
+        "retail_cost_bps": 5.33653494103652,
+        "retail_share_pct": 71.16452732263255
+      }
+    },
+    "first": 1604188800,
+    "last": 1793491140,
+    "p_first": 385.32,
+    "p_last": 2255.66
+  },
+  {
+    "experiment": "G",
+    "seed": 2,
+    "retail_per_minute": 16.0,
+    "years": 5.998629173321165,
+    "minutes": 3153616,
+    "pools": {
+      "linear anchor surcharge, arbitrage split 10x": {
+        "lp_pnl_pct": -959.4994351951761,
+        "lp_pnl_pct_per_year": -159.95311719926596,
+        "fees_pct": 553.5355128154002,
+        "charges_pct": 389.0708462011326,
+        "arb_pnl_pct": -1074.87273526985,
+        "arb_trades": 18281170,
+        "retail_trades": 14536076,
+        "retail_cost_bps": 3.9685161882747226,
+        "retail_share_pct": 28.82700998974818
+      },
+      "plain 5 bps (rival)": {
+        "lp_pnl_pct": -947.9927069917549,
+        "lp_pnl_pct_per_year": -158.03489090606595,
+        "fees_pct": 958.8740584642057,
+        "charges_pct": 0.0,
+        "arb_pnl_pct": -1331.098899422731,
+        "arb_trades": 1624633,
+        "retail_trades": 35889119,
+        "retail_cost_bps": 5.337358745229076,
+        "retail_share_pct": 71.17299001025182
+      }
+    },
+    "first": 1604188800,
+    "last": 1793491140,
+    "p_first": 385.32,
+    "p_last": 2255.66
+  },
+  {
+    "experiment": "G",
+    "seed": 3,
+    "retail_per_minute": 16.0,
+    "years": 5.998629173321165,
+    "minutes": 3153616,
+    "pools": {
+      "linear anchor surcharge, arbitrage split 10x": {
+        "lp_pnl_pct": -959.5564103513191,
+        "lp_pnl_pct_per_year": -159.96261522864847,
+        "fees_pct": 553.472029144747,
+        "charges_pct": 389.06761775652257,
+        "arb_pnl_pct": -1074.8625450568293,
+        "arb_trades": 18286300,
+        "retail_trades": 14529860,
+        "retail_cost_bps": 3.967902665366465,
+        "retail_share_pct": 28.821142044691094
+      },
+      "plain 5 bps (rival)": {
+        "lp_pnl_pct": -948.0332946463552,
+        "lp_pnl_pct_per_year": -158.04165706103697,
+        "fees_pct": 958.8625380042178,
+        "charges_pct": 0.0,
+        "arb_pnl_pct": -1330.97960254775,
+        "arb_trades": 1624934,
+        "retail_trades": 35884034,
+        "retail_cost_bps": 5.335887288218169,
+        "retail_share_pct": 71.17885795530891
+      }
+    },
+    "first": 1604188800,
+    "last": 1793491140,
+    "p_first": 385.32,
+    "p_last": 2255.66
+  }
+]

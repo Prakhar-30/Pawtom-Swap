@@ -180,8 +180,26 @@ class Pool:
             self.retail_cost += cost / v
 
 
+def _split_quote(pool, buy, s1, n):
+    """(paid, received) for a move to s1 made as n equal price steps; restores the pool's price."""
+    s0, paid, got = pool.s, 0.0, 0.0
+    for i in range(1, n + 1):
+        nxt = s0 + (s1 - s0) * i / n
+        if buy:
+            y_in, x_net, _ = pool.quote_buy_eth_to(nxt)
+            paid, got = paid + y_in, got + x_net
+        else:
+            x_in, y_net, _ = pool.quote_sell_eth_to(nxt)
+            paid, got = paid + x_in, got + y_net
+        pool.s = nxt
+    pool.s = s0
+    return paid, got
+
+
 def arbitrage(pool, p):
-    """One profit-maximising CEX-DEX arbitrage against CEX price p."""
+    """One profit-maximising CEX-DEX arbitrage against CEX price p. Against a pool with `arb_splits` > 1 (a surcharge
+    measured per swap from an anchor), the arbitrageur makes the move as that many equal price steps, which a
+    rational arbitrageur does wherever splitting lowers the charge."""
     s0 = pool.s
     # A directional rebate can make a trade worth doing inside the base-fee band: widen the search to cover it.
     f_lo = pool.fee - (min(abs(pool.last_move), pool.fee) if pool.mech == "directional" else 0.0)
@@ -196,7 +214,12 @@ def arbitrage(pool, p):
         pool.execute(buy, target, p, True)
         return
 
+    n = getattr(pool, "arb_splits", 1)
+
     def profit(s1):
+        if n > 1:
+            paid, got = _split_quote(pool, buy, s1, n)
+            return got * p - paid if buy else got - paid * p
         if buy:
             y_in, x_net, _ = pool.quote_buy_eth_to(s1)
             return x_net * p - y_in
@@ -219,7 +242,9 @@ def arbitrage(pool, p):
             fd = profit(d)
     s1 = (a + b) / 2.0
     if profit(s1) > 0.0:
-        pool.execute(buy, s1, p, True)
+        s0 = pool.s
+        for i in range(1, n + 1):
+            pool.execute(buy, s0 + (s1 - s0) * i / n, p, True)
 
 
 def retail(pools, p, notional, buy_eth, rng):
@@ -278,6 +303,9 @@ def run(args):
         mine = Pool("plain 4.5 bps (control)", 0.00045, p0)
     elif experiment == "F":
         mine = Pool("Pawtom adaptive window 1-5 min", 0.00045, p0, cap=0.004, adaptive=(1, 5))
+    elif experiment == "G":
+        mine = Pool("linear anchor surcharge, arbitrage split 10x", 0.00045, p0, mech="linear")
+        mine.arb_splits = 10
     elif experiment == "D":
         mine = Pool("linear anchor surcharge 4.5 bps (Ekubo-style)", 0.00045, p0, mech="linear")
     elif experiment == "E":
@@ -338,7 +366,8 @@ def main():
                     help="average retail orders per minute (one run per value)")
     ap.add_argument("--experiments", nargs="+", default=["A", "B", "C"],
                     help="A Pawtom, B plain 4.5 bps, C status quo, D linear anchor surcharge, E directional fee, "
-                         "F Pawtom with an adaptive 1-5 minute window")
+                         "F Pawtom with an adaptive 1-5 minute window, G linear anchor surcharge against an "
+                         "arbitrageur who splits each move into 10 swaps")
     ap.add_argument("--out", default="backtest", help="results file stem in model/results")
     a = ap.parse_args()
     jobs = [(e, s, a.start, a.end, lam) for lam in a.retail for e in a.experiments for s in range(1, a.seeds + 1)]

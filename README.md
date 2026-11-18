@@ -258,6 +258,31 @@ Retail volume is the key unknown, so it is swept from 1 to 16 orders a minute; t
 
 **Reading it.** Compared with the status quo, Pawtom cuts LPs' cumulative six-year loss by 8–10% *and* lowers what retail traders pay. The collapse charge recovers about half of LP capital per year from arbitrageurs, who are the ones paying more. A plain 4.5 bps pool would lower the market's retail price slightly more (about 9%), but it only beats the status quo for LPs when retail flow is heavy. **Absolute P&L is negative for every pool** in this model, because a fixed 40× concentrated position through 2021's volatility has very large LVR, so only the differences between markets are meaningful.
 
+### Head-to-head with other mechanisms
+
+The same backtest (six years of minute data, the same 5 bps rival, the same retail routing, 3 seeds) run on the mechanisms in [Prior art](#prior-art-and-what-is-new), each with Pawtom's 4.5 bps base fee and one-minute window. These are our own models of each idea (see [`model/backtest.py`](model/backtest.py)), not those protocols' code. The linear anchor surcharge is the base fee × ticks moved from the window-start anchor ÷ tick spacing, uncapped. It is run twice: against an arbitrageur who makes one swap a minute, and against one who splits each move into 10 swaps, which lowers that surcharge but not Pawtom's (see [split-invariance](#split-invariance)). The directional fee adds the previous window's move to the base fee in that direction and takes it off the other way.
+
+| Retail / min | Mechanism | LP loss vs. status quo | Price its traders pay | Market-wide retail price |
+|---:|---|---:|---:|---:|
+| 1 | **Pawtom** | **10.1% smaller** | 4.27 bps | **10.6% lower** |
+| 1 | Linear anchor surcharge, arbitrage splits ×10 | 16.0% smaller | 2.05 bps | 7.9% lower |
+| 1 | Linear anchor surcharge, one swap | 21.6% smaller | −1.87 bps | 43.4% lower |
+| 1 | Directional fee | 3.0% smaller | 4.48 bps | 13.5% lower |
+| 4 | **Pawtom** | **9.8% smaller** | 4.43 bps | **8.3% lower** |
+| 4 | Linear anchor surcharge, arbitrage splits ×10 | 15.2% smaller | 3.06 bps | 4.7% lower |
+| 4 | Directional fee | 2.3% smaller | 4.51 bps | 12.0% lower |
+| 16 | **Pawtom** | **8.1% smaller** | 4.55 bps | **5.5% lower** |
+| 16 | Linear anchor surcharge, arbitrage splits ×10 | 9.5% smaller | 3.97 bps | 2.1% lower |
+| 16 | Directional fee | 1.9% larger | 4.46 bps | 9.8% lower |
+
+**Reading it.** No mechanism wins on every axis.
+
+- **The uncapped linear surcharge cuts LP loss the most.** It charges large moves without limit: 135 bps at a 300 bps move, where Pawtom stops at 40. Against a one-swap arbitrageur it looks best of all, but its price then goes stale and routed retail orders trade *below* the exchange price (−1.87 bps). That gain to retail is the LPs' loss in another form. Once arbitrage splits its moves, its LP advantage shrinks to 1–6 points, and it gives retail the smallest improvement.
+- **The directional fee** is the gentlest on retail but barely protects LPs, and with heavy retail flow it does worse than the status quo.
+- **Pawtom** sits between them by design. It cuts LP loss less than the linear surcharge and more than the directional fee, and it lowers the market's retail price more than the linear surcharge with split arbitrage and less than the directional fee. It is also capped, so routers and retail see bounded prices, and split-invariant.
+
+[Real Unichain flow](#real-unichain-flow-who-would-pay) is the necessary counterweight to all of these numbers: the backtest's stylised flow favours charging the moves away from a window's reference more than real flow does.
+
 ### Split-invariance
 
 Pawtom charges `cap × avgK × output`, where avgK is averaged over the swap's whole price path. A move made in one swap and the same move split into many swaps within a window therefore pay the same total. `testFuzz_splitInvariance`, `testFuzz_splitInvarianceAcrossBlocksInWindow` and `testFuzz_splitInvarianceLargeMoves` check this on the hook, to within 0.1% (0.5% for large moves).
