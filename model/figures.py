@@ -187,35 +187,51 @@ def history(mode):
 
 
 def backtest(mode):
+    """LP loss cut and retail price relief vs. the status quo (a standard 5 bps pool), by retail intensity."""
     path = os.path.join(HERE, "results", "backtest.json")
     if not os.path.exists(path):
         return
     with open(path) as f:
         res = json.load(f)
+    if not any(r["experiment"] == "C" for r in res):
+        return
     t = THEMES[mode]
+
+    def pool(r, prefix):
+        return next(v for k, v in r["pools"].items() if k.startswith(prefix))
+
+    def mean(rs, prefix, key):
+        return sum(pool(r, prefix)[key] for r in rs) / len(rs)
+
+    def market_cost(rs, a, b):
+        num = sum(pool(r, x)["retail_cost_bps"] * pool(r, x)["retail_trades"] for r in rs for x in (a, b))
+        return num / sum(pool(r, x)["retail_trades"] for r in rs for x in (a, b))
+
     lams = sorted({r["retail_per_minute"] for r in res})
-    adv = {}
+    lp_cut, price_cut = [], []
     for lam in lams:
-        for seed in sorted({r["seed"] for r in res}):
-            a = next(r for r in res if r["retail_per_minute"] == lam and r["experiment"] == "A" and r["seed"] == seed)
-            b = next(r for r in res if r["retail_per_minute"] == lam and r["experiment"] == "B" and r["seed"] == seed)
-            pa = next(v for k, v in a["pools"].items() if k.startswith("Pawtom"))["lp_pnl_pct_per_year"]
-            pb = next(v for k, v in b["pools"].items() if k.startswith("plain 4.5"))["lp_pnl_pct_per_year"]
-            adv.setdefault(lam, []).append(pa - pb)
+        a = [r for r in res if r["retail_per_minute"] == lam and r["experiment"] == "A"]
+        c = [r for r in res if r["retail_per_minute"] == lam and r["experiment"] == "C"]
+        lp_cut.append(100 * (1 - mean(a, "Pawtom", "lp_pnl_pct") / mean(c, "plain 5 bps (status", "lp_pnl_pct")))
+        price_cut.append(100 * (1 - market_cost(a, "Pawtom", "plain 5 bps (rival")
+                                / market_cost(c, "plain 5 bps (status", "plain 5 bps (rival")))
     fig, ax = figure(t)
     xs = list(range(len(lams)))
-    mids = [sum(v) / len(v) for v in (adv[lam] for lam in lams)]
-    lows = [m - min(adv[lam]) for m, lam in zip(mids, lams)]
-    highs = [max(adv[lam]) - m for m, lam in zip(mids, lams)]
-    colors = [t["s1"] if m >= 0 else t["s2"] for m in mids]
-    ax.bar(xs, mids, width=0.55, color=colors, yerr=[lows, highs], ecolor=t["text2"], capsize=3)
-    for x, m in zip(xs, mids):
-        ax.text(x, m + (0.6 if m >= 0 else -0.6), f"{m:+.1f}", ha="center", va="bottom" if m >= 0 else "top",
-                color=t["text"], fontsize=9)
-    ax.axhline(0, color=t["text2"], linewidth=1)
+    wbar = 0.36
+    b1 = ax.bar([x - wbar / 2 - 0.01 for x in xs], lp_cut, width=wbar, color=t["s1"], label="LP loss cut")
+    b2 = ax.bar([x + wbar / 2 + 0.01 for x in xs], price_cut, width=wbar, color=t["s2"],
+                label="retail price cut (whole market)")
+    for bars in (b1, b2):
+        for b in bars:
+            ax.text(b.get_x() + b.get_width() / 2, b.get_height() + 0.2, f"{b.get_height():.1f}%", ha="center",
+                    va="bottom", color=t["text"], fontsize=8.5)
     ax.set_xticks(xs, [f"{lam:g}" for lam in lams])
-    style(ax, t, "Pawtom LP P&L minus a plain 4.5 bps pool's, per year (2020–2026)",
-          "retail orders per minute (0.02% of capital each)", "percentage points per year")
+    ax.set_ylim(0, max(lp_cut + price_cut) * 1.22)
+    style(ax, t, "With Pawtom vs. the status quo (a standard 5 bps pool), ETH/USDC 2020–2026",
+          "retail orders per minute (0.02% of capital each)", "% better than the status quo")
+    leg = ax.legend(loc="upper right", frameon=False, fontsize=9)
+    for txt in leg.get_texts():
+        txt.set_color(t["text"])
     save(fig, "backtest", mode)
 
 
@@ -262,7 +278,7 @@ def progression(mode, lam=PROGRESSION_LAM):
 
     fig, (a1, a2) = plt.subplots(2, 1, figsize=(8, 6.4), dpi=150, sharex=True)
     fig.patch.set_facecolor(t["surface"])
-    fig.subplots_adjust(left=0.1, right=0.78, top=0.9, bottom=0.07, hspace=0.32)
+    fig.subplots_adjust(left=0.1, right=0.74, top=0.86, bottom=0.08, hspace=0.36)
     lo1 = min(min(index[e][start:]) for e, _, _ in series)
     hi1 = max(max(index[e][start:]) for e, _, _ in series)
     lo2 = min(min(data[e]["cost"][start:]) for e, _, _ in series)
@@ -272,30 +288,39 @@ def progression(mode, lam=PROGRESSION_LAM):
     def draw(k):
         for ax in (a1, a2):
             ax.clear()
+        a1.set_ylim(lo1 - 4, hi1 + 4)
+        a2.set_ylim(lo2 - 0.1, hi2 + 0.1)
         for e, label, color in series:
             a1.plot(months[start:k + 1], index[e][start:k + 1], color=color, linewidth=2)
             a2.plot(months[start:k + 1], data[e]["cost"][start:k + 1], color=color, linewidth=2)
-            for ax, v in ((a1, index[e][k]), (a2, data[e]["cost"][k])):
-                ax.plot([months[k]], [v], "o", markersize=7, color=color, markeredgecolor=t["surface"],
+        for ax, values, fmt in ((a1, {e: index[e][k] for e, _, _ in series}, "{:.1f}"),
+                                (a2, {e: data[e]["cost"][k] for e, _, _ in series}, "{:.2f} bps")):
+            lo, hi = ax.get_ylim()
+            # end labels in axes-fraction space, spread apart so close lines don't overlap
+            placed = sorted(((values[e] - lo) / (hi - lo), e, label, color) for e, label, color in series)
+            ys, gap = [], 0.17
+            for frac, *_ in placed:
+                ys.append(max(frac, ys[-1] + gap) if ys else frac)
+            shift = max(0.0, ys[-1] - 0.97)
+            for (frac, e, label, color), y in zip(placed, ys):
+                ax.plot([months[k]], [values[e]], "o", markersize=7, color=color, markeredgecolor=t["surface"],
                         markeredgewidth=2)
-                fmt = f"{v:.0f}" if ax is a1 else f"{v:.2f} bps"
-                ax.annotate(f"{label}\n{fmt}", (months[k], v), xytext=(8, 0), textcoords="offset points",
-                            va="center", fontsize=8, color=t["text"], annotation_clip=False)
+                ax.annotate(f"{label}\n{fmt.format(values[e])}", (months[k], values[e]), xytext=(1.02, y - shift),
+                            textcoords="axes fraction", va="center", fontsize=8, color=t["text"],
+                            annotation_clip=False, arrowprops=dict(arrowstyle="-", color=color, linewidth=0.8))
         a1.axhline(100, color=t["text2"], linewidth=1, linestyle=(0, (4, 3)))
-        a1.set_ylim(lo1 - 4, hi1 + 4)
-        a2.set_ylim(lo2 - 0.1, hi2 + 0.1)
         a1.set_xlim(months[0], months[-1])
         style(a1, t, "LP loss vs. the status quo (standard 5 bps pool = 100; lower is better)", None,
               "cumulative LP loss index")
         style(a2, t, "Average price retail traders paid, whole market (lower is better)", None,
               "bps above the CEX price")
-        fig.suptitle(f"Six years of ETH/USDC, month by month: {months[k]:%b %Y}", x=0.1, ha="left",
+        fig.suptitle(f"Six years of ETH/USDC, month by month: {months[k]:%b %Y}", x=0.1, y=0.975, ha="left",
                      color=t["text"], fontsize=13, fontweight="bold")
         a2.text(0, -0.16, f"Competition backtest, {lam:g} retail orders/min, mean of 3 seeds; each market pairs the "
                 "pool with a standard 5 bps rival.", transform=a2.transAxes, color=t["text2"], fontsize=7.5)
 
     anim = animation.FuncAnimation(fig, draw, frames=frames, interval=110)
-    anim.save(os.path.join(OUT, f"progression-{mode}.gif"), writer=animation.PillowWriter(fps=9),
+    anim.save(os.path.join(OUT, f"progression-{mode}.gif"), writer=animation.PillowWriter(fps=9), dpi=90,
               savefig_kwargs={"facecolor": t["surface"]})
     draw(len(months) - 1)
     fig.savefig(os.path.join(OUT, f"progression-{mode}.png"), facecolor=t["surface"])
