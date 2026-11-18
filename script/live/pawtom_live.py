@@ -26,7 +26,17 @@ KEY_T = "(address,address,uint24,int24,address)"
 
 
 def cast(*args, check=True):
-    r = subprocess.run(["cast", *args], capture_output=True, text=True)
+    for attempt in range(4):
+        r = subprocess.run(["cast", *args], capture_output=True, text=True)
+        # The public RPC is load-balanced: a send right after another can be given a stale nonce. The node then
+        # rejects it ("nonce too low", or "underpriced" while our previous tx with that nonce is still pending), so
+        # nothing new was sent and a retry is safe.
+        out = r.stderr + r.stdout
+        stale = "nonce too low" in out or "replacement transaction underpriced" in out
+        if args[0] == "send" and r.returncode != 0 and stale and attempt < 3:
+            time.sleep(3)
+            continue
+        break
     if check and r.returncode != 0:
         raise RuntimeError(r.stderr.strip() or r.stdout.strip())
     return r.stdout.strip() if r.returncode == 0 else ("ERR: " + (r.stderr.strip() or r.stdout.strip()))
@@ -54,8 +64,8 @@ def signed(x, bits=256):
 def pool(block="latest"):
     """sqrtPriceX96, tick, in-range liquidity of the pool."""
     base = int(cast("keccak", cast("abi-encode", "f(bytes32,uint256)", POOL_ID, "6")), 16)
-    s0 = int(cast("call", POOL_MANAGER, "extsload(bytes32)(bytes32)", hex(base), "--rpc-url", RPC, "--block", str(block)), 16)
-    liq = int(cast("call", POOL_MANAGER, "extsload(bytes32)(bytes32)", hex(base + 3), "--rpc-url", RPC, "--block", str(block)), 16)
+    s0 = int(cast("call", POOL_MANAGER, "extsload(bytes32)(bytes32)", f"0x{base:064x}", "--rpc-url", RPC, "--block", str(block)), 16)
+    liq = int(cast("call", POOL_MANAGER, "extsload(bytes32)(bytes32)", f"0x{base + 3:064x}", "--rpc-url", RPC, "--block", str(block)), 16)
     return s0 & ((1 << 160) - 1), signed((s0 >> 160) & 0xFFFFFF, 24), liq & ((1 << 128) - 1)
 
 
@@ -87,8 +97,34 @@ def bps_from_mu(sqrtp):
     return (logp(sqrtp) - hook_state()["muC"] / 1e18) * 1e4
 
 
-def price(sqrtp):  # USDC per WETH (token0 = USDC, token1 = WETH)
-    return 1 / (sqrtp / 2 ** 96) ** 2
+def _meta(token):
+    sym = cast("call", token, "symbol()(string)", "--rpc-url", RPC).strip('"')
+    dec = int(cast("call", token, "decimals()(uint8)", "--rpc-url", RPC).split()[0])
+    return sym, dec
+
+
+SYM, DEC = {}, {}
+for _t in (T0, T1):
+    SYM[_t], DEC[_t] = _meta(_t)
+# Prices are shown as quote per base (USDC per WETH): the quote is the token named like a dollar, else token0.
+QUOTE = T0 if "USD" in SYM[T0].upper() or "USD" not in SYM[T1].upper() else T1
+BASE = T1 if QUOTE == T0 else T0
+# u = ln(token1/token0 in raw units); a rise in the base's price is a fall in u when the quote is token0.
+SIGN = -1 if QUOTE == T0 else 1
+
+
+def price_from_u(u):
+    """Quote per base, in whole tokens, from u = ln(raw token1 per raw token0)."""
+    p10 = math.exp(u) * 10 ** (DEC[T0] - DEC[T1])  # whole token1 per whole token0
+    return 1 / p10 if QUOTE == T0 else p10
+
+
+def price(sqrtp):
+    return price_from_u(logp(sqrtp))
+
+
+def fmt(token, raw):
+    return f"{raw / 10 ** DEC[token]:.8g} {SYM[token]}"
 
 
 def quote(zero_for_one, amount, exact_in, block="latest"):
@@ -169,11 +205,11 @@ def analyze(tx, label=""):
     sq_after, tick_after, liq_after = pool(blk)
     st_after = hook_state(blk)
     mu = st_after["muC"] / 1e18
-    # Displayed as USDC per WETH (token0 per token1): + means WETH got more expensive than at mu_c.
-    res.update(tick=(tick_before, tick_after), liq_after=liq_after,
-               bps_from_mu=(-(logp(sq_before) - mu) * 1e4, -(logp(sq_after) - mu) * 1e4),
+    # Shown as quote per base: + means the base (WETH) got more expensive than at mu_c.
+    res.update(tick=(tick_before, tick_after), liq_after=liq_after, tin=tin, tout=tout,
+               bps_from_mu=(SIGN * (logp(sq_before) - mu) * 1e4, SIGN * (logp(sq_after) - mu) * 1e4),
                price=(price(sq_before), price(sq_after)), sigma_bps_per_min=st_after["sigma"] * math.sqrt(60) * 1e4,
-               muC_price=1 / math.exp(mu))
+               muC_price=price_from_u(mu))
 
     checks = []
     settled = res["got"] if exact_in else res["paid"]
@@ -212,13 +248,18 @@ def analyze(tx, label=""):
 def show(r):
     print(f"\n### {r['label']}")
     print(f"  tx {r['tx']} (block {r['block']}, gas {r['gas']:,})")
-    print(f"  {r['dir']} exact-{r['exact']} {r['amount'] / 1e18:.6g}: paid {r['paid'] / 1e18:.8g}, got {r['got'] / 1e18:.8g}")
-    print(f"  price {r['price'][0]:.4f} -> {r['price'][1]:.4f} USDC/WETH; tick {r['tick'][0]} -> {r['tick'][1]};"
+    spec = r["tin"] if r["exact"] == "in" else r["tout"]
+    print(f"  {r['dir']} exact-{r['exact']} {fmt(spec, r['amount'])}: paid {fmt(r['tin'], r['paid'])},"
+          f" got {fmt(r['tout'], r['got'])}")
+    print(f"  price {r['price'][0]:.6g} -> {r['price'][1]:.6g} {SYM[QUOTE]}/{SYM[BASE]}; tick {r['tick'][0]} -> {r['tick'][1]};"
           f" in-range L after {r['liq_after']:.3e}")
-    print(f"  vs muC ({r['muC_price']:.4f}): {r['bps_from_mu'][0]:+.2f} bps -> {r['bps_from_mu'][1]:+.2f} bps;"
+    print(f"  vs muC ({r['muC_price']:.6g}): {r['bps_from_mu'][0]:+.2f} bps -> {r['bps_from_mu'][1]:+.2f} bps;"
           f" sigma {r['sigma_bps_per_min']:.2f} bps/min")
     for e in r["events"]:
         e = dict(e, avgK=e["avgK"] / 1e18) if "avgK" in e else e
+        if e["ev"] == "CollapseCharge":
+            tok = T0 if int(e["currency"], 16) == int(T0, 16) else T1
+            e = dict(e, amount=fmt(tok, e["amount"]))
         print("  event", {k: (f"{v:.6g}" if isinstance(v, float) else v) for k, v in e.items()})
     if not any(e["ev"] == "CollapseCharge" for e in r["events"]):
         print("  no collapse charge")
@@ -238,8 +279,8 @@ def wait_window(extra=2):
 def summary():
     sq, tick, liq = pool()
     st = hook_state()
-    print(f"pool {POOL_ID}\n  price {price(sq):.4f} USDC/WETH tick {tick} L {liq:.3e}")
-    print(f"  hook state: muC price {1 / math.exp(st['muC'] / 1e18):.4f}, interval {st['interval']}s,"
+    print(f"pool {POOL_ID}\n  price {price(sq):.6g} {SYM[QUOTE]}/{SYM[BASE]} tick {tick} L {liq:.3e}")
+    print(f"  hook state: muC price {price_from_u(st['muC'] / 1e18):.6g}, interval {st['interval']}s,"
           f" sigma {st['sigma'] * math.sqrt(60) * 1e4:.3f} bps/min, lastCollapse {st['lastCollapse']}")
     print(f"  accrued {accrued()}, hook claims t0 {claims(T0)} t1 {claims(T1)}")
 
