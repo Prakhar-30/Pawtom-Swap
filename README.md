@@ -184,12 +184,12 @@ Overhead against a plain v4 pool, measured with cold storage as on a real chain 
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/img/gas-dark.png">
-  <img alt="Bar chart: extra gas per swap. Original design 96.7k first swap and 49.1k later swap; shipped design about 38.5k and 39.6k, both under the 40k target" src="assets/img/gas-light.png" width="760">
+  <img alt="Bar chart: extra gas per swap. Original design 96.7k first swap and 49.1k later swap; shipped design about 39.6k each, both under the 40k target" src="assets/img/gas-light.png" width="760">
 </picture>
 
 | Swap | Original design | Shipped |
 |---|---:|---:|
-| First swap in a window (collapse + charge) | 96.7k | **38.5k** |
+| First swap in a window (collapse + charge) | 96.7k | **39.6k** |
 | Later swap in a window (charge) | 49.1k | **39.6k** |
 
 ### Six years of real ETH/USDC through the hook
@@ -252,7 +252,12 @@ Retail volume is the key unknown, so it is swept from 1 to 16 orders a minute; t
 
 ### Live on Unichain Sepolia
 
-`PawtomHook` is deployed at [`0xBab51E49B798D166f7C1b4cdb69840D25b8450c4`](https://unichain-sepolia.blockscout.com/address/0xBab51E49B798D166f7C1b4cdb69840D25b8450c4) on two USDC/WETH pools. 14 live swaps passed 47 of 47 checks: the dead zone, away and back moves, crossing mu_c, exact-output, window collapse, draining a range to MIN_TICK, holding the charge as claims and donating them later, plus the revert guards. Quotes match settlement to the wei. The addresses, transactions and two observations are in [deployments/unichain-sepolia](deployments/unichain-sepolia/README.md).
+`PawtomHook` v2 is deployed at [`0x9cEDea13Ec37604259C2613a7ac0bd96901410C4`](https://unichain-sepolia.blockscout.com/address/0x9cEDea13Ec37604259C2613a7ac0bd96901410C4) on two USDC/WETH pools, and v1 is kept alongside it. Across both, 25 live swaps passed every check:
+- the dead zone, away and back moves, crossing mu_c, exact-output and window collapse;
+- draining a range to MIN_TICK, holding the charge as claims and donating them later;
+- the revert guards.
+
+Quotes match settlement to the wei. v1 surfaced PWT-11: the swap that rescues a drained pool paid the full cap. v2 fixes it, and the same sequence on v2 is not charged. The addresses, transactions and observations are in [deployments/unichain-sepolia](deployments/unichain-sepolia/README.md).
 
 ## Parameters
 
@@ -367,12 +372,13 @@ To rehearse first, fork Unichain Sepolia locally (`anvil --fork-url https://sepo
 ## Security and limitations
 
 - **Routing.** Hooks that return a swap delta need the Uniswap routing allowlist to receive routed flow. The hook is non-upgradeable, needs no hookData, and the Quoter equals settlement, as the allowlist requires.
+- **Quotes on an idle pool.** The quoter equals settlement in the same block. Across blocks, a charged quote on a pool whose window has long closed drifts down by about 2e-6 of the output per minute, because the pending collapse folds the idle time into σ. Integrators should quote with a small slippage tolerance, never `amountOutMin = quote` (PWT-12).
 - **Owner.** The owner can set a pool's parameters only before the pool is initialised; it has no power over live pools or funds.
 - **Rounding.** Charges round up, in favour of LPs; the math library clamps the integral to `[0, path length]`, so approximation error can never make a charge negative or exceed the cap.
 - **Cross-window splitting.** An arbitrageur can still spread a move over several windows; each window's dead zone is free. The window length bounds this.
 - **Volatility manipulation.** Wash trading to move σ pays fees and charges, and σ is clamped to `[sigmaMin, sigmaMax]`.
 - **Model results.** The backtest has no gas, idealised arbitrage, non-strategic pools, fixed 40× concentration and an assumed retail intensity. The next validation step is replaying real Uniswap ETH/USDC swaps with real ordering.
-- **Review.** An internal security review (Slither plus a manual vulnerability checklist) is in [`audit/2026-11-internal-review.md`](audit/2026-11-internal-review.md): five findings fixed, the rest acknowledged as by-design or bounded. It is **not a professional audit**.
+- **Review.** An internal security review (Slither plus a manual vulnerability checklist) is in [`audit/2026-11-internal-review.md`](audit/2026-11-internal-review.md): six findings fixed, the rest acknowledged as by-design or bounded. It is **not a professional audit**.
 
 ## Repository layout
 

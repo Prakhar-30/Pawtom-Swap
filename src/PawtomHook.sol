@@ -23,7 +23,8 @@ import {PawtomMath} from "./libraries/PawtomMath.sol";
 ///         from the reference price mu_c beyond a dead zone z. mu_c resets at the first swap after each collapse
 ///         window T; w = kW * sigma * sqrt(T) with sigma an EWMA of per-second log-price volatility; z = kZ * fee.
 /// @dev The charge is donated in the same swap to in-range LPs. It is held as ERC-6909 claims only when the swap
-///      leaves no in-range liquidity, and donated at the next collapse that finds some.
+///      leaves no in-range liquidity, and donated at the next collapse. A collapse needs in-range liquidity: while
+///      the pool has none, mu_c keeps the last price that had liquidity behind it.
 contract PawtomHook is BaseHook {
     using PoolIdLibrary for PoolKey;
     using CurrencyLibrary for Currency;
@@ -164,8 +165,12 @@ contract PawtomHook is BaseHook {
         (uint160 sqrtPriceX96,,,) = poolManager.getSlot0(id);
         int256 u = logPrice(sqrtPriceX96);
 
+        // A collapse takes the current price as the new reference, so it waits for a price with in-range liquidity
+        // behind it: with none, any dust swap can move the price anywhere (to MIN/MAX_TICK after a drain), and a
+        // reference taken there would charge the swap that restores the price. Until then mu_c keeps the last
+        // backed price and sigma is not updated.
         State memory s = state[id];
-        if (block.timestamp >= uint256(s.lastCollapse) + s.interval) {
+        if (block.timestamp >= uint256(s.lastCollapse) + s.interval && poolManager.getLiquidity(id) > 0) {
             _collapse(id, key.fee, s, u);
             _donateAccrued(key, id);
         }
@@ -288,11 +293,10 @@ contract PawtomHook is BaseHook {
         emit Collapse(id, u, FixedPointMathLib.sqrt(sigma2 * WAD), interval);
     }
 
-    /// @dev Donates held charges once the pool has in-range liquidity again (donate reverts without it).
+    /// @dev Donates held charges at a collapse, which only happens with in-range liquidity (donate reverts without).
     function _donateAccrued(PoolKey calldata key, PoolId id) internal {
         Accrued memory a = accrued[id];
         if (a.amount0 == 0 && a.amount1 == 0) return;
-        if (poolManager.getLiquidity(id) == 0) return;
 
         delete accrued[id];
         emit Donated(id, a.amount0, a.amount1);

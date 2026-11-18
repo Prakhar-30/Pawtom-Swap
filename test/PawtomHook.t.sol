@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.26;
 
+import {Vm} from "forge-std/Vm.sol";
 import {IHooks} from "@uniswap/v4-core/src/interfaces/IHooks.sol";
 import {Hooks} from "@uniswap/v4-core/src/libraries/Hooks.sol";
 import {IPoolManager} from "@uniswap/v4-core/src/interfaces/IPoolManager.sol";
@@ -517,6 +518,63 @@ contract PawtomHookTest is PawtomFixture {
         assertEq(poolManager.balanceOf(address(hook), currency0.toId()), 0);
         (uint256 f0,) = _collect(posId, makeAddr("narrowLp"));
         assertGe(f0, acc0 - 2, "the LP got the held charge");
+    }
+
+    /// @dev Regression for the live Unichain Sepolia finding: a window that closed while the price sat at MAX_TICK
+    ///      after a drain used to reset mu_c there, so the swap that restored the price paid the full cap. A collapse
+    ///      now waits for in-range liquidity: the rescue swap is measured against the last backed reference.
+    function test_noCollapseWithoutInRangeLiquidity_rescueSwapNotCharged() public {
+        PoolKey memory k = PoolKey(currency0, currency1, 500, TICK_SPACING, IHooks(address(hook)));
+        PoolId id = k.toId();
+        poolManager.initialize(k, Constants.SQRT_PRICE_1_1);
+        (uint256 posId,) =
+            positionManager.mint(k, -100, 100, 1_000e18, 100e18, 100e18, address(this), block.timestamp, "");
+        nextWindow();
+        swapExactIn(k, false, 1_000e18); // drains the range: price runs to MAX_TICK, charge held
+        (uint128 held,) = hook.accrued(id);
+        {
+            (, int24 drainedTick,,) = poolManager.getSlot0(id);
+            assertGt(drainedTick, 800_000, "price at the top of the tick range");
+            assertEq(poolManager.getLiquidity(id), 0);
+            assertGt(held, 0);
+        }
+        bytes32 before = _stateHash(id);
+
+        // Next window, starting with no in-range liquidity: no collapse; the swap back into the range moves toward
+        // the old mu_c and pays only the base fee.
+        nextWindow();
+        _assertRescueNotCharged(k);
+        assertEq(_stateHash(id), before, "state untouched: mu_c, sigma, lastCollapse");
+        assertGt(poolManager.getLiquidity(id), 0, "back in range");
+        (uint128 stillHeld,) = hook.accrued(id);
+        assertEq(stillHeld, held);
+
+        // The next swap starts with in-range liquidity: it collapses at a backed price and donates what was held.
+        int256 uBacked = currentU(id);
+        swapExactIn(k, true, 1e6);
+        (uint40 last,, int80 mu,) = hook.state(id);
+        assertEq(last, block.timestamp);
+        assertEq(mu, uBacked);
+        (uint128 after0,) = hook.accrued(id);
+        assertEq(after0, 0);
+        (uint256 f0,) = _collect(posId, makeAddr("rescuedLp"));
+        assertGe(f0, held - 2, "the LP got the held charge");
+    }
+
+    function _stateHash(PoolId id) internal view returns (bytes32) {
+        (uint40 last, uint32 interval, int80 mu, uint104 sigma2) = hook.state(id);
+        return keccak256(abi.encode(last, interval, mu, sigma2));
+    }
+
+    function _assertRescueNotCharged(PoolKey memory k) internal {
+        vm.recordLogs();
+        swapExactIn(k, true, 1e18);
+        Vm.Log[] memory logs = vm.getRecordedLogs();
+        (uint256 surcharge,) = _parseCharge(logs);
+        assertEq(surcharge, 0, "rescue swap not charged");
+        for (uint256 i; i < logs.length; i++) {
+            assertTrue(logs[i].topics[0] != PawtomHook.Collapse.selector, "no collapse without in-range liquidity");
+        }
     }
 
     /// @dev Regression for the deferred-donation design: a JIT position added after the charged trade, plus a dust

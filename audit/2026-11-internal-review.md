@@ -25,6 +25,8 @@
 | PWT-08 | Informational | — | JIT liquidity shares a charge it was in range for | Acknowledged (by design) |
 | PWT-09 | Informational | — | Volatility estimate can be nudged by wash trading | Acknowledged |
 | PWT-10 | Informational | — | Charges held while no liquidity is in range can be captured by a JIT position | Acknowledged |
+| PWT-11 | Low | — | A collapse with no in-range liquidity charges the swap that restores the price | Fixed |
+| PWT-12 | Informational | — | Quotes for charged swaps drift on an idle pool | Acknowledged (documented) |
 | PWT-00 | High (fixed in PR #2) | — | Held charges could be sniped with one risk-free transaction | Fixed earlier |
 
 ### PWT-01 — A tiny `sigmaMin` bricks adaptive-window pools (Low)
@@ -58,6 +60,13 @@ Repeated round trips can raise σ and widen the packet, lowering later charges. 
 
 ### PWT-10 — Held charges can be captured by a JIT position (Informational)
 Charges are held only when a swap leaves the price outside every position, and they are donated at the next collapse that finds liquidity. A position added just before that donation would capture them. This is rare and small compared with PWT-00.
+
+### PWT-11 — A collapse with no in-range liquidity charges the swap that restores the price (Low)
+Found live on Unichain Sepolia ([deployments/unichain-sepolia](../deployments/unichain-sepolia/README.md)). A swap drained a narrow position, so the price ran to MIN_TICK with no liquidity in range. The next window's first swap collapsed there: mu_c reset to the extreme price, and σ clamped to `sigmaMax`. That same swap then moved the price back into the range, which counted as moving "away" from mu_c. It paid avgK ≈ 1, the full cap. A price with no liquidity behind it is not a reference, because any dust swap can move it to the end of the tick range. No funds were at risk: the charge is bounded by the cap and goes to in-range LPs. But it penalised whoever restored the price, and it also corrupted σ.
+**Fix:** `beforeSwap` collapses only when the pool has in-range liquidity. Until then, mu_c keeps the last backed price and σ is not updated. Held charges are donated at the same collapse, so `_donateAccrued` no longer needs its own liquidity check. Pools with liquidity in range behave exactly as before, so the model parity and the six-year replay are unchanged. The first swap of a window pays one extra `getLiquidity` read (+1.1k gas, 39.6k overhead). `test_noCollapseWithoutInRangeLiquidity_rescueSwapNotCharged` charges the rescue swap 4.03e15 under the old hook and nothing under the new one.
+
+### PWT-12 — Quotes for charged swaps drift on an idle pool (Informational)
+Found live on Unichain Sepolia. When a window closed long ago, the next swap's collapse folds the whole idle time into σ, with weight `1 - (1 - alpha)^dt`, where dt is the idle time capped at 7 days. Because the price did not move, σ decays toward `sigmaMin`, w narrows, and the same swap is charged a little more each second. On the deployed ETH/USDC defaults, a 100 USDC charged quote fell by about 2e-6 of its output per minute. Within one block, and within an open window, the quoter equals settlement exactly. Uncharged swaps never drift. **Mitigation:** integrators should quote with a small slippage tolerance, which a real route has anyway, rather than `amountOutMin = quote`. This is noted under Security and limitations in the README.
 
 ### PWT-00 — Held charges could be sniped (High, fixed in PR #2)
 The original design held every charge until the next window. A 99× JIT position plus a dust swap collected 98.99% of them in one transaction. Charges are now donated in the swap that pays them (`test_jitAfterChargeCannotSnipeIt`).
