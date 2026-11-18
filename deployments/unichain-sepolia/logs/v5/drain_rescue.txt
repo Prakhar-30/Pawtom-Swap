@@ -1,0 +1,17 @@
+pool 0xf50e1c506797bc466bbdd280fdf6253c2c900e68672c2da169951eb612d85d54
+  price 3000 USDC/WETH tick 196256 L 9.443e+15
+  hook state: muC price 3000, interval 60s, sigma 7.000 bps/min, lastCollapse 1795012759
+  accrued [0, 0], hook claims t0 0 t1 0
+Traceback (most recent call last):
+  File "/home/user/Pawtom-Swap/script/live/extreme.py", line 318, in <module>
+    globals()[sys.argv[1]]()
+    ~~~~~~~~~~~~~~~~~~~~~~^^
+  File "/home/user/Pawtom-Swap/script/live/extreme.py", line 206, in drain_rescue
+    go(True, 0.5, "+0.5 bp: opens a window")
+    ~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/user/Pawtom-Swap/script/live/extreme.py", line 39, in go
+    return swap(zfo, amt, label=label)
+  File "/home/user/Pawtom-Swap/script/live/pawtom_live.py", line 174, in swap
+    assert rc["status"] == "0x1", f"swap reverted: {rc['transactionHash']}"
+           ^^^^^^^^^^^^^^^^^^^^^
+AssertionError: swap reverted: 0x78b11021d979d778dec2bed03a01520d408299d2dc5baa2d566779e20002b9a5
