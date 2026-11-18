@@ -278,8 +278,8 @@ contract PawtomHook is BaseHook {
         if (charge == 0) return 0;
 
         // Donate to in-range LPs; the donation's negative delta offsets the positive delta returned to the
-        // PoolManager. donate reverts only when no liquidity is in range (the swap left the price outside every
-        // position): then hold the charge as claims. Trying is cheaper than reading the liquidity first.
+        // PoolManager. If the swap left no liquidity in range, donate reverts with NoLiquidityToReceiveFees: then
+        // hold the charge as claims. Trying is cheaper than reading the liquidity first.
         (uint256 a0, uint256 a1) = specifiedIs0 ? (uint256(0), charge) : (charge, uint256(0));
         if (!_tryDonate(key, a0, a1)) {
             Currency currency = specifiedIs0 ? key.currency1 : key.currency0;
@@ -329,7 +329,9 @@ contract PawtomHook is BaseHook {
         return flags & CUSTOM_PARAMS == 0 ? defaultParams() : params[id];
     }
 
-    /// @dev PoolManager.donate(key, amount0, amount1, ""), encoded by hand from the calldata key; false if it reverts.
+    /// @dev PoolManager.donate(key, amount0, amount1, ""), encoded by hand from the calldata key. Returns false only
+    ///      when the pool has no liquidity in range (Pool.NoLiquidityToReceiveFees); any other failure, out-of-gas
+    ///      included, reverts the swap, so a tight gas limit cannot turn a donation into a held charge.
     function _tryDonate(PoolKey calldata key, uint256 amount0, uint256 amount1) internal returns (bool ok) {
         address pm = address(poolManager);
         assembly ("memory-safe") {
@@ -341,6 +343,13 @@ contract PawtomHook is BaseHook {
             mstore(add(p, 0x100), 0x100) // offset of hookData, after the 8 head words
             mstore(add(p, 0x120), 0) // empty hookData
             ok := call(gas(), pm, 0, add(p, 0x1c), 0x124, 0, 0)
+            if iszero(ok) {
+                returndatacopy(p, 0, returndatasize())
+                // NoLiquidityToReceiveFees() = 0xa74f97ab
+                if iszero(and(eq(returndatasize(), 4), eq(shr(224, mload(p)), 0xa74f97ab))) {
+                    revert(p, returndatasize())
+                }
+            }
         }
     }
 

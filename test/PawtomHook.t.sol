@@ -581,6 +581,21 @@ contract PawtomHookTest is PawtomFixture {
         }
     }
 
+    /// @dev The hook holds a charge only when donate fails for lack of in-range liquidity. Any other failure, an
+    ///      out-of-gas inside donate included, must revert the swap: a tight gas limit must not turn a donation
+    ///      into a held charge (found live on Unichain Sepolia, v5).
+    function test_donateFailureOtherThanNoLiquidityRevertsTheSwap() public {
+        vm.mockCallRevert(
+            address(poolManager),
+            abi.encodeWithSelector(IPoolManager.donate.selector),
+            abi.encodeWithSignature("Boom()")
+        );
+        vm.expectRevert();
+        swapExactIn(hookKey, false, ARB); // charged, so the hook donates
+        (uint128 a0, uint128 a1) = hook.accrued(hookId);
+        assertEq(a0 + a1, 0, "nothing held");
+    }
+
     /// @dev Regression for the deferred-donation design: a JIT position added after the charged trade, plus a dust
     ///      swap, used to collect ~99% of the held charges in one risk-free transaction. It now collects nothing.
     function test_jitAfterChargeCannotSnipeIt() public {

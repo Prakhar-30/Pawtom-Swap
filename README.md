@@ -205,7 +205,7 @@ A charged swap's floor is the donation to LPs. `donate` costs ~9.8k in the PoolM
 | A flag marks held charges, so a collapse reads them only when there are some | 1 cold read per collapse |
 | The state slot stores σ rather than σ²; default fixed windows use an immutable √T | 2 square roots per swap |
 | Pool id hashed, and price and liquidity read, with direct `extsload` calls; `donate` encoded by hand | ~3k |
-| `donate` is tried and the charge held only if it reverts, instead of reading liquidity first | ~1.1k |
+| `donate` is tried, and the charge is held only if it reverts with `NoLiquidityToReceiveFees`, instead of reading liquidity first. Any other failure, out-of-gas included, reverts the swap. | ~1.1k |
 | No per-swap charge event: the PoolManager's Donate (sender = hook) already carries it, and avgK = charge / (cap × \|unspecified\|) from its Swap event. `ChargeHeld` is emitted only when a charge is held | ~2.6k |
 
 ### Six years of real ETH/USDC through the hook
