@@ -269,7 +269,8 @@ contract PawtomHook is BaseHook {
         // The unspecified side is the output of an exact-input swap and the input of an exact-output swap.
         bool specifiedIs0 = (swapParams.amountSpecified < 0) == swapParams.zeroForOne;
         int128 unspecified = specifiedIs0 ? delta.amount1() : delta.amount0();
-        charge = FixedPointMathLib.fullMulDivUp(FixedPointMathLib.abs(int256(unspecified)), cap * avgK, PIPS * WAD);
+        // |unspecified| < 2^128 and cap * avgK <= 1e6 * 1e18 < 2^70, so the product fits in 256 bits.
+        charge = FixedPointMathLib.mulDivUp(FixedPointMathLib.abs(int256(unspecified)), cap * avgK, PIPS * WAD);
         if (charge == 0) return 0;
 
         Currency currency = specifiedIs0 ? key.currency1 : key.currency0;
@@ -279,8 +280,7 @@ contract PawtomHook is BaseHook {
         // PoolManager. donate reverts only when no liquidity is in range (the swap left the price outside every
         // position): then hold the charge as claims. Trying is cheaper than reading the liquidity first.
         (uint256 a0, uint256 a1) = specifiedIs0 ? (uint256(0), charge) : (charge, uint256(0));
-        try poolManager.donate(key, a0, a1, "") {}
-        catch {
+        if (!_tryDonate(key, a0, a1)) {
             Accrued storage acc = accrued[id];
             if (specifiedIs0) acc.amount1 += uint128(charge);
             else acc.amount0 += uint128(charge);
@@ -324,6 +324,21 @@ contract PawtomHook is BaseHook {
 
     function _paramsOf(PoolId id, uint8 flags) internal view returns (Params memory) {
         return flags & CUSTOM_PARAMS == 0 ? defaultParams() : params[id];
+    }
+
+    /// @dev PoolManager.donate(key, amount0, amount1, ""), encoded by hand from the calldata key; false if it reverts.
+    function _tryDonate(PoolKey calldata key, uint256 amount0, uint256 amount1) internal returns (bool ok) {
+        address pm = address(poolManager);
+        assembly ("memory-safe") {
+            let p := mload(0x40)
+            mstore(p, 0x234266d7) // donate((address,address,uint24,int24,address),uint256,uint256,bytes)
+            calldatacopy(add(p, 0x20), key, 0xa0)
+            mstore(add(p, 0xc0), amount0)
+            mstore(add(p, 0xe0), amount1)
+            mstore(add(p, 0x100), 0x100) // offset of hookData, after the 8 head words
+            mstore(add(p, 0x120), 0) // empty hookData
+            ok := call(gas(), pm, 0, add(p, 0x1c), 0x124, 0, 0)
+        }
     }
 
     /// @dev PoolId = keccak256(abi.encode(key)): the key's five static words, hashed straight from calldata.
