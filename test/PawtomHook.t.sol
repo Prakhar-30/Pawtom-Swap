@@ -338,7 +338,9 @@ contract PawtomHookTest is PawtomFixture {
         nextWindow();
         swapExactIn(hookKey, true, RETAIL);
         (,,, uint104 sigma2) = hookState();
-        uint256 expected = (keep * s2 + (1e18 - keep) * (move * move / 1e18 / WINDOW)) / 1e18;
+        uint256 sample = move * move / 1e18 / WINDOW;
+        if (sample > 16 * s2) sample = 16 * s2; // a window's move counts at most 4 sigma (PWT-13)
+        uint256 expected = (keep * s2 + (1e18 - keep) * sample) / 1e18;
         uint256 max2 = uint256(SIGMA0 * 3) ** 2 / 1e18;
         if (expected > max2) expected = max2;
         assertApproxEqRel(sigma2, expected, 1e12);
@@ -394,7 +396,9 @@ contract PawtomHookTest is PawtomFixture {
 
     function test_adaptiveWindow_shrinksInHighVolatility() public {
         PoolKey memory k = _adaptivePool();
-        for (uint256 i; i < 20; i++) {
+        // Sustained volatility still drives sigma up: each window can raise sigma^2 by at most ~7.5% (PWT-13), so
+        // reaching sigmaMax (x9 variance) takes about 30 windows of ~4% swings rather than one.
+        for (uint256 i; i < 45; i++) {
             vm.roll(block.number + 1);
             vm.warp(block.timestamp + 60);
             swapExactIn(k, i % 2 == 0, 20_000e18); // ~4% swings every minute

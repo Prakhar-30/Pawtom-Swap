@@ -8,7 +8,7 @@
 ![Solidity](https://img.shields.io/badge/Solidity-0.8.30-363636?logo=solidity)
 ![Foundry](https://img.shields.io/badge/Foundry-1.9.0-orange)
 ![Uniswap v4](https://img.shields.io/badge/Uniswap-v4%20hook-ff007a)
-![Tests](https://img.shields.io/badge/tests-68%20passing-brightgreen)
+![Tests](https://img.shields.io/badge/tests-83%20passing-brightgreen)
 ![Coverage](https://img.shields.io/badge/line%20coverage-100%25-brightgreen)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
@@ -170,10 +170,11 @@ flowchart TB
 | `PawtomHistoryTest` | 1 | **2,190 days of real ETH/USDC** replayed through the hook; every output and charge matches the model (≤ 1e-6). |
 | `PawtomLiveCasesTest` | 5 | The cases first proven live, with USDC at 6 decimals against WETH at 18: dust swaps in every direction and mode; the dead zone's edge and the ramp to exactly the cap; a round trip in one transaction (only the away leg is charged); splitting a move across windows (at least 20× cheaper); swaps across the whole tick range, where avgK equals the share of the path beyond μc. |
 | `PawtomNativeEthTest` | 3 | A native-ETH pool, as on Unichain's real ETH/USDC: small trades uncharged; charges in ETH and in USDC donated in the same swap; the hook never holds ETH. |
+| `PawtomSigmaSpikeTest` | 1 | PWT-13: a 3% push across a window boundary raises σ from 7.00 to 7.23 bps/min, and the attack costs over 20× what all arbitrageurs together save in the next 140 windows. |
 | `PawtomTestTokenTest` | 6 | The platform's test tokens: owner minting and the daily faucet cooldown. |
 | `PawtomFork…` | 4 | Real deployments on Unichain Sepolia and Unichain mainnet (skipped without an RPC URL). |
 | Template `EasyPosmTest` | 6 | Position-manager helpers. |
-| **Total** | **82** | 18 fuzz tests run 1,000 cases each in CI. |
+| **Total** | **83** | 18 fuzz tests run 1,000 cases each in CI. |
 
 | Coverage (`src/`) | Lines | Statements | Branches | Functions |
 |---|---:|---:|---:|---:|
@@ -187,17 +188,17 @@ Overhead against a plain v4 pool, measured with cold storage as on a real chain 
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/img/gas-dark.png">
-  <img alt="Bar chart: extra gas per swap. Original design 96.7k first swap and 49.1k later swap; shipped design about 39.6k each, both under the 40k target" src="assets/img/gas-light.png" width="760">
+  <img alt="Bar chart: extra gas per swap. Original design 96.7k first swap and 49.1k later swap; shipped design about 39.8k and 39.3k, both under the 40k target" src="assets/img/gas-light.png" width="760">
 </picture>
 
 | Swap | Original design | Shipped |
 |---|---:|---:|
-| First swap in a window (collapse + charge) | 96.7k | **39.6k** |
-| Later swap in a window (charge) | 49.1k | **39.6k** |
+| First swap in a window (collapse + charge) | 96.7k | **39.8k** |
+| Later swap in a window (charge) | 49.1k | **39.3k** |
 
 ### Six years of real ETH/USDC through the hook
 
-[`model/history.py`](model/history.py) turns Binance's minute data (Nov 2020 – Oct 2026) into 2,191 daily closes. [`test/PawtomHistoryTest`](test/PawtomHistory.t.sol) moves a Pawtom pool to each day's close, one 1 s window per day, and checks every output and charge against the model. All 2,190 steps match. 2,141 of the 2,190 days are charged, 9.26 bps of arbitrage output on average.
+[`model/history.py`](model/history.py) turns Binance's minute data (Nov 2020 – Oct 2026) into 2,191 daily closes. [`test/PawtomHistoryTest`](test/PawtomHistory.t.sol) moves a Pawtom pool to each day's close, one 1 s window per day, and checks every output and charge against the model. All 2,190 steps match. 2,141 of the 2,190 days are charged, 9.54 bps of arbitrage output on average.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/img/history-dark.png">
@@ -226,21 +227,21 @@ Retail volume is the key unknown, so it is swept from 1 to 16 orders a minute; t
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/img/progression-dark.gif">
-  <img alt="Animation over six years, month by month: cumulative LP loss indexed to the status quo settles near 91 for Pawtom against 100 for a standard 5 bps pool and 99.8 for a plain 4.5 bps pool; the average retail price across the market stays near 4.64 bps with Pawtom, 5.05 bps in the status quo and 4.60 bps with a plain 4.5 bps pool" src="assets/img/progression-light.gif" width="760">
+  <img alt="Animation over six years, month by month: cumulative LP loss indexed to the status quo settles near 90 for Pawtom against 100 for a standard 5 bps pool and 99.8 for a plain 4.5 bps pool; the average retail price across the market stays near 4.63 bps with Pawtom, 5.05 bps in the status quo and 4.60 bps with a plain 4.5 bps pool" src="assets/img/progression-light.gif" width="760">
 </picture>
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/img/backtest-dark.png">
-  <img alt="Bar chart: with Pawtom instead of a standard 5 bps pool, LP loss is 9.5, 9.5, 9.3, 8.9 and 7.8 percent smaller and the market's retail price 10.4, 9.4, 8.2, 6.8 and 5.5 percent lower at 1, 2, 4, 8 and 16 retail orders per minute" src="assets/img/backtest-light.png" width="760">
+  <img alt="Bar chart: with Pawtom instead of a standard 5 bps pool, LP loss is 10.1, 10.0, 9.8, 9.3 and 8.1 percent smaller and the market's retail price 10.6, 9.6, 8.3, 6.8 and 5.5 percent lower at 1, 2, 4, 8 and 16 retail orders per minute" src="assets/img/backtest-light.png" width="760">
 </picture>
 
 | Retail orders / min | LP loss vs. status quo | Price paid by Pawtom's traders | Market-wide retail price | LP loss vs. plain 4.5 bps |
 |---:|---:|---:|---:|---:|
-| 1 | **9.5% smaller** | 4.30 vs. 5.06 bps (**15.1% less**) | **10.4% lower** | 11.5% smaller |
-| 2 | **9.5% smaller** | 4.36 vs. 5.05 bps (**13.7% less**) | **9.4% lower** | 10.8% smaller |
-| 4 | **9.3% smaller** | 4.44 vs. 5.05 bps (**12.1% less**) | **8.2% lower** | 9.1% smaller |
-| 8 | **8.9% smaller** | 4.51 vs. 5.05 bps (**10.7% less**) | **6.8% lower** | 5.3% smaller |
-| 16 | **7.8% smaller** | 4.55 vs. 5.05 bps (**9.8% less**) | **5.5% lower** | 4.8% larger |
+| 1 | **10.1% smaller** | 4.27 vs. 5.06 bps (**15.5% less**) | **10.6% lower** | 12.0% smaller |
+| 2 | **10.0% smaller** | 4.34 vs. 5.05 bps (**14.1% less**) | **9.6% lower** | 11.3% smaller |
+| 4 | **9.8% smaller** | 4.43 vs. 5.05 bps (**12.4% less**) | **8.3% lower** | 9.7% smaller |
+| 8 | **9.3% smaller** | 4.50 vs. 5.05 bps (**10.9% less**) | **6.8% lower** | 5.8% smaller |
+| 16 | **8.1% smaller** | 4.55 vs. 5.05 bps (**10.0% less**) | **5.5% lower** | 4.4% larger |
 
 **Reading it.** Compared with the status quo, Pawtom cuts LPs' cumulative six-year loss by 8–10% *and* lowers what retail traders pay. The collapse charge recovers about half of LP capital per year from arbitrageurs, who are the ones paying more. A plain 4.5 bps pool would lower the market's retail price slightly more (about 9%), but it only beats the status quo for LPs when retail flow is heavy. **Absolute P&L is negative for every pool** in this model, because a fixed 40× concentrated position through 2021's volatility has very large LVR, so only the differences between markets are meaningful.
 
@@ -385,9 +386,9 @@ To rehearse first, fork Unichain Sepolia locally (`anvil --fork-url https://sepo
 - **Owner.** The owner can set a pool's parameters only before the pool is initialised; it has no power over live pools or funds.
 - **Rounding.** Charges round up, in favour of LPs; the math library clamps the integral to `[0, path length]`, so approximation error can never make a charge negative or exceed the cap.
 - **Cross-window splitting.** An arbitrageur can still spread a move over several windows; each window's dead zone is free. The window length bounds this.
-- **Volatility manipulation.** Wash trading to move σ pays fees and charges, and σ is clamped to `[sigmaMin, sigmaMax]`.
+- **Volatility manipulation.** A window's move counts at most 4σ, so one large push across a window boundary can raise σ² by at most about 7.5% (PWT-13). Wash trading to move σ pays fees and charges, and σ is clamped to `[sigmaMin, sigmaMax]`.
 - **Model results.** The backtest has no gas, idealised arbitrage, non-strategic pools, fixed 40× concentration and an assumed retail intensity. The next validation step is replaying real Uniswap ETH/USDC swaps with real ordering.
-- **Review.** An internal security review (Slither plus a manual vulnerability checklist) is in [`audit/2026-11-internal-review.md`](audit/2026-11-internal-review.md): six findings fixed, the rest acknowledged as by-design or bounded. It is **not a professional audit**.
+- **Review.** An internal security review (Slither plus a manual vulnerability checklist) is in [`audit/2026-11-internal-review.md`](audit/2026-11-internal-review.md): seven findings fixed, the rest acknowledged as by-design or bounded. It is **not a professional audit**.
 
 ## Repository layout
 

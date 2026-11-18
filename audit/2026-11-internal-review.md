@@ -27,6 +27,7 @@
 | PWT-10 | Informational | — | Charges held while no liquidity is in range can be captured by a JIT position | Acknowledged |
 | PWT-11 | Low | — | A collapse with no in-range liquidity charges the swap that restores the price | Fixed |
 | PWT-12 | Informational | — | Quotes for charged swaps drift on an idle pool | Acknowledged (documented) |
+| PWT-13 | Low | — | One large move across a window boundary drives σ to its maximum | Fixed |
 | PWT-00 | High (fixed in PR #2) | — | Held charges could be sniped with one risk-free transaction | Fixed earlier |
 
 ### PWT-01 — A tiny `sigmaMin` bricks adaptive-window pools (Low)
@@ -67,6 +68,17 @@ Found live on Unichain Sepolia ([deployments/unichain-sepolia](../deployments/un
 
 ### PWT-12 — Quotes for charged swaps drift on an idle pool (Informational)
 Found live on Unichain Sepolia. When a window closed long ago, the next swap's collapse folds the whole idle time into σ, with weight `1 - (1 - alpha)^dt`, where dt is the idle time capped at 7 days. Because the price did not move, σ decays toward `sigmaMin`, w narrows, and the same swap is charged a little more each second. On the deployed ETH/USDC defaults, a 100 USDC charged quote fell by about 2e-6 of its output per minute. Within one block, and within an open window, the quoter equals settlement exactly. Uncharged swaps never drift. **Mitigation:** integrators should quote with a small slippage tolerance, which a real route has anyway, rather than `amountOutMin = quote`. This is noted under Security and limitations in the README.
+
+### PWT-13 — One large move across a window boundary drives σ to its maximum (Low)
+Found in the live extreme tests on Unichain Sepolia, where σ clamped at `sigmaMax` after a single extreme window. Each collapse folded the full squared move of the last window into σ², so σ could jump to its maximum in one window and stay high for hours. A higher σ means a wider packet and lower charges. `test/PawtomSigmaSpike.t.sol` measures the attack on a pool with 1M of each token:
+- **Attack:** push the price 3% just before a window closes and trade it back just after.
+- **Cost:** about 125 tokens of fees and charges.
+- **Effect:** σ went from 7 to 21 bps/min.
+- **Gain:** arbitrageurs then paid about 64 tokens less in charges over the next 140 windows, and σ was still raised at the end.
+
+An attacker who also does most of the arbitrage could come out ahead.
+
+**Fix:** a window's move counts at most 4σ: the variance sample is capped at `16 σ²` (`MAX_SAMPLE_RATIO`). One window can now raise σ² by at most about 7.5%. The same push moves σ from 7.00 to 7.23 bps/min and saves arbitrageurs 3.6 tokens, against the attacker's cost of about 128 tokens. Sustained volatility is still followed: σ² can double in about 10 windows, and `test_adaptiveWindow_shrinksInHighVolatility` still reaches `sigmaMax`, now in about 30 windows of 4% swings instead of one. The Python model, history vectors, parity vectors and backtest use the same cap. On the six-year daily replay the total charge rises 3.0%, because σ no longer spikes after the largest days. Gas is 39.8k for the first swap of a window and 39.3k for later swaps.
 
 ### PWT-00 — Held charges could be sniped (High, fixed in PR #2)
 The original design held every charge until the next window. A 99× JIT position plus a dust swap collected 98.99% of them in one transaction. Charges are now donated in the swap that pays them (`test_jitAfterChargeCannotSnipeIt`).

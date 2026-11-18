@@ -95,7 +95,8 @@ class PawtomPool:
             dt = time - self.last
             d = u_start - self.mu
             keep = (1.0 - self.alpha) ** dt
-            self.sigma2 = keep * self.sigma2 + (1.0 - keep) * d * d / dt
+            # A window's move counts at most 4 sigma (MAX_SAMPLE_RATIO in the hook, PWT-13).
+            self.sigma2 = keep * self.sigma2 + (1.0 - keep) * min(d * d / dt, 16.0 * self.sigma2)
             self.sigma2 = min(max(self.sigma2, self.smin2), self.smax2)
             self.mu = u_start
             self.last = time
