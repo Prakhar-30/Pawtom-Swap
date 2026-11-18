@@ -4,9 +4,28 @@ Live deployments of `PawtomHook` against the canonical Uniswap v4 contracts. The
 
 | Version | Hook | Status |
 |---|---|---|
-| **v3** | [`0x876d1D611c905ADE7Ce7DC3d2f65d72de71FD0c4`](https://unichain-sepolia.blockscout.com/address/0x876d1D611c905ADE7Ce7DC3d2f65d72de71FD0c4) | **Current platform deployment.** Same code as v2, on the platform's own WETH/USDC test tokens, with real decimals. See [v3](#v3-the-platform-deployment). |
+| **v4** | [`0x7387BEb979DB68E264DF712992fbd908bA0F90C4`](https://unichain-sepolia.blockscout.com/address/0x7387BEb979DB68E264DF712992fbd908bA0F90C4) | **Latest hook code**, with the PWT-13 volatility cap. It runs the native ETH/USDC pool. See [v4](#v4-pwt-13-and-a-native-eth-pool). |
+| v3 | [`0x876d1D611c905ADE7Ce7DC3d2f65d72de71FD0c4`](https://unichain-sepolia.blockscout.com/address/0x876d1D611c905ADE7Ce7DC3d2f65d72de71FD0c4) | The platform's WETH/USDC pools. Same code as v2, on the platform's own WETH/USDC test tokens, with real decimals. See [v3](#v3-the-platform-deployment). |
 | v2 | [`0x9cEDea13Ec37604259C2613a7ac0bd96901410C4`](https://unichain-sepolia.blockscout.com/address/0x9cEDea13Ec37604259C2613a7ac0bd96901410C4) | The PWT-11 fix proven live: no collapse without in-range liquidity. See [v2](#v2-the-pwt-11-fix-live). |
 | v1 | [`0xBab51E49B798D166f7C1b4cdb69840D25b8450c4`](https://unichain-sepolia.blockscout.com/address/0xBab51E49B798D166f7C1b4cdb69840D25b8450c4) | Kept as-is: its pools and the 14 swaps below are the record of the first live test. |
+
+## v4: PWT-13 and a native-ETH pool
+
+v4 is the hook with the PWT-13 cap: a window's move counts at most 4σ in the volatility update. It runs a native ETH/USDC pool, which is how Unichain's real ETH/USDC pools are set up (ETH as currency0, no WETH). The source is verified on Blockscout.
+
+| | Address / id |
+|---|---|
+| PawtomHook v4 | [`0x7387BEb979DB68E264DF712992fbd908bA0F90C4`](https://unichain-sepolia.blockscout.com/address/0x7387BEb979DB68E264DF712992fbd908bA0F90C4) (deploy tx `0xb49610bd…`; pool tx `0x827c11ee…`) |
+| native ETH/USDC pool, tick spacing 10 | `0xfc576885f9ff18d06276d360661b20363a452a740afa169456aab5315a40643b`, NFT #8036: 0.005 ETH + 15 USDC (v3's USDC), ticks [-203750, -188750] |
+
+The pool is small because it holds real testnet ETH. The [native scenario](logs/v4/native.txt) passed 18 of 18 checks over 6 swaps:
+- Small swaps both ways inside the dead zone: ETH in is sent as the transaction's value, and the quote equals settlement.
+- Buying ETH 30 bps away from mu_c is charged in ETH (avgK 0.56), and the charge is donated in ETH in the same swap.
+- Selling ETH through mu_c to −30 bps is charged in USDC, on the away part only (avgK 0.27).
+- An exact-output purchase of ETH toward mu_c is not charged.
+- At the end the hook holds 0 wei of ETH and no claims.
+
+Native ETH emits no Transfer event, so the harness reads the wallet's ETH balance change and adds back the L2 gas and the L1 data fee.
 
 ## v3: the platform deployment
 

@@ -49,6 +49,8 @@ def charge_rate(r):
 
 def approve_router():
     for t in (T0, T1):
+        if P.is_native(t):
+            continue
         cast("send", t, "approve(address,uint256)", ROUTER, cast("max-uint"), "--private-key", PK, "--rpc-url", RPC)
 
 
@@ -228,6 +230,26 @@ def idle():
         last = P.quote(zfo, amt, True)
         print(f"  t={60 * i}s: {last} ({(last - first) / first * 1e6:+.2f} ppm)")
     print(f"  [{'PASS' if last < first else 'FAIL'}] the charged quote falls while the pool is idle")
+
+
+def native():
+    """Native-ETH pool (ETH as currency0, as on Unichain's real ETH/USDC): ETH in is sent as the transaction's value,
+    a charge on ETH output is donated in ETH, and the hook never holds ETH or claims."""
+    approve_router()
+    summary()
+    wait_window()
+    go(True, 0.5, "+0.5 bp: buy ETH with USDC, opens the window")
+    go(True, 3.0, "+3 bps: still inside the dead zone")
+    go(False, 3.0, "-3 bps: sell ETH (sent as value), back toward mu_c")
+    go(True, 30.0, "+30 bps: buy ETH far from mu_c -> charged in ETH, donated in ETH")
+    go(False, 60.0, "-60 bps: sell ETH through mu_c to -30 bps -> charged in USDC on the away part")
+    eth_out = whole(BASE, 0.00001)
+    swap(BASE == T1, eth_out, exact_in=False, label="exact-out 0.00001 ETH (USDC in): toward mu_c -> no charge")
+    hook_eth = int(cast("balance", P.HOOK, "--rpc-url", RPC))
+    print(f"\n  [{'PASS' if hook_eth == 0 else 'FAIL'}] the hook holds no ETH ({hook_eth} wei)")
+    held = P.claims(P.NATIVE) + P.claims(QUOTE)
+    print(f"  [{'PASS' if held == 0 else 'FAIL'}] and no claims: every charge was donated in its swap")
+    summary()
 
 
 def guards():
