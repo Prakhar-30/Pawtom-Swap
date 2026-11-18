@@ -1,0 +1,74 @@
+pool 0xfc576885f9ff18d06276d360661b20363a452a740afa169456aab5315a40643b
+  price 2991.16 USDC/ETH tick -196286 L 8.752e+11
+  hook state: muC price 3000, interval 60s, sigma 6.981 bps/min, lastCollapse 1795003991
+  accrued [0, 0], hook claims t0 0 t1 0
+
+... waiting 23s for the 60s collapse window to close
+
+### +0.5 bp: buy ETH with USDC, opens the window
+  tx 0xbad7ee370c1441c239d0e8a55a16d0750dba7670c9834b7038ed1386c081074a (block 68151629, gas 133,701)
+  1->0 exact-in 0.001198 USDC: paid 0.001198 USDC, got 4.0016879e-07 ETH
+  price 2991.16 -> 2991.31 USDC/ETH; tick -196286 -> -196286; in-range L after 8.752e+11
+  vs muC (2991.16): +0.00 bps -> +0.50 bps; sigma 7.26 bps/min
+  event {'ev': 'Collapse', 'muC': '-19.6276', 'sigma': '9.37556e-05', 'interval': 60}
+  no collapse charge
+  [PASS] quote (prev block) ~= settled (diff 0 wei, first swap of a window)
+  [PASS] uncharged: user side == pool delta
+
+### +3 bps: still inside the dead zone
+  tx 0x58477166f206651e9ec53edcc139bcafefcd4a9379680be95a61a366ed5183bb (block 68151634, gas 116,660)
+  1->0 exact-in 0.007184 USDC: paid 0.007184 USDC, got 2.3999241e-06 ETH
+  price 2991.31 -> 2992.21 USDC/ETH; tick -196286 -> -196283; in-range L after 8.752e+11
+  vs muC (2991.16): +0.50 bps -> +3.50 bps; sigma 7.26 bps/min
+  no collapse charge
+  [PASS] quote == settled
+  [PASS] uncharged: user side == pool delta
+
+### -3 bps: sell ETH (sent as value), back toward mu_c
+  tx 0xad759f6e94bfa59681ec94cc59222492cac1e444dfa18c854f86ef132b33a4e0 (block 68151640, gas 111,971)
+  0->1 exact-in 2.4011884e-06 ETH: paid 2.4011884e-06 ETH, got 0.00718 USDC
+  price 2992.21 -> 2991.31 USDC/ETH; tick -196283 -> -196286; in-range L after 8.752e+11
+  vs muC (2991.16): +3.50 bps -> +0.50 bps; sigma 7.26 bps/min
+  no collapse charge
+  [PASS] quote == settled
+  [PASS] uncharged: user side == pool delta
+
+### +30 bps: buy ETH far from mu_c -> charged in ETH, donated in ETH
+  tx 0xed40b4049c215d78bbdae122a3ddf0aa235a60ee44240f9c6432db60c96a7eeb (block 68151647, gas 134,846)
+  1->0 exact-in 0.071887 USDC: paid 0.071887 USDC, got 2.393084e-05 ETH
+  price 2991.31 -> 3000.3 USDC/ETH; tick -196286 -> -196256; in-range L after 8.752e+11
+  vs muC (2991.16): +0.50 bps -> +30.50 bps; sigma 7.26 bps/min
+  event {'ev': 'CollapseCharge', 'currency': '0x0', 'amount': '5.4049558e-08 ETH', 'avgK': '0.563371'}
+  event {'ev': 'Donate', 'amount0': 54049557573, 'amount1': 0}
+  [PASS] quote == settled
+  [PASS] charge == ceil(cap*avgK*|unspecified|)
+  [PASS] got == pool out - charge
+  [PASS] charge donated in the same swap
+
+### -60 bps: sell ETH through mu_c to -30 bps -> charged in USDC on the away part
+  tx 0xb985df2a98f7346433cfe00243b04b9cbde34d3314d9d7e4683e2b84baf42758 (block 68151653, gas 131,264)
+  0->1 exact-in 4.8027388e-05 ETH: paid 4.8027388e-05 ETH, got 0.143447 USDC
+  price 3000.3 -> 2982.35 USDC/ETH; tick -196256 -> -196316; in-range L after 8.752e+11
+  vs muC (2991.16): +30.50 bps -> -29.50 bps; sigma 7.26 bps/min
+  event {'ev': 'CollapseCharge', 'currency': '0x577cc3ab9650832658029e3c9dd051a035f8ed23', 'amount': '0.000153 USDC', 'avgK': '0.265057'}
+  event {'ev': 'Donate', 'amount0': 0, 'amount1': 153}
+  [PASS] quote == settled
+  [PASS] charge == ceil(cap*avgK*|unspecified|)
+  [PASS] got == pool out - charge
+  [PASS] charge donated in the same swap
+
+### exact-out 0.00001 ETH (USDC in): toward mu_c -> no charge
+  tx 0x7bf6aea50652497098cc66d42bf57c87a819c4777e22dd2c35d92a4dd8fb4f41 (block 68151660, gas 117,013)
+  1->0 exact-out 1e-05 ETH: paid 0.029857 USDC, got 1e-05 ETH
+  price 2982.35 -> 2986.08 USDC/ETH; tick -196316 -> -196303; in-range L after 8.752e+11
+  vs muC (2991.16): -29.50 bps -> -17.02 bps; sigma 7.26 bps/min
+  no collapse charge
+  [PASS] quote == settled
+  [PASS] uncharged: user side == pool delta
+
+  [PASS] the hook holds no ETH (0 wei)
+  [PASS] and no claims: every charge was donated in its swap
+pool 0xfc576885f9ff18d06276d360661b20363a452a740afa169456aab5315a40643b
+  price 2986.08 USDC/ETH tick -196303 L 8.752e+11
+  hook state: muC price 2991.16, interval 60s, sigma 7.262 bps/min, lastCollapse 1795004057
+  accrued [0, 0], hook claims t0 0 t1 0

@@ -266,7 +266,7 @@ The platform deployment is **v3**: [`PawtomHook`](https://unichain-sepolia.block
 - draining a range and rescuing it;
 - idle drift.
 
-Earlier, v1 surfaced PWT-11 and v2 proved its fix. The details are in [deployments/unichain-sepolia](deployments/unichain-sepolia/README.md).
+v4 adds the PWT-13 volatility cap and a native ETH/USDC pool, where charges on ETH are donated in ETH; 18 of 18 checks pass there. Earlier, v1 surfaced PWT-11 and v2 proved its fix. The details are in [deployments/unichain-sepolia](deployments/unichain-sepolia/README.md).
 
 ## Parameters
 
