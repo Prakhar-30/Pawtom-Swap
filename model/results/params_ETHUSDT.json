@@ -1,0 +1,26 @@
+{
+  "symbol": "ETHUSDT",
+  "from": "2025-11-01",
+  "to": "2026-10-31",
+  "minutes": 525599,
+  "fee_pips": 450,
+  "sigma_per_minute_bps_robust": 4.739050216552372,
+  "sigma_per_minute_bps_stdev": 8.39967051959357,
+  "dead_zone_bps": 4.5,
+  "packet_width_bps": 4.739050216552372,
+  "minutes_inside_dead_zone": 0.6231899223552556,
+  "minutes_two_widths_beyond_dead_zone": 0.06799670471214747,
+  "days_with_volatility_inside_band": 0.9587912087912088,
+  "params": {
+    "capPips": 4000,
+    "kW": 1000000000000000000,
+    "kZ": 1000000000000000000,
+    "alpha": 83333333333333,
+    "intervalMin": 60,
+    "intervalMax": 60,
+    "kT": 1053122270344966528,
+    "sigma0": 61180875218493,
+    "sigmaMin": 20393625072831,
+    "sigmaMax": 183542625655479
+  }
+}

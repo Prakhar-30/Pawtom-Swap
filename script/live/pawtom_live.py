@@ -12,7 +12,7 @@ Env: DEPLOYER_PRIVATE_KEY (signer), RPC_URL (default https://sepolia.unichain.or
 import json, math, os, subprocess, sys, time
 
 RPC = os.environ.get("RPC_URL", "https://sepolia.unichain.org")
-PK = os.environ["DEPLOYER_PRIVATE_KEY"].replace("0X", "0x")
+PK = os.environ.get("DEPLOYER_PRIVATE_KEY", "").replace("0X", "0x")  # only needed to send transactions
 POOL_MANAGER = "0x00B036B58a818B1BC34d502D3fE730Db729e62AC"
 ROUTER = "0x9cD2b0a732dd5e023a5539921e0FD1c30E198Dba"
 QUOTER = "0x56dcd40a3f2d466f48e7f48bdbe5cc9b92ae4472"
@@ -43,7 +43,7 @@ def cast(*args, check=True):
     return r.stdout.strip() if r.returncode == 0 else ("ERR: " + (r.stderr.strip() or r.stdout.strip()))
 
 
-ME = cast("wallet", "address", "--private-key", PK)
+ME = cast("wallet", "address", "--private-key", PK) if PK else "0x0000000000000000000000000000000000000001"
 POOL_ID = cast("keccak", cast("abi-encode", f"f{KEY_T}", T0, T1, str(FEE), str(SPACING), HOOK))
 EV = {cast("sig-event", s): n for n, s in {
     "Collapse": "Collapse(bytes32,int256,uint256,uint256)",

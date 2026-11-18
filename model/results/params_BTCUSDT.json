@@ -1,0 +1,26 @@
+{
+  "symbol": "BTCUSDT",
+  "from": "2025-11-01",
+  "to": "2026-10-31",
+  "minutes": 525599,
+  "fee_pips": 450,
+  "sigma_per_minute_bps_robust": 3.5705417014501437,
+  "sigma_per_minute_bps_stdev": 6.156668903855729,
+  "dead_zone_bps": 4.5,
+  "packet_width_bps": 3.5705417014501437,
+  "minutes_inside_dead_zone": 0.7164492322093459,
+  "minutes_two_widths_beyond_dead_zone": 0.05625010702075156,
+  "days_with_volatility_inside_band": 0.9615384615384616,
+  "params": {
+    "capPips": 4000,
+    "kW": 1000000000000000000,
+    "kZ": 1000000000000000000,
+    "alpha": 83333333333333,
+    "intervalMin": 60,
+    "intervalMax": 60,
+    "kT": 793453711433359488,
+    "sigma0": 46095495155518,
+    "sigmaMin": 15365165051839,
+    "sigmaMax": 138286485466554
+  }
+}
