@@ -8,7 +8,7 @@
 ![Solidity](https://img.shields.io/badge/Solidity-0.8.30-363636?logo=solidity)
 ![Foundry](https://img.shields.io/badge/Foundry-1.9.0-orange)
 ![Uniswap v4](https://img.shields.io/badge/Uniswap-v4%20hook-ff007a)
-![Tests](https://img.shields.io/badge/tests-84%20passing-brightgreen)
+![Tests](https://img.shields.io/badge/tests-89%20passing-brightgreen)
 ![Coverage](https://img.shields.io/badge/line%20coverage-100%25-brightgreen)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
@@ -19,17 +19,24 @@
 
 </div>
 
-Every swap pays the pool's normal LP fee **plus a collapse charge for the quantum overlap it destroys**. Retail trades near the last measured price pay the base fee. Trades that drag the price far from it, typically arbitrage after a CEX move, pay up to a cap. The charge goes straight to the LPs who were in range for that trade.
+Every swap pays the pool's normal LP fee, **plus a charge for how far it moves the price away from where the pool last measured it**. Trades near the last measured price pay only the LP fee. Trades that drag the price far from it, typically arbitrage after the market moves, pay a growing share of their output, never more than a cap. The charge goes to the LPs who were in range for that trade, in the same swap. The picture behind it is quantum measurement: each window "collapses" the price, and a trade pays for the overlap it destroys.
+
+**At a glance**
+
+- **Mechanism:** a capped, volatility-scaled charge on the part of a swap that moves away from a reference re-measured every 60 s, averaged over the swap's price path so splitting a trade does not lower it. It runs on ordinary v4 concentrated liquidity, with no oracle, keeper or auction. See [How it works](#how-it-works) and [`MECHANISM.md`](MECHANISM.md).
+- **Six-year backtest:** 8–10% less LP loss than a standard 5 bps pool, while the market's retail traders pay 5.5–10.6% less. Against other mechanisms it sits between an uncapped linear surcharge (more LP protection, less for retail) and a directional fee (the reverse). See [Evidence](#evidence).
+- **Real flow, honestly:** re-priced on three days of real Unichain ETH/USDC swaps, the charge would fall about twice as heavily, per dollar, on swaps moving the pool away from the exchange price as on swaps moving it toward it. On a pool arbitraged every second, displacing trades pay and restoring arbitrage is free. See [Real Unichain flow](#real-unichain-flow-who-would-pay).
+- **Live and verified:** deployed and verified on Unichain Sepolia. Every swap costs under 30k gas on top of a plain v4 swap, the quote equals settlement, and 89 tests pass, including a 2,190-step history replay checked against an independent model.
 
 ## Contents
 
 - [Why](#why)
 - [How it works](#how-it-works)
 - [Architecture](#architecture)
-- [Results and test metrics](#results-and-test-metrics)
-- [Parameters](#parameters)
+- [Evidence](#evidence)
 - [Prior art and what is new](#prior-art-and-what-is-new)
 - [Design decisions](#design-decisions)
+- [Parameters](#parameters)
 - [Getting started](#getting-started)
 - [Deploying to Unichain Sepolia](#deploying-to-unichain-sepolia)
 - [Security and limitations](#security-and-limitations)
@@ -158,75 +165,9 @@ flowchart TB
 | [`src/PawtomHook.sol`](src/PawtomHook.sol) | The hook: per-pool parameters and state, collapse windows, the charge, donation. |
 | [`src/libraries/PawtomMath.sol`](src/libraries/PawtomMath.sol) | Pure 1e18 fixed-point maths: `erf`, the closed-form integral `intK`, and `awayInt`. |
 
-## Results and test metrics
+## Evidence
 
-### Test suite
-
-| Suite | Tests | What it proves |
-|---|---:|---|
-| `PawtomMathTest` | 13 | The overview's reference vectors; `erf` symmetry and bounds; integral non-negativity, monotonicity and additivity. |
-| `PawtomHookTest` | 34 | Charge vs. a plain pool (exact in and exact out); windows across blocks; σ updates and bounds under wash trading; adaptive window, including at the σ floor; parameter validation; Quoter equals settlement; donation to LPs; JIT sniping regression; gas. |
-| `PawtomInvariantsTest` | 9 | Split-invariance (one block, across blocks in a window, large moves); 0 ≤ charge ≤ cap; never reverts; toward-μc trades pay the base fee. |
-| `PawtomParityTest` | 2 | Swap-by-swap parity with the Python model, fixed and adaptive windows (≤ 1e-4). |
-| `PawtomHistoryTest` | 1 | **2,190 days of real ETH/USDC** replayed through the hook; every output and charge matches the model (≤ 1e-6). |
-| `PawtomLiveCasesTest` | 5 | The cases first proven live, with USDC at 6 decimals against WETH at 18: dust swaps in every direction and mode; the dead zone's edge and the ramp to exactly the cap; a round trip in one transaction (only the away leg is charged); splitting a move across windows (at least 20× cheaper); swaps across the whole tick range, where avgK equals the share of the path beyond μc. |
-| `PawtomNativeEthTest` | 3 | A native-ETH pool, as on Unichain's real ETH/USDC: small trades uncharged; charges in ETH and in USDC donated in the same swap; the hook never holds ETH. |
-| `PawtomSigmaSpikeTest` | 1 | PWT-13: a 3% push across a window boundary raises σ from 7.00 to 7.23 bps/min, and the attack costs over 20× what all arbitrageurs together save in the next 140 windows. |
-| `PawtomTestTokenTest` | 6 | The platform's test tokens: owner minting and the daily faucet cooldown. |
-| `PawtomFork…` | 4 | Real deployments on Unichain Sepolia and Unichain mainnet (skipped without an RPC URL). |
-| Template `EasyPosmTest` | 6 | Position-manager helpers. |
-| **Total** | **84** | 18 fuzz tests run 1,000 cases each in CI. |
-
-| Coverage (`src/`) | Lines | Statements | Branches | Functions |
-|---|---:|---:|---:|---:|
-| `PawtomHook.sol` | 100% | 96.3% | 80.6% | 100% |
-| `PawtomMath.sol` | 100% | 96.2% | 91.3% | 100% |
-| **Total** | **100%** | **96.2%** | **84.8%** | **100%** |
-
-### Gas
-
-Overhead against a plain v4 pool, measured with cold storage as on a real chain (`isolate = true`). The same numbers reproduce on a fork of the real Unichain Sepolia deployment, where a plain swap costs 106.6k gas.
-
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="assets/img/gas-dark.png">
-  <img alt="Bar chart: extra gas per swap. Original design 96.7k first swap and 49.1k later swap; before optimisation 39.8k and 39.3k; optimised 24.1k and 29.6k, both under the 30k target" src="assets/img/gas-light.png" width="760">
-</picture>
-
-| Swap | Original design | Before optimisation | Optimised |
-|---|---:|---:|---:|
-| First swap in a window (collapse + charge) | 96.7k | 39.8k | **24.1k** |
-| Later swap in a window (charge) | 49.1k | 39.3k | **29.6k** |
-| Swap inside the dead zone (no charge) | | 18.1k | **15.4k** |
-
-A charged swap's floor is the donation to LPs. `donate` costs ~9.8k in the PoolManager, mostly the first write to the output token's fee-growth slot and the Donate event. On top of that come the first call to the hook's address (2.6k) and one read of the pool's state slot (2.1k). The optimisations that brought every swap under 30k, with no change to the charge:
-
-| Optimisation | Saving |
-|---|---|
-| Default parameters are immutables; a pool's own parameters stay in storage, flagged in its state slot | up to 3 cold storage reads |
-| A flag marks held charges, so a collapse reads them only when there are some | 1 cold read per collapse |
-| The state slot stores σ rather than σ²; default fixed windows use an immutable √T | 2 square roots per swap |
-| Pool id hashed, and price and liquidity read, with direct `extsload` calls; `donate` encoded by hand | ~3k |
-| `donate` is tried, and the charge is held only if it reverts with `NoLiquidityToReceiveFees`, instead of reading liquidity first. Any other failure, out-of-gas included, reverts the swap. | ~1.1k |
-| No per-swap charge event: the PoolManager's Donate (sender = hook) already carries it, and avgK = charge / (cap × \|unspecified\|) from its Swap event. `ChargeHeld` is emitted only when a charge is held | ~2.6k |
-
-### Six years of real ETH/USDC through the hook
-
-[`model/history.py`](model/history.py) turns Binance's minute data (Nov 2020 – Oct 2026) into 2,191 daily closes. [`test/PawtomHistoryTest`](test/PawtomHistory.t.sol) moves a Pawtom pool to each day's close, one 1 s window per day, and checks every output and charge against the model. All 2,190 steps match. 2,141 of the 2,190 days are charged, 9.54 bps of arbitrage output on average.
-
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="assets/img/history-dark.png">
-  <img alt="Two stacked charts: ETH price from about 400 to 4,800 and back to 2,256 USD over 2020 to 2026, and the collapse charge per day in basis points, mostly under 10 bps with spikes up to about 30 bps on large daily moves" src="assets/img/history-light.png" width="760">
-</picture>
-
-```mermaid
-flowchart LR
-    B["Binance 1-minute<br/>ETH/USDT, 6 years"] --> H["model/history.py<br/>daily closes + expected<br/>output & charge per step"]
-    H --> T["Foundry: replay through<br/>the real hook (CI)"]
-    H --> S["script/04_ReplayHistory.s.sol<br/>replay on Unichain Sepolia"]
-    S --> V["model/verify_replay.py<br/>re-run the model with the<br/>real block timestamps"]
-    T --> OK1["2,190 / 2,190 match"]
-    V --> OK2["fork rehearsal:<br/>120 / 120 match, 100.000000%"]
-```
+What the mechanism does to LPs and traders, how it compares, where it falls short, and what has been verified on chain.
 
 ### Competition backtest (six years of minute data)
 
@@ -283,31 +224,6 @@ The same backtest (six years of minute data, the same 5 bps rival, the same reta
 
 [Real Unichain flow](#real-unichain-flow-who-would-pay) is the necessary counterweight to all of these numbers: the backtest's stylised flow favours charging the moves away from a window's reference more than real flow does.
 
-### Fixed or adaptive window
-
-The hook can size its window to volatility: T = clamp((k_T · z / σ)², T_min, T_max), shorter when the market moves fast and longer when it is quiet. Measured against the fixed 60 s window:
-
-| Retail / min | LP loss vs. status quo: fixed 60 s | Adaptive (1–5 min) | Market-wide retail price: fixed | Adaptive |
-|---:|---:|---:|---:|---:|
-| 1 | 10.1% smaller | **12.2% smaller** | **10.6% lower** | 9.5% lower |
-| 4 | 9.8% smaller | **11.7% smaller** | **8.3% lower** | 7.4% lower |
-| 16 | 8.1% smaller | **8.5% smaller** | **5.5% lower** | 4.8% lower |
-
-Minute data cannot resolve windows under a minute, so the backtest runs 1–5 minutes. At one-second resolution on [real Unichain flow](#real-unichain-flow-who-would-pay), the adaptive window (12–300 s) settles near 56 s and changes nothing: the informed-to-uninformed ratio stays at 0.46.
-
-**Decision: the fixed 60 s window stays the default.** The adaptive window gives LPs 0.4–2.1 points more at a cost of 0.7–1.1 points to the market's retail price, and real flow shows no difference. The fixed window is also the configuration the model, the six-year replay and every published number are verified against. The adaptive version is available as `PawtomConfig.ethUsdc5bpsAdaptive()`.
-
-### Split-invariance
-
-Pawtom charges `cap × avgK × output`, where avgK is averaged over the swap's whole price path. A move made in one swap and the same move split into many swaps within a window therefore pay the same total. `testFuzz_splitInvariance`, `testFuzz_splitInvarianceAcrossBlocksInWindow` and `testFuzz_splitInvarianceLargeMoves` check this on the hook, to within 0.1% (0.5% for large moves).
-
-A surcharge measured from a fixed anchor charges each swap by its own end point instead, so early pieces of a split pay less. [`model/split_invariance.py`](model/split_invariance.py) splits one +40 bps move into 1 to 20 swaps. Pawtom stays within 0.03% of the one-swap charge. A linear anchor surcharge in the style of Ekubo's MEVCapture falls to 75% with two swaps and to 52% with twenty.
-
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="assets/img/split-dark.png">
-  <img alt="Line chart: total charge as a percentage of the one-swap charge when a +40 bps move is split into 1 to 20 swaps. Pawtom stays at 100%; a linear anchor surcharge falls to 75% at two swaps and 52% at twenty" src="assets/img/split-light.png" width="760">
-</picture>
-
 ### Real Unichain flow: who would pay
 
 The backtest assumes one arbitrage per minute and random retail orders in between. [`model/real_swaps.py`](model/real_swaps.py) tests that assumption against reality. It takes every swap of the live Uniswap v4 ETH/USDC pool on Unichain mainnet over three days (Nov 15–18, 2026: 30,620 swaps, $2.82M), walks the real price path with Pawtom's own window, volatility and charge logic, and computes what each swap would have paid. Each swap is labelled **informed** if it moved the pool toward Binance's price at the close of its minute, less the trailing USDT/USDC basis (a median of −6.7 bps over these days), and **uninformed** otherwise.
@@ -329,14 +245,49 @@ The backtest assumes one arbitrage per minute and random retail orders in betwee
 
 **Caveats.** This is a static re-pricing: it takes the observed flow as given, while a charged pool would see different flow. Informedness is judged from minute closes, which is coarse against a pool that moves every second. The pool holds about $1M a day of volume, mostly in swaps under $1,000. The six-year backtest's results (8–10% less LP loss) rest on its stylised flow, which this data does not match. The open question for the mechanism is a reference that tracks fair value inside the window without an oracle.
 
-### On Unichain forks
+### Split-invariance
 
-| Fork | Check | Result |
-|---|---|---|
-| Unichain mainnet, ETH/USDC at the live 5 bps pool's price and liquidity | 35.5 bps arbitrage | **25.05 bps** on top of the base fee (overview: ~25) |
-| | 1 bp retail buy | base fee only |
-| Unichain Sepolia, canonical v4 deployment | Quoter vs. settlement | equal |
-| | Deploy → pool → liquidity → swaps (scripts, ERC-20 and native ETH) | all succeed |
+Pawtom charges `cap × avgK × output`, where avgK is averaged over the swap's whole price path. A move made in one swap and the same move split into many swaps within a window therefore pay the same total. `testFuzz_splitInvariance`, `testFuzz_splitInvarianceAcrossBlocksInWindow` and `testFuzz_splitInvarianceLargeMoves` check this on the hook, to within 0.1% (0.5% for large moves).
+
+A surcharge measured from a fixed anchor charges each swap by its own end point instead, so early pieces of a split pay less. [`model/split_invariance.py`](model/split_invariance.py) splits one +40 bps move into 1 to 20 swaps. Pawtom stays within 0.03% of the one-swap charge. A linear anchor surcharge in the style of Ekubo's MEVCapture falls to 75% with two swaps and to 52% with twenty.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/img/split-dark.png">
+  <img alt="Line chart: total charge as a percentage of the one-swap charge when a +40 bps move is split into 1 to 20 swaps. Pawtom stays at 100%; a linear anchor surcharge falls to 75% at two swaps and 52% at twenty" src="assets/img/split-light.png" width="760">
+</picture>
+
+### Fixed or adaptive window
+
+The hook can size its window to volatility: T = clamp((k_T · z / σ)², T_min, T_max), shorter when the market moves fast and longer when it is quiet. Measured against the fixed 60 s window:
+
+| Retail / min | LP loss vs. status quo: fixed 60 s | Adaptive (1–5 min) | Market-wide retail price: fixed | Adaptive |
+|---:|---:|---:|---:|---:|
+| 1 | 10.1% smaller | **12.2% smaller** | **10.6% lower** | 9.5% lower |
+| 4 | 9.8% smaller | **11.7% smaller** | **8.3% lower** | 7.4% lower |
+| 16 | 8.1% smaller | **8.5% smaller** | **5.5% lower** | 4.8% lower |
+
+Minute data cannot resolve windows under a minute, so the backtest runs 1–5 minutes. At one-second resolution on [real Unichain flow](#real-unichain-flow-who-would-pay), the adaptive window (12–300 s) settles near 56 s and changes nothing: the informed-to-uninformed ratio stays at 0.46.
+
+**Decision: the fixed 60 s window stays the default.** The adaptive window gives LPs 0.4–2.1 points more at a cost of 0.7–1.1 points to the market's retail price, and real flow shows no difference. The fixed window is also the configuration the model, the six-year replay and every published number are verified against. The adaptive version is available as `PawtomConfig.ethUsdc5bpsAdaptive()`.
+
+### Six years of real ETH/USDC through the hook
+
+[`model/history.py`](model/history.py) turns Binance's minute data (Nov 2020 – Oct 2026) into 2,191 daily closes. [`test/PawtomHistoryTest`](test/PawtomHistory.t.sol) moves a Pawtom pool to each day's close, one 1 s window per day, and checks every output and charge against the model. All 2,190 steps match. 2,141 of the 2,190 days are charged, 9.54 bps of arbitrage output on average.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/img/history-dark.png">
+  <img alt="Two stacked charts: ETH price from about 400 to 4,800 and back to 2,256 USD over 2020 to 2026, and the collapse charge per day in basis points, mostly under 10 bps with spikes up to about 30 bps on large daily moves" src="assets/img/history-light.png" width="760">
+</picture>
+
+```mermaid
+flowchart LR
+    B["Binance 1-minute<br/>ETH/USDT, 6 years"] --> H["model/history.py<br/>daily closes + expected<br/>output & charge per step"]
+    H --> T["Foundry: replay through<br/>the real hook (CI)"]
+    H --> S["script/04_ReplayHistory.s.sol<br/>replay on Unichain Sepolia"]
+    S --> V["model/verify_replay.py<br/>re-run the model with the<br/>real block timestamps"]
+    T --> OK1["2,190 / 2,190 match"]
+    V --> OK2["fork rehearsal:<br/>120 / 120 match, 100.000000%"]
+```
 
 ### Live on Unichain Sepolia
 
@@ -353,37 +304,64 @@ The latest hook code is **v6**, which is gas-optimised: every swap costs under 3
 
 v4 adds the PWT-13 volatility cap and a native ETH/USDC pool, where charges on ETH are donated in ETH; 18 of 18 checks pass there. Earlier, v1 surfaced PWT-11 and v2 proved its fix. The details are in [deployments/unichain-sepolia](deployments/unichain-sepolia/README.md).
 
-## Parameters
+### On Unichain forks
 
-Per pool, set by the hook owner before the pool is initialised (`setPoolParams`), otherwise the hook's defaults. All values except pips and seconds are 1e18 fixed point.
-
-| Parameter | Meaning | ETH/USDC 5 bps class (default) |
+| Fork | Check | Result |
 |---|---|---|
-| Pool LP fee `f₀` | Static fee of the pool itself | 450 pips (4.5 bps) |
-| `capPips` (`c`) | Maximum collapse charge | 4000 (40 bps) |
-| `kW` | Packet width multiplier | 1.0 |
-| `kZ` | Dead zone = `kZ · f₀` | 1.0 |
-| `sigma0` | Initial volatility per second | 0.0007/√60 (7 bps per minute) |
-| `sigmaMin`, `sigmaMax` | Volatility clamp | `sigma0/3` … `3·sigma0` |
-| `alpha` | EWMA weight per second | 0.005 per minute |
-| `intervalMin`, `intervalMax` | Collapse window `T`, seconds | 60, 60 (fixed) |
-| `kT` | Adaptive window `T = clamp((kT·z/σ)², min, max)` | 1.5 (unused while fixed) |
+| Unichain mainnet, ETH/USDC at the live 5 bps pool's price and liquidity | 35.5 bps arbitrage | **25.05 bps** on top of the base fee (overview: ~25) |
+| | 1 bp retail buy | base fee only |
+| Unichain Sepolia, canonical v4 deployment | Quoter vs. settlement | equal |
+| | Deploy → pool → liquidity → swaps (scripts, ERC-20 and native ETH) | all succeed |
 
-Other classes from the overview: USDC/USDT 1 bp (`f₀` = 0.9 bps, `c` = 3 bps, `kZ` = 0.5) is a small gain; the ETH/USDC 30 bps class is not recommended. Recalibrate `sigma0` for the pair you deploy.
+### Gas
 
-**Choosing `T`.** A typical move within one window should exceed the dead zone, or an arbitrageur can follow the CEX price in steps that each stay inside it and pay nothing; for ETH that happens below about 25 s. In Milionis, Moallemi and Roughgarden's fee model the chance of an arbitrage trade reaches 50% at `T ≈ 2(γ/σ)²`, about 50 s for ETH, and the backtest measures every 60 s, so 30–120 s is the sensible range. The adaptive window keeps the move per window constant as volatility changes, but it hasn't been backtested, so the fixed 60 s window is the default.
+Overhead against a plain v4 pool, measured with cold storage as on a real chain (`isolate = true`). The same numbers reproduce on a fork of the real Unichain Sepolia deployment, where a plain swap costs 106.6k gas.
 
-### Calibrating other pairs
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/img/gas-dark.png">
+  <img alt="Bar chart: extra gas per swap. Original design 96.7k first swap and 49.1k later swap; before optimisation 39.8k and 39.3k; optimised 24.1k and 29.6k, both under the 30k target" src="assets/img/gas-light.png" width="760">
+</picture>
 
-[`model/calibrate.py`](model/calibrate.py) derives a pool's parameters from any Binance pair's minute prices. It measures robust volatility (1.4826 × the median absolute minute return, so crash minutes do not set the everyday level), sets the dead zone from the fee tier, and prints a `PawtomHook.Params` literal. Calibrated sets for three pairs are in [`script/base/PawtomConfig.sol`](script/base/PawtomConfig.sol), and `PawtomConfigTest` checks the hook accepts each one:
+| Swap | Original design | Before optimisation | Optimised |
+|---|---:|---:|---:|
+| First swap in a window (collapse + charge) | 96.7k | 39.8k | **24.1k** |
+| Later swap in a window (charge) | 49.1k | 39.3k | **29.6k** |
+| Swap inside the dead zone (no charge) | | 18.1k | **15.4k** |
 
-| Pair (Nov 2025 – Oct 2026) | LP fee | Minute volatility | Minutes inside the dead zone | Days inside the σ band |
+A charged swap's floor is the donation to LPs. `donate` costs ~9.8k in the PoolManager, mostly the first write to the output token's fee-growth slot and the Donate event. On top of that come the first call to the hook's address (2.6k) and one read of the pool's state slot (2.1k). The optimisations that brought every swap under 30k, with no change to the charge:
+
+| Optimisation | Saving |
+|---|---|
+| Default parameters are immutables; a pool's own parameters stay in storage, flagged in its state slot | up to 3 cold storage reads |
+| A flag marks held charges, so a collapse reads them only when there are some | 1 cold read per collapse |
+| The state slot stores σ rather than σ²; default fixed windows use an immutable √T | 2 square roots per swap |
+| Pool id hashed, and price and liquidity read, with direct `extsload` calls; `donate` encoded by hand | ~3k |
+| `donate` is tried, and the charge is held only if it reverts with `NoLiquidityToReceiveFees`, instead of reading liquidity first. Any other failure, out-of-gas included, reverts the swap. | ~1.1k |
+| No per-swap charge event: the PoolManager's Donate (sender = hook) already carries it, and avgK = charge / (cap × \|unspecified\|) from its Swap event. `ChargeHeld` is emitted only when a charge is held | ~2.6k |
+
+### Test suite
+
+| Suite | Tests | What it proves |
+|---|---:|---|
+| `PawtomMathTest` | 13 | The overview's reference vectors; `erf` symmetry and bounds; integral non-negativity, monotonicity and additivity. |
+| `PawtomHookTest` | 34 | Charge vs. a plain pool (exact in and exact out); windows across blocks; σ updates and bounds under wash trading; adaptive window, including at the σ floor; parameter validation; Quoter equals settlement; donation to LPs; JIT sniping regression; gas. |
+| `PawtomInvariantsTest` | 9 | Split-invariance (one block, across blocks in a window, large moves); 0 ≤ charge ≤ cap; never reverts; toward-μc trades pay the base fee. |
+| `PawtomParityTest` | 2 | Swap-by-swap parity with the Python model, fixed and adaptive windows (≤ 1e-4). |
+| `PawtomHistoryTest` | 1 | **2,190 days of real ETH/USDC** replayed through the hook; every output and charge matches the model (≤ 1e-6). |
+| `PawtomLiveCasesTest` | 5 | The cases first proven live, with USDC at 6 decimals against WETH at 18: dust swaps in every direction and mode; the dead zone's edge and the ramp to exactly the cap; a round trip in one transaction (only the away leg is charged); splitting a move across windows (at least 20× cheaper); swaps across the whole tick range, where avgK equals the share of the path beyond μc. |
+| `PawtomNativeEthTest` | 3 | A native-ETH pool, as on Unichain's real ETH/USDC: small trades uncharged; charges in ETH and in USDC donated in the same swap; the hook never holds ETH. |
+| `PawtomSigmaSpikeTest` | 1 | PWT-13: a 3% push across a window boundary raises σ from 7.00 to 7.23 bps/min, and the attack costs over 20× what all arbitrageurs together save in the next 140 windows. |
+| `PawtomConfigTest` | 5 | Every parameter set in `PawtomConfig` (defaults, adaptive, and the calibrated ETH, BTC and UNI sets) is accepted for its fee tier and swaps. |
+| `PawtomTestTokenTest` | 6 | The platform's test tokens: owner minting and the daily faucet cooldown. |
+| `PawtomFork…` | 4 | Real deployments on Unichain Sepolia and Unichain mainnet (skipped without an RPC URL). |
+| Template `EasyPosmTest` | 6 | Position-manager helpers. |
+| **Total** | **89** | 18 fuzz tests run 1,000 cases each in CI. |
+
+| Coverage (`src/`) | Lines | Statements | Branches | Functions |
 |---|---:|---:|---:|---:|
-| ETH/USDC (`ethUsdc5bpsCalibrated`) | 4.5 bps | 4.74 bps | 62% | 96% |
-| BTC/USDC (`btcUsdc5bps`) | 4.5 bps | 3.57 bps | 72% | 96% |
-| UNI/USDC (`uniUsdc30bps`, cap 60 bps) | 27 bps | 8.49 bps | 95% | 97% |
-
-The ETH/USDC defaults (`ethUsdc5bps`, σ0 = 7 bps a minute) come from the backtest's six years; the last twelve months were calmer. On a wide fee tier the dead zone covers almost every minute's move, so the charge falls only on large moves.
+| `PawtomHook.sol` | 100% | 96.3% | 80.6% | 100% |
+| `PawtomMath.sol` | 100% | 96.2% | 91.3% | 100% |
+| **Total** | **100%** | **96.2%** | **84.8%** | **100%** |
 
 ## Prior art and what is new
 
@@ -431,6 +409,38 @@ flowchart TB
 | **No per-swap charge event** | A charge event repeated what the PoolManager already logs: its `Donate` (sender = hook) carries every donated charge, and its `Swap` event gives the amount the charge was taken from. It cost ~2.6k gas per charged swap. | Dropped it. Indexers read `Donate`, derive avgK = charge / (cap × \|unspecified\|), and use the hook's `ChargeHeld` for the rare charge it holds and `Collapse` once per window. |
 | **Time window instead of every block** | On Base and Unichain (1–2 s blocks) an arbitrageur walks a 35 bps move in ~3.5 bps steps, one per block, each inside the dead zone, and pays nothing. | Collapse once per `T` seconds, shared across blocks. With `T` = 60 s the hook reproduces the backtest's one-minute measurement (parity ~1e-8). |
 | **Immediate donation instead of holding charges** | With held charges, a JIT position of 99× the pool added after a charged trade, plus a dust swap to trigger the donation, collected **98.99%** of them in one risk-free transaction. | Donate each charge in the same swap to the LPs in range for it. A JIT LP must be in range during the charged trade and bear its price move; a regression test shows a sniper now collects **0%**. It also cut the gas overhead below 40k. |
+
+## Parameters
+
+Per pool, set by the hook owner before the pool is initialised (`setPoolParams`), otherwise the hook's defaults. All values except pips and seconds are 1e18 fixed point.
+
+| Parameter | Meaning | ETH/USDC 5 bps class (default) |
+|---|---|---|
+| Pool LP fee `f₀` | Static fee of the pool itself | 450 pips (4.5 bps) |
+| `capPips` (`c`) | Maximum collapse charge | 4000 (40 bps) |
+| `kW` | Packet width multiplier | 1.0 |
+| `kZ` | Dead zone = `kZ · f₀` | 1.0 |
+| `sigma0` | Initial volatility per second | 0.0007/√60 (7 bps per minute) |
+| `sigmaMin`, `sigmaMax` | Volatility clamp | `sigma0/3` … `3·sigma0` |
+| `alpha` | EWMA weight per second | 0.005 per minute |
+| `intervalMin`, `intervalMax` | Collapse window `T`, seconds | 60, 60 (fixed) |
+| `kT` | Adaptive window `T = clamp((kT·z/σ)², min, max)` | 1.5 (unused while fixed) |
+
+Other classes from the overview: USDC/USDT 1 bp (`f₀` = 0.9 bps, `c` = 3 bps, `kZ` = 0.5) is a small gain; the ETH/USDC 30 bps class is not recommended. Recalibrate `sigma0` for the pair you deploy.
+
+**Choosing `T`.** A typical move within one window should exceed the dead zone, or an arbitrageur can follow the CEX price in steps that each stay inside it and pay nothing; for ETH that happens below about 25 s. In Milionis, Moallemi and Roughgarden's fee model the chance of an arbitrage trade reaches 50% at `T ≈ 2(γ/σ)²`, about 50 s for ETH, and the backtest measures every 60 s, so 30–120 s is the sensible range. The adaptive window keeps the move per window constant as volatility changes, but it hasn't been backtested, so the fixed 60 s window is the default.
+
+### Calibrating other pairs
+
+[`model/calibrate.py`](model/calibrate.py) derives a pool's parameters from any Binance pair's minute prices. It measures robust volatility (1.4826 × the median absolute minute return, so crash minutes do not set the everyday level), sets the dead zone from the fee tier, and prints a `PawtomHook.Params` literal. Calibrated sets for three pairs are in [`script/base/PawtomConfig.sol`](script/base/PawtomConfig.sol), and `PawtomConfigTest` checks the hook accepts each one:
+
+| Pair (Nov 2025 – Oct 2026) | LP fee | Minute volatility | Minutes inside the dead zone | Days inside the σ band |
+|---|---:|---:|---:|---:|
+| ETH/USDC (`ethUsdc5bpsCalibrated`) | 4.5 bps | 4.74 bps | 62% | 96% |
+| BTC/USDC (`btcUsdc5bps`) | 4.5 bps | 3.57 bps | 72% | 96% |
+| UNI/USDC (`uniUsdc30bps`, cap 60 bps) | 27 bps | 8.49 bps | 95% | 97% |
+
+The ETH/USDC defaults (`ethUsdc5bps`, σ0 = 7 bps a minute) come from the backtest's six years; the last twelve months were calmer. On a wide fee tier the dead zone covers almost every minute's move, so the charge falls only on large moves.
 
 ## Getting started
 
