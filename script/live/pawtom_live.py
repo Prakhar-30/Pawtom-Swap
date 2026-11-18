@@ -33,7 +33,8 @@ def cast(*args, check=True):
         # nothing new was sent and a retry is safe.
         out = r.stderr + r.stdout
         stale = "nonce too low" in out or "replacement transaction underpriced" in out
-        if args[0] == "send" and r.returncode != 0 and stale and attempt < 3:
+        lagging = "block not found" in out or "header not found" in out  # a node a block behind the others
+        if r.returncode != 0 and attempt < 3 and ((args[0] == "send" and stale) or (args[0] != "send" and lagging)):
             time.sleep(3)
             continue
         break
@@ -85,8 +86,17 @@ def claims(token):
                     "--rpc-url", RPC).split()[0])
 
 
-def bal(token, who=ME):
-    return int(cast("call", token, "balanceOf(address)(uint256)", who, "--rpc-url", RPC).split()[0])
+NATIVE = "0x0000000000000000000000000000000000000000"
+
+
+def is_native(token):
+    return int(token, 16) == 0
+
+
+def bal(token, who=ME, block="latest"):
+    if is_native(token):
+        return int(cast("balance", who, "--rpc-url", RPC, "--block", str(block)))
+    return int(cast("call", token, "balanceOf(address)(uint256)", who, "--rpc-url", RPC, "--block", str(block)).split()[0])
 
 
 def logp(sqrtp):
@@ -98,6 +108,8 @@ def bps_from_mu(sqrtp):
 
 
 def _meta(token):
+    if is_native(token):
+        return "ETH", 18
     sym = cast("call", token, "symbol()(string)", "--rpc-url", RPC).strip('"')
     dec = int(cast("call", token, "decimals()(uint8)", "--rpc-url", RPC).split()[0])
     return sym, dec
@@ -152,8 +164,12 @@ def swap(zero_for_one, amount, exact_in=True, limit=None, label=""):
     else:
         fn = f"swapTokensForExactTokens(uint256,uint256,bool,{KEY_T},bytes,address,uint256)"
         lim = str(2 ** 255) if limit is None else str(limit)
+    value = []
+    if is_native(T0 if zero_for_one else T1):  # native ETH in is sent as the transaction's value
+        assert exact_in, "exact-output with native ETH in is not supported by this harness"
+        value = ["--value", str(amount)]
     rc = json.loads(cast("send", ROUTER, fn, str(amount), lim, str(zero_for_one).lower(), KEY, "0x", ME, deadline,
-                         "--private-key", PK, "--rpc-url", RPC, "--json"))
+                         *value, "--private-key", PK, "--rpc-url", RPC, "--json"))
     assert rc["status"] == "0x1", f"swap reverted: {rc['transactionHash']}"
     return analyze(rc["transactionHash"], label)
 
@@ -202,6 +218,14 @@ def analyze(tx, label=""):
         elif n == "Swap" and lg["address"].lower() == POOL_MANAGER.lower():
             res["swap"] = dict(a0=signed(word(d, 0)), a1=signed(word(d, 1)), sqrtP=word(d, 2), liq=word(d, 3),
                                tick=signed(word(d, 4)))
+    if is_native(tin) or is_native(tout):
+        # Native ETH emits no Transfer: use the wallet's balance change, adding back the L2 gas and the L1 data fee.
+        fee = int(rc["gasUsed"], 16) * int(rc["effectiveGasPrice"], 16) + int(rc.get("l1Fee", "0x0"), 16)
+        change = bal(NATIVE, block=blk) - bal(NATIVE, block=prev) + fee
+        if is_native(tin):
+            res["paid"] = -change
+        else:
+            res["got"] = change
     sq_after, tick_after, liq_after = pool(blk)
     st_after = hook_state(blk)
     mu = st_after["muC"] / 1e18
