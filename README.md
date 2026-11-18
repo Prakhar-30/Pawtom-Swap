@@ -434,6 +434,14 @@ flowchart TB
 
 ## Getting started
 
+**Try it in one command.** Read-only, with no key and no gas:
+
+```bash
+python3 script/live/demo.py
+```
+
+It reads the live v6 pool on Unichain Sepolia (price, reference, volatility, dead zone and packet width) and quotes what WETH purchases of +1 to +100 bps would pay. `--live` also sends a short tour of real swaps (inside the dead zone, a charged move, and back toward the reference) and prints each with its checks and explorer link. That needs `DEPLOYER_PRIVATE_KEY` and test tokens, which anyone can claim with the tokens' `faucet()`. It needs Foundry's `cast` on the PATH.
+
 Requires [Foundry](https://getfoundry.sh) (CI uses v1.9.0) and Python 3.
 
 ```bash
@@ -522,7 +530,7 @@ script/00_DeployHook.s.sol               mine the hook address and deploy Pawtom
 script/01..03_*.s.sol                    create a pool, add liquidity, swap
 script/04_ReplayHistory.s.sol            replay six years of daily ETH/USDC on a live pool
 script/testing/01_DeployTestTokens.s.sol mintable test tokens for testnets
-script/live/                             live swap harness and edge-case scenarios (cast + Python)
+script/live/                             live swap harness, edge-case scenarios and the one-command demo
 deployments/unichain-sepolia/            live addresses, swap results and logs
 model/pawtom_model.py                    Python reference model and parity vectors
 model/fetch_binance.py                   download six years of ETH/USDT minute data
