@@ -86,7 +86,7 @@ Moves are measured against mu_c in USDC/WETH. The dead zone is z = 4.5 bps; w �
 
 | | Address / id |
 |---|---|
-| PawtomHook v2 | [`0x9cEDea13Ec37604259C2613a7ac0bd96901410C4`](https://unichain-sepolia.blockscout.com/address/0x9cEDea13Ec37604259C2613a7ac0bd96901410C4) (deploy tx `0xe5d4bacd…`) |
+| PawtomHook v2 | [`0x9cEDea13Ec37604259C2613a7ac0bd96901410C4`](https://unichain-sepolia.blockscout.com/address/0x9cEDea13Ec37604259C2613a7ac0bd96901410C4) (deploy tx `0xe5d4bacd…`). Source verified on Blockscout. |
 | main pool, tick spacing 10 | `0xf674e8e86384e436b5e8ac24134707e597452c38e822d8901a0226f4d781a912`, NFT #8031: 10,000 USDC + 3.33 WETH, ticks [-87560, -72560] |
 | edge pool, tick spacing 60 | `0x41c903f6de73283a7a5895022070168b636616a50ca8a8489956941135b66d9c`, NFT #8032: ~300 USDC + 0.1 WETH, ticks [-80100, -79980] |
 
