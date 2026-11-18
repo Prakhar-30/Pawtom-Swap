@@ -213,16 +213,16 @@ contract PawtomHook is BaseHook {
         override
         returns (bytes4, BeforeSwapDelta, uint24)
     {
-        PoolId id = key.toId();
-        (uint160 sqrtPriceX96,,,) = poolManager.getSlot0(id);
-        int256 u = logPrice(sqrtPriceX96);
+        PoolId id = _id(key);
+        bytes32 poolSlot = _poolSlot(id);
+        int256 u = logPrice(_sqrtPrice(poolSlot));
 
         // A collapse takes the current price as the new reference, so it waits for a price with in-range liquidity
         // behind it: with none, any dust swap can move the price anywhere (to MIN/MAX_TICK after a drain), and a
         // reference taken there would charge the swap that restores the price. Until then mu_c keeps the last
         // backed price and sigma is not updated.
         State memory s = _state[id];
-        if (block.timestamp >= uint256(s.lastCollapse) + s.interval && poolManager.getLiquidity(id) > 0) {
+        if (block.timestamp >= uint256(s.lastCollapse) + s.interval && _liquidity(poolSlot) > 0) {
             bool held = s.flags & HAS_ACCRUED != 0;
             _collapse(id, key.fee, s, u);
             if (held) _donateAccrued(key, id);
@@ -251,7 +251,7 @@ contract PawtomHook is BaseHook {
         internal
         returns (uint256 charge)
     {
-        PoolId id = key.toId();
+        PoolId id = _id(key);
         uint256 avgK;
         uint256 cap;
         {
@@ -260,8 +260,7 @@ contract PawtomHook is BaseHook {
             assembly ("memory-safe") {
                 uStart := tload(slot)
             }
-            (uint160 sqrtPriceX96,,,) = poolManager.getSlot0(id);
-            (avgK, cap) = _avgK(id, key.fee, uStart, logPrice(sqrtPriceX96));
+            (avgK, cap) = _avgK(id, key.fee, uStart, logPrice(_sqrtPrice(_poolSlot(id))));
             if (avgK == 0) return 0;
         }
 
@@ -274,11 +273,12 @@ contract PawtomHook is BaseHook {
         Currency currency = specifiedIs0 ? key.currency1 : key.currency0;
         emit CollapseCharge(id, sender, currency, charge, avgK);
 
-        if (poolManager.getLiquidity(id) > 0) {
-            // The donation's negative delta offsets the positive delta returned to the PoolManager.
-            (uint256 a0, uint256 a1) = specifiedIs0 ? (uint256(0), charge) : (charge, uint256(0));
-            poolManager.donate(key, a0, a1, "");
-        } else {
+        // Donate to in-range LPs; the donation's negative delta offsets the positive delta returned to the
+        // PoolManager. donate reverts only when no liquidity is in range (the swap left the price outside every
+        // position): then hold the charge as claims. Trying is cheaper than reading the liquidity first.
+        (uint256 a0, uint256 a1) = specifiedIs0 ? (uint256(0), charge) : (charge, uint256(0));
+        try poolManager.donate(key, a0, a1, "") {}
+        catch {
             Accrued storage acc = accrued[id];
             if (specifiedIs0) acc.amount1 += uint128(charge);
             else acc.amount0 += uint128(charge);
@@ -321,6 +321,45 @@ contract PawtomHook is BaseHook {
 
     function _paramsOf(PoolId id, uint8 flags) internal view returns (Params memory) {
         return flags & CUSTOM_PARAMS == 0 ? defaultParams() : params[id];
+    }
+
+    /// @dev PoolId = keccak256(abi.encode(key)): the key's five static words, hashed straight from calldata.
+    function _id(PoolKey calldata key) internal pure returns (PoolId id) {
+        assembly ("memory-safe") {
+            let p := mload(0x40)
+            calldatacopy(p, key, 0xa0)
+            id := keccak256(p, 0xa0)
+        }
+    }
+
+    /// @dev The pool's Pool.State slot in the PoolManager (StateLibrary: keccak256(id, POOLS_SLOT = 6)).
+    function _poolSlot(PoolId id) internal pure returns (bytes32 slot) {
+        assembly ("memory-safe") {
+            mstore(0, id)
+            mstore(0x20, 6)
+            slot := keccak256(0, 0x40)
+        }
+    }
+
+    /// @dev One PoolManager.extsload(slot) call; reverts are impossible for a view of the PoolManager's own storage.
+    function _extsload(bytes32 slot) internal view returns (uint256 value) {
+        address pm = address(poolManager);
+        assembly ("memory-safe") {
+            mstore(0, 0x1e2eaeaf) // extsload(bytes32)
+            mstore(0x20, slot)
+            if iszero(staticcall(gas(), pm, 0x1c, 0x24, 0, 0x20)) { revert(0, 0) }
+            value := mload(0)
+        }
+    }
+
+    /// @dev slot0's low 160 bits.
+    function _sqrtPrice(bytes32 poolSlot) internal view returns (uint160) {
+        return uint160(_extsload(poolSlot));
+    }
+
+    /// @dev Pool.State.liquidity, at offset 3.
+    function _liquidity(bytes32 poolSlot) internal view returns (uint128) {
+        return uint128(_extsload(bytes32(uint256(poolSlot) + 3)));
     }
 
     function _deadZone(uint256 kZ, uint24 fee) internal pure returns (int256) {

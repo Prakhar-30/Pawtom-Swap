@@ -632,7 +632,17 @@ contract PawtomHookTest is PawtomFixture {
         swapExactIn(hookKey, true, ARB);
         uint256 hookLater = g - gasleft();
 
+        // A retail-sized swap in the same window: inside the dead zone, so no charge and no donation.
+        g = gasleft();
+        swapExactIn(plainKey, false, RETAIL);
+        uint256 plainRetail = g - gasleft();
+        g = gasleft();
+        swapExactIn(hookKey, false, RETAIL);
+        uint256 hookRetail = g - gasleft();
+
         emit log_named_uint("plain swap gas", plainLater);
+        emit log_named_uint("hook overhead: uncharged swap (inside the dead zone)", hookRetail - plainRetail);
+        vm.snapshotValue("pawtom_overhead_uncharged_swap", hookRetail - plainRetail);
         emit log_named_uint("hook overhead: first swap in window (collapse + donate + charge)", hookFirst - plainFirst);
         emit log_named_uint("hook overhead: later swap in window (charge)", hookLater - plainLater);
 
