@@ -51,7 +51,7 @@ contract PawtomHook is BaseHook {
         uint24 interval; // current window T, seconds (<= MAX_INTERVAL)
         uint8 flags; // CUSTOM_PARAMS | HAS_ACCRUED
         int80 muC; // reference log-price, 1e18
-        uint104 sigma2; // per-second variance, 1e18
+        uint104 sigma; // per-second volatility, 1e18 (sigma rather than sigma^2: swaps need sigma, a collapse both)
     }
 
     /// @notice Charges held because a swap left no in-range liquidity.
@@ -102,6 +102,8 @@ contract PawtomHook is BaseHook {
     uint64 internal immutable D_SIGMA0;
     uint64 internal immutable D_SMIN;
     uint64 internal immutable D_SMAX;
+    /// @dev sqrt(T) of the default window (1e18), used while it is fixed (intervalMin == intervalMax).
+    uint256 internal immutable D_SQRT_T;
 
     /// @notice A pool's parameters (written at initialisation for every pool, for reading; swaps of pools on the
     ///         defaults use the immutable copy instead).
@@ -115,6 +117,7 @@ contract PawtomHook is BaseHook {
         owner = _owner;
         (D_CAP, D_KW, D_KZ, D_ALPHA, D_TMIN) = (p.capPips, p.kW, p.kZ, p.alpha, p.intervalMin);
         (D_TMAX, D_KT, D_SIGMA0, D_SMIN, D_SMAX) = (p.intervalMax, p.kT, p.sigma0, p.sigmaMin, p.sigmaMax);
+        D_SQRT_T = FixedPointMathLib.sqrt(uint256(p.intervalMin) * WAD * WAD);
     }
 
     /// @notice The parameters pools use unless the owner set their own before initialisation.
@@ -136,7 +139,7 @@ contract PawtomHook is BaseHook {
     /// @notice A pool's measurement state.
     function state(PoolId id) external view returns (uint40 lastCollapse, uint32 interval, int80 muC, uint104 sigma2) {
         State memory s = _state[id];
-        return (s.lastCollapse, s.interval, s.muC, s.sigma2);
+        return (s.lastCollapse, s.interval, s.muC, uint104(uint256(s.sigma) * s.sigma / WAD));
     }
 
     function getHookPermissions() public pure override returns (Hooks.Permissions memory) {
@@ -196,14 +199,13 @@ contract PawtomHook is BaseHook {
             params[id] = p;
             flags = 0;
         }
-        uint256 sigma2 = uint256(p.sigma0) * p.sigma0 / WAD;
         // forge-lint: disable-next-line(unsafe-typecast)
         _state[id] = State({
             lastCollapse: uint32(block.timestamp),
-            interval: uint24(_nextInterval(p, sigma2, key.fee)),
+            interval: uint24(_nextInterval(p, p.sigma0, key.fee)),
             flags: flags,
             muC: int80(logPrice(sqrtPriceX96)),
-            sigma2: uint104(sigma2)
+            sigma: p.sigma0
         });
         return BaseHook.afterInitialize.selector;
     }
@@ -304,10 +306,11 @@ contract PawtomHook is BaseHook {
         if (avgK > WAD) avgK = WAD;
     }
 
-    function _widths(uint256 kW, uint256 kZ, State memory s, uint24 fee) internal pure returns (int256 w, int256 z) {
-        uint256 sigma = FixedPointMathLib.sqrt(uint256(s.sigma2) * WAD);
-        uint256 sqrtT = FixedPointMathLib.sqrt(uint256(s.interval) * WAD * WAD);
-        w = int256(kW * sigma * sqrtT / (WAD * WAD));
+    function _widths(uint256 kW, uint256 kZ, State memory s, uint24 fee) internal view returns (int256 w, int256 z) {
+        uint256 sqrtT = s.flags & CUSTOM_PARAMS == 0 && D_TMIN == D_TMAX
+            ? D_SQRT_T
+            : FixedPointMathLib.sqrt(uint256(s.interval) * WAD * WAD);
+        w = int256(kW * s.sigma * sqrtT / (WAD * WAD));
         if (w == 0) w = 1;
         z = _deadZone(kZ, fee);
     }
@@ -367,9 +370,8 @@ contract PawtomHook is BaseHook {
     }
 
     /// @dev Fixed when intervalMin == intervalMax, else (kT * z / sigma)^2 seconds clamped to the bounds.
-    function _nextInterval(Params memory p, uint256 sigma2, uint24 fee) internal pure returns (uint256 t) {
+    function _nextInterval(Params memory p, uint256 sigma, uint24 fee) internal pure returns (uint256 t) {
         if (p.intervalMin == p.intervalMax) return p.intervalMin;
-        uint256 sigma = FixedPointMathLib.sqrt(sigma2 * WAD);
         uint256 r = FixedPointMathLib.fullMulDiv(p.kT, uint256(_deadZone(p.kZ, fee)), sigma); // sqrt(T), 1e18
         if (r > 1e6 * WAD) return p.intervalMax; // far beyond MAX_INTERVAL; also keeps r * r in range
         t = r * r / (WAD * WAD);
@@ -386,11 +388,12 @@ contract PawtomHook is BaseHook {
 
         uint256 sigma2;
         {
+            uint256 prev2 = uint256(s.sigma) * s.sigma / WAD;
             uint256 d = FixedPointMathLib.dist(u, int256(s.muC));
             uint256 sample = d * d / (WAD * dt);
-            if (sample > MAX_SAMPLE_RATIO * s.sigma2) sample = MAX_SAMPLE_RATIO * s.sigma2;
+            if (sample > MAX_SAMPLE_RATIO * prev2) sample = MAX_SAMPLE_RATIO * prev2;
             uint256 keep = FixedPointMathLib.rpow(WAD - p.alpha, dt, WAD);
-            sigma2 = (keep * s.sigma2 + (WAD - keep) * sample) / WAD;
+            sigma2 = (keep * prev2 + (WAD - keep) * sample) / WAD;
         }
 
         uint256 min2 = uint256(p.sigmaMin) * p.sigmaMin / WAD;
@@ -398,7 +401,8 @@ contract PawtomHook is BaseHook {
         if (sigma2 < min2) sigma2 = min2;
         else if (sigma2 > max2) sigma2 = max2;
 
-        uint256 interval = _nextInterval(p, sigma2, fee);
+        uint256 sigma = FixedPointMathLib.sqrt(sigma2 * WAD);
+        uint256 interval = _nextInterval(p, sigma, fee);
         // Bounded: |u| < 2^79, sigma2 <= 1e18, interval <= MAX_INTERVAL.
         // forge-lint: disable-next-line(unsafe-typecast)
         // A collapse donates any held charges (see _beforeSwap), so HAS_ACCRUED clears.
@@ -407,9 +411,9 @@ contract PawtomHook is BaseHook {
             interval: uint24(interval),
             flags: s.flags & CUSTOM_PARAMS,
             muC: int80(u),
-            sigma2: uint104(sigma2)
+            sigma: uint104(sigma)
         });
-        emit Collapse(id, u, FixedPointMathLib.sqrt(sigma2 * WAD), interval);
+        emit Collapse(id, u, sigma, interval);
     }
 
     /// @dev Donates held charges at a collapse, which only happens with in-range liquidity (donate reverts without).
