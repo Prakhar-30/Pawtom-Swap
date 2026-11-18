@@ -250,6 +250,10 @@ Retail volume is the key unknown, so it is swept from 1 to 16 orders a minute; t
 | Unichain Sepolia, canonical v4 deployment | Quoter vs. settlement | equal |
 | | Deploy → pool → liquidity → swaps (scripts, ERC-20 and native ETH) | all succeed |
 
+### Live on Unichain Sepolia
+
+`PawtomHook` is deployed at [`0xBab51E49B798D166f7C1b4cdb69840D25b8450c4`](https://unichain-sepolia.blockscout.com/address/0xBab51E49B798D166f7C1b4cdb69840D25b8450c4) on two USDC/WETH pools. 14 live swaps passed 47 of 47 checks: the dead zone, away and back moves, crossing mu_c, exact-output, window collapse, draining a range to MIN_TICK, holding the charge as claims and donating them later, plus the revert guards. Quotes match settlement to the wei. The addresses, transactions and two observations are in [deployments/unichain-sepolia](deployments/unichain-sepolia/README.md).
+
 ## Parameters
 
 Per pool, set by the hook owner before the pool is initialised (`setPoolParams`), otherwise the hook's defaults. All values except pips and seconds are 1e18 fixed point.
@@ -380,6 +384,8 @@ script/00_DeployHook.s.sol               mine the hook address and deploy Pawtom
 script/01..03_*.s.sol                    create a pool, add liquidity, swap
 script/04_ReplayHistory.s.sol            replay six years of daily ETH/USDC on a live pool
 script/testing/01_DeployTestTokens.s.sol mintable test tokens for testnets
+script/live/                             live swap harness and edge-case scenarios (cast + Python)
+deployments/unichain-sepolia/            live addresses, swap results and logs
 model/pawtom_model.py                    Python reference model and parity vectors
 model/fetch_binance.py                   download six years of ETH/USDT minute data
 model/history.py                         daily replay vectors with expected on-chain results

@@ -1,0 +1,94 @@
+# Pawtom on Unichain Sepolia
+
+Live deployment of `PawtomHook` (ETH/USDC 5 bps defaults: f0 = 4.5 bps, cap 40 bps, 60 s collapse window, sigma0 = 7 bps/min) against the canonical Uniswap v4 contracts, followed by 14 swaps that exercise the edge cases of the collapse charge. The six-year history replay (`script/04_ReplayHistory.s.sol`) has **not** been run here yet.
+
+## Addresses (chain 1301)
+
+| | Address |
+|---|---|
+| PawtomHook | [`0xBab51E49B798D166f7C1b4cdb69840D25b8450c4`](https://unichain-sepolia.blockscout.com/address/0xBab51E49B798D166f7C1b4cdb69840D25b8450c4) |
+| Hook owner (deployer) | `0x2A87506f791FBB0FcFbcCEaAB6BE6A2F26b06238` |
+| token0: Poincare USD Coin (USDC, 18 dec) | `0x1b4034d6c443eff3d2e9051a08147ef9ed8ebc70` |
+| token1: Poincare Wrapped Ether (WETH, 18 dec) | `0x26b5d554c8118f247d5fa8a469ff3a3d3084a449` |
+| PoolManager / PositionManager / V4 router / V4Quoter | canonical: `0x00B036B5…62AC` / `0xf969Aee6…d664` / `0x9cD2b0a7…5Dba` / `0x56dcd40a…4472` |
+
+| Pool | Pool id | Tick spacing | Position | Purpose |
+|---|---|---|---|---|
+| main | `0x9419aa312210de878f6d8b0ac54753df127f4d2e0ffb9c56107cce237eb8df71` | 10 | NFT #8029: 15,000 USDC + 5 WETH, ticks [-87560, -72560] (about ±112%) | normal swaps |
+| edge | `0xe8a1dea2e9e73e332087aa3b1fae68b87852069bef6adf9a34d29a1d8af3011b` | 60 | NFT #8030: ~300 USDC + 0.1 WETH, ticks [-80100, -79980] (about ±0.6%) | running out of liquidity |
+
+Both pools started at 3,000 USDC per WETH. Deployment transactions are in `broadcast/00_DeployHook.s.sol/1301/` and `broadcast/01_CreatePoolAndAddLiquidity.s.sol/1301/` (hook: `0x9e3f88e0…`, main pool: `0xb3e3c87d…`, edge pool: `0x9ea6c61c…`). All of it, including the swaps, cost under 0.00001 ETH of gas.
+
+## How the swaps were checked
+
+`script/live/scenarios.py` sends each swap through the canonical router with `cast`, and `script/live/pawtom_live.py` decodes the receipt. Each swap is checked against the state of the block before it:
+
+- **The quote matches settlement.** The V4Quoter, run on block N−1, gives the amount settled in block N to the wei.
+- **The charge follows the formula.** The `CollapseCharge` amount equals `ceil(|unspecified| × cap × avgK)`, computed from the PoolManager's `Swap` delta.
+- **The user receives the pool's output less the charge.** On an exact-in swap the user receives the pool's output minus the charge; on an exact-out swap the user pays the pool's input plus the charge. Both are read from the receipt's ERC-20 transfers.
+- **The charge goes to LPs in the same swap.** The PoolManager emits a matching `Donate` in the same transaction whenever liquidity is in range.
+
+Guard checks run as `eth_call`, so they cost no gas and change no state. Logs are in [`logs/`](logs).
+
+## Results: 14 swaps, 47 checks, 0 failures
+
+### Main pool: one collapse window ([log](logs/main_window.txt), [log](logs/main_collapse.txt))
+
+Moves are measured against mu_c in USDC/WETH. The dead zone is z = 4.5 bps; w ≈ 7 bps.
+
+| Swap | Move vs mu_c | Charge | avgK | Gas | Tx |
+|---|---|---|---|---|---|
+| 1 wei USDC in, first swap of the window | 0 → 0 bps | none; `Collapse` emitted | – | 133k | `0x965aabf3…` |
+| 5 USDC in, inside the dead zone | 0 → +2.1 | none | – | 125k | `0x5fc5e0de…` |
+| 70 USDC in, away past z | +2.1 → +31.3 | 0.0000578 WETH, donated | 0.621 | 160k | `0x976ac5fa…` |
+| 0.016 WETH in, back toward mu_c | +31.3 → +11.2 | none | – | 124k | `0xd2c2b1e0…` |
+| 0.03 WETH in, through mu_c and out past −z | +11.2 → −26.3 | 0.126 USDC, only on the part beyond −z | 0.351 | 143k | `0x6c9e170d…` |
+| Exact-out 30 USDC, further away | −26.3 → −38.9 | 0.0000401 WETH, taken on the **input** side | 0.999 | 139k | `0xf66293ef…` |
+| Exact-out 0.005 WETH, toward mu_c | −38.9 → −32.6 | none | – | 125k | `0xec71e614…` |
+| *Next window:* 2 USDC in | 0 → +0.8 | none; `Collapse` sets mu_c = 2,990.24 and sigma 6.90 → 7.22 bps/min | – | 142k | `0x13a1f681…` |
+| 8 USDC in, same window | +0.8 → +4.2 | none (no second collapse) | – | 125k | `0x81cc42a5…` |
+| 30 USDC in, same window | +4.2 → +16.7 | 0.0000127 WETH, donated | 0.318 | 143k | `0xadbf2017…` |
+
+### Edge pool: draining the range ([log](logs/edge_drain.txt), [log](logs/edge_return.txt), [log](logs/edge_floor.txt))
+
+| Swap | What happened | Gas | Tx |
+|---|---|---|---|
+| 2 USDC in | opened a window, no charge | 159k | `0x08822459…` |
+| 2,000 USDC in | Took all the WETH in range. Only 108.97 USDC was filled (a partial fill; the router settles what filled). The price ran to MIN_TICK (−887272) with L = 0. The 0.000145 WETH charge (avgK 1.0) was **held as ERC-6909 claims** and recorded in `accrued`. | 488k | `0xfb4e4264…` |
+| 0->1 at the floor (eth_call) | The PoolManager reverts with `PriceLimitAlreadyExceeded`: the price cannot fall further. | – | – |
+| 0.001 WETH in, next window | `beforeSwap` collapsed at the floor price while L = 0, so the claims **stayed held** and sigma clamped to its max (21 bps/min). The swap then jumped back into range, away from the new mu_c. It paid a 0.012 USDC charge (avgK 1.0), donated at once. | 494k | `0xda4d1523…` |
+| 0.01 USDC in, next window | The collapse found L > 0. It emitted `Donated(0, 0.000145 WETH)`, donated the held claims and burned them. `accrued` and the hook's claims are back to 0. | 159k | `0xecb3b055…` |
+
+### Guards ([log](logs/reverts.txt))
+
+| Call | Result |
+|---|---|
+| `setPoolParams` on an initialised pool | `PoolAlreadyInitialized` |
+| `setPoolParams` from a non-owner | `NotOwner` |
+| `setPoolParams` with cap = 0, or with cap + fee ≥ 100% | `InvalidParams` |
+| Initialise a dynamic-fee pool with the hook | `WrappedError(…, DynamicFeeNotSupported)` |
+| Exact-in with `amountOutMin` = quote + 1 / = quote (same block) | reverts (`SlippageExceeded`) / succeeds: the charge counts against slippage |
+| Exact-out with `amountInMax` = quote − 1 | `SlippageExceeded` |
+| `beforeSwap` called directly by an EOA | `NotPoolManager` |
+
+## Observations
+
+1. **On an idle pool, quotes for charged swaps drift slowly.** When a window has long closed, the next swap's collapse folds all the idle time into sigma. Sigma decays toward its floor, w narrows and the charge grows. On the main pool, a 100 USDC quote fell by about 2e-6 of the output per minute (about 69 gwei of WETH). Quote and settlement agree exactly within a block and within an open window. Across blocks on an idle pool, an integrator needs a small slippage tolerance, which it should have anyway.
+2. **After a collapse at a degenerate price, the swap that restores the price pays close to the full cap.** On the drained pool, the window closed while the price sat at MIN_TICK, so mu_c reset there. The swap back to about 3,000 then moved "away" from mu_c and paid avgK ≈ 1, the full 40 bps cap. This is bounded by the cap and only happens once a pool has been drained to an extreme price. It is still worth knowing for thin or empty pools: whoever restores the price pays the cap, and the charge goes to the remaining in-range LPs.
+3. **Gas.** In-zone swaps cost about 124k. Charged swaps that donate cost about 140–160k. The first swap of a window costs 8–35k more for the collapse. Crossing the full tick range on the edge pool cost about 490k, almost all of it in the PoolManager.
+
+## Reproduce
+
+```bash
+export PATH=$HOME/.foundry/bin:$PATH DEPLOYER_PRIVATE_KEY=<key>
+export HOOK=0xBab51E49B798D166f7C1b4cdb69840D25b8450c4 \
+       TOKEN0=0x1b4034d6c443eff3d2e9051a08147ef9ed8ebc70 TOKEN1=0x26b5d554c8118f247d5fa8a469ff3a3d3084a449
+python3 script/live/scenarios.py reverts          # no gas
+python3 script/live/scenarios.py main_window      # 7 swaps
+python3 script/live/scenarios.py main_collapse    # 3 swaps
+TICK_SPACING=60 python3 script/live/scenarios.py edge_drain        # the edge pool is back in range, so this repeats
+TICK_SPACING=60 python3 script/live/scenarios.py edge_price_floor
+TICK_SPACING=60 python3 script/live/scenarios.py edge_return
+```
+
+The amounts are sized for the pools as deployed. On the main pool, 10 USDC moves the price about 4 bps.

@@ -1,0 +1,9 @@
+  [PASS] setPoolParams on an initialised pool -> PoolAlreadyInitialized
+  [PASS] setPoolParams from a non-owner -> NotOwner
+  [PASS] setPoolParams with capPips = 0 -> InvalidParams
+  [PASS] setPoolParams with cap + fee >= 100% -> InvalidParams
+  [PASS] initialize a dynamic-fee pool -> DynamicFeeNotSupported (wrapped by the PoolManager)
+  [PASS] exact-in with amountOutMin = quote + 1 (charge counts against slippage) -> revert
+  [PASS] exact-in with amountOutMin = quote (same block) -> succeeds
+  [PASS] exact-out with amountInMax = quote - 1 -> revert
+  [PASS] hook.beforeSwap called directly (not the PoolManager) -> NotPoolManager

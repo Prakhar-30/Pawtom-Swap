@@ -16,6 +16,7 @@ import {PawtomConfig} from "./PawtomConfig.sol";
 ///      deploys local copies on Anvil (chain 31337). Pool settings come from the environment:
 ///        TOKEN0, TOKEN1  the pair (either order; address(0) is native ETH)
 ///        HOOK            the deployed PawtomHook
+///        TICK_SPACING    optional, defaults to PawtomConfig.TICK_SPACING (a second pool for the same pair)
 contract BaseScript is Script, Deployers {
     address immutable deployerAddress;
 
@@ -31,7 +32,7 @@ contract BaseScript is Script, Deployers {
         vm.label(address(swapRouter), "V4SwapRouter");
     }
 
-    /// @notice The Pawtom pool for TOKEN0 / TOKEN1 / HOOK: LP fee f0 = 4.5 bps, tick spacing 10.
+    /// @notice The Pawtom pool for TOKEN0 / TOKEN1 / HOOK: LP fee f0 = 4.5 bps, tick spacing 10 unless TICK_SPACING is set.
     function pawtomPoolKey() internal view returns (PoolKey memory key) {
         address a = vm.envAddress("TOKEN0");
         address b = vm.envAddress("TOKEN1");
@@ -41,7 +42,7 @@ contract BaseScript is Script, Deployers {
             currency0: Currency.wrap(a),
             currency1: Currency.wrap(b),
             fee: PawtomConfig.LP_FEE,
-            tickSpacing: PawtomConfig.TICK_SPACING,
+            tickSpacing: int24(vm.envOr("TICK_SPACING", int256(PawtomConfig.TICK_SPACING))),
             hooks: IHooks(vm.envAddress("HOOK"))
         });
     }
