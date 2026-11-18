@@ -8,7 +8,7 @@
 ![Solidity](https://img.shields.io/badge/Solidity-0.8.30-363636?logo=solidity)
 ![Foundry](https://img.shields.io/badge/Foundry-1.9.0-orange)
 ![Uniswap v4](https://img.shields.io/badge/Uniswap-v4%20hook-ff007a)
-![Tests](https://img.shields.io/badge/tests-83%20passing-brightgreen)
+![Tests](https://img.shields.io/badge/tests-84%20passing-brightgreen)
 ![Coverage](https://img.shields.io/badge/line%20coverage-100%25-brightgreen)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
@@ -164,7 +164,7 @@ flowchart TB
 | Suite | Tests | What it proves |
 |---|---:|---|
 | `PawtomMathTest` | 13 | The overview's reference vectors; `erf` symmetry and bounds; integral non-negativity, monotonicity and additivity. |
-| `PawtomHookTest` | 33 | Charge vs. a plain pool (exact in and exact out); windows across blocks; σ updates and bounds under wash trading; adaptive window, including at the σ floor; parameter validation; Quoter equals settlement; donation to LPs; JIT sniping regression; gas. |
+| `PawtomHookTest` | 34 | Charge vs. a plain pool (exact in and exact out); windows across blocks; σ updates and bounds under wash trading; adaptive window, including at the σ floor; parameter validation; Quoter equals settlement; donation to LPs; JIT sniping regression; gas. |
 | `PawtomInvariantsTest` | 9 | Split-invariance (one block, across blocks in a window, large moves); 0 ≤ charge ≤ cap; never reverts; toward-μc trades pay the base fee. |
 | `PawtomParityTest` | 2 | Swap-by-swap parity with the Python model, fixed and adaptive windows (≤ 1e-4). |
 | `PawtomHistoryTest` | 1 | **2,190 days of real ETH/USDC** replayed through the hook; every output and charge matches the model (≤ 1e-6). |
@@ -174,7 +174,7 @@ flowchart TB
 | `PawtomTestTokenTest` | 6 | The platform's test tokens: owner minting and the daily faucet cooldown. |
 | `PawtomFork…` | 4 | Real deployments on Unichain Sepolia and Unichain mainnet (skipped without an RPC URL). |
 | Template `EasyPosmTest` | 6 | Position-manager helpers. |
-| **Total** | **83** | 18 fuzz tests run 1,000 cases each in CI. |
+| **Total** | **84** | 18 fuzz tests run 1,000 cases each in CI. |
 
 | Coverage (`src/`) | Lines | Statements | Branches | Functions |
 |---|---:|---:|---:|---:|
@@ -268,7 +268,7 @@ Retail volume is the key unknown, so it is swept from 1 to 16 orders a minute; t
 
 ### Live on Unichain Sepolia
 
-The platform deployment is **v3**: [`PawtomHook`](https://unichain-sepolia.blockscout.com/address/0x876d1D611c905ADE7Ce7DC3d2f65d72de71FD0c4) on the platform's own test [USDC](https://unichain-sepolia.blockscout.com/address/0x577CC3ab9650832658029E3C9dd051A035f8eD23) (6 decimals) and [WETH](https://unichain-sepolia.blockscout.com/address/0x6e28800a4f656E30C03B3d26cF097C624a3932B1), each with a daily faucet. It has three pools: a deep main pool, a narrow pool and a full-range pool. All contracts are verified.
+The latest hook code is **v6**, which is gas-optimised: every swap costs under 30k gas on top of a plain v4 swap. On v3's scenarios, with the same liquidity, each charged swap uses 9.7k less gas by actual `gasUsed`. The platform deployment is **v3**: [`PawtomHook`](https://unichain-sepolia.blockscout.com/address/0x876d1D611c905ADE7Ce7DC3d2f65d72de71FD0c4) on the platform's own test [USDC](https://unichain-sepolia.blockscout.com/address/0x577CC3ab9650832658029E3C9dd051A035f8eD23) (6 decimals) and [WETH](https://unichain-sepolia.blockscout.com/address/0x6e28800a4f656E30C03B3d26cF097C624a3932B1), each with a daily faucet. It has three pools: a deep main pool, a narrow pool and a full-range pool. All contracts are verified.
 
 30 live swap transactions passed 120 of 120 checks, alongside 13 guard simulations:
 - dust swaps;
