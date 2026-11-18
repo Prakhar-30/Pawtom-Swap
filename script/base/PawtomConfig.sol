@@ -36,6 +36,16 @@ library PawtomConfig {
         });
     }
 
+    /// @notice ETH/USDC with the adaptive window, T = clamp((k_T z / sigma)^2, 12 s, 300 s): about 56 s at sigma0,
+    ///         shorter when volatility rises, longer when it falls. In the six-year backtest (run with 1-5 minute
+    ///         windows) it cut LP loss by 0.4-2.1 points more than the fixed window, for a market retail price
+    ///         improvement 0.7-1.1 points smaller; on real Unichain flow it made no difference. See the README.
+    function ethUsdc5bpsAdaptive() internal pure returns (PawtomHook.Params memory p) {
+        p = ethUsdc5bps();
+        p.intervalMin = 12;
+        p.intervalMax = 300;
+    }
+
     // ---------------------------------------------------------------------
     // History replay (model/history.py, test/PawtomHistory.t.sol, script/04_ReplayHistory.s.sol)
     // ---------------------------------------------------------------------

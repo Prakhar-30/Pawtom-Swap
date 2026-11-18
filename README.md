@@ -258,6 +258,45 @@ Retail volume is the key unknown, so it is swept from 1 to 16 orders a minute; t
 
 **Reading it.** Compared with the status quo, Pawtom cuts LPs' cumulative six-year loss by 8–10% *and* lowers what retail traders pay. The collapse charge recovers about half of LP capital per year from arbitrageurs, who are the ones paying more. A plain 4.5 bps pool would lower the market's retail price slightly more (about 9%), but it only beats the status quo for LPs when retail flow is heavy. **Absolute P&L is negative for every pool** in this model, because a fixed 40× concentrated position through 2021's volatility has very large LVR, so only the differences between markets are meaningful.
 
+### Head-to-head with other mechanisms
+
+The same backtest (six years of minute data, the same 5 bps rival, the same retail routing, 3 seeds) run on the mechanisms in [Prior art](#prior-art-and-what-is-new), each with Pawtom's 4.5 bps base fee and one-minute window. These are our own models of each idea (see [`model/backtest.py`](model/backtest.py)), not those protocols' code. The linear anchor surcharge is the base fee × ticks moved from the window-start anchor ÷ tick spacing, uncapped. It is run twice: against an arbitrageur who makes one swap a minute, and against one who splits each move into 10 swaps, which lowers that surcharge but not Pawtom's (see [split-invariance](#split-invariance)). The directional fee adds the previous window's move to the base fee in that direction and takes it off the other way.
+
+| Retail / min | Mechanism | LP loss vs. status quo | Price its traders pay | Market-wide retail price |
+|---:|---|---:|---:|---:|
+| 1 | **Pawtom** | **10.1% smaller** | 4.27 bps | **10.6% lower** |
+| 1 | Linear anchor surcharge, arbitrage splits ×10 | 16.0% smaller | 2.05 bps | 7.9% lower |
+| 1 | Linear anchor surcharge, one swap | 21.6% smaller | −1.87 bps | 43.4% lower |
+| 1 | Directional fee | 3.0% smaller | 4.48 bps | 13.5% lower |
+| 4 | **Pawtom** | **9.8% smaller** | 4.43 bps | **8.3% lower** |
+| 4 | Linear anchor surcharge, arbitrage splits ×10 | 15.2% smaller | 3.06 bps | 4.7% lower |
+| 4 | Directional fee | 2.3% smaller | 4.51 bps | 12.0% lower |
+| 16 | **Pawtom** | **8.1% smaller** | 4.55 bps | **5.5% lower** |
+| 16 | Linear anchor surcharge, arbitrage splits ×10 | 9.5% smaller | 3.97 bps | 2.1% lower |
+| 16 | Directional fee | 1.9% larger | 4.46 bps | 9.8% lower |
+
+**Reading it.** No mechanism wins on every axis.
+
+- **The uncapped linear surcharge cuts LP loss the most.** It charges large moves without limit: 135 bps at a 300 bps move, where Pawtom stops at 40. Against a one-swap arbitrageur it looks best of all, but its price then goes stale and routed retail orders trade *below* the exchange price (−1.87 bps). That gain to retail is the LPs' loss in another form. Once arbitrage splits its moves, its LP advantage shrinks to 1–6 points, and it gives retail the smallest improvement.
+- **The directional fee** is the gentlest on retail but barely protects LPs, and with heavy retail flow it does worse than the status quo.
+- **Pawtom** sits between them by design. It cuts LP loss less than the linear surcharge and more than the directional fee, and it lowers the market's retail price more than the linear surcharge with split arbitrage and less than the directional fee. It is also capped, so routers and retail see bounded prices, and split-invariant.
+
+[Real Unichain flow](#real-unichain-flow-who-would-pay) is the necessary counterweight to all of these numbers: the backtest's stylised flow favours charging the moves away from a window's reference more than real flow does.
+
+### Fixed or adaptive window
+
+The hook can size its window to volatility: T = clamp((k_T · z / σ)², T_min, T_max), shorter when the market moves fast and longer when it is quiet. Measured against the fixed 60 s window:
+
+| Retail / min | LP loss vs. status quo: fixed 60 s | Adaptive (1–5 min) | Market-wide retail price: fixed | Adaptive |
+|---:|---:|---:|---:|---:|
+| 1 | 10.1% smaller | **12.2% smaller** | **10.6% lower** | 9.5% lower |
+| 4 | 9.8% smaller | **11.7% smaller** | **8.3% lower** | 7.4% lower |
+| 16 | 8.1% smaller | **8.5% smaller** | **5.5% lower** | 4.8% lower |
+
+Minute data cannot resolve windows under a minute, so the backtest runs 1–5 minutes. At one-second resolution on [real Unichain flow](#real-unichain-flow-who-would-pay), the adaptive window (12–300 s) settles near 56 s and changes nothing: the informed-to-uninformed ratio stays at 0.46.
+
+**Decision: the fixed 60 s window stays the default.** The adaptive window gives LPs 0.4–2.1 points more at a cost of 0.7–1.1 points to the market's retail price, and real flow shows no difference. The fixed window is also the configuration the model, the six-year replay and every published number are verified against. The adaptive version is available as `PawtomConfig.ethUsdc5bpsAdaptive()`.
+
 ### Split-invariance
 
 Pawtom charges `cap × avgK × output`, where avgK is averaged over the swap's whole price path. A move made in one swap and the same move split into many swaps within a window therefore pay the same total. `testFuzz_splitInvariance`, `testFuzz_splitInvarianceAcrossBlocksInWindow` and `testFuzz_splitInvarianceLargeMoves` check this on the hook, to within 0.1% (0.5% for large moves).
@@ -268,6 +307,27 @@ A surcharge measured from a fixed anchor charges each swap by its own end point 
   <source media="(prefers-color-scheme: dark)" srcset="assets/img/split-dark.png">
   <img alt="Line chart: total charge as a percentage of the one-swap charge when a +40 bps move is split into 1 to 20 swaps. Pawtom stays at 100%; a linear anchor surcharge falls to 75% at two swaps and 52% at twenty" src="assets/img/split-light.png" width="760">
 </picture>
+
+### Real Unichain flow: who would pay
+
+The backtest assumes one arbitrage per minute and random retail orders in between. [`model/real_swaps.py`](model/real_swaps.py) tests that assumption against reality. It takes every swap of the live Uniswap v4 ETH/USDC pool on Unichain mainnet over three days (Nov 15–18, 2026: 30,620 swaps, $2.82M), walks the real price path with Pawtom's own window, volatility and charge logic, and computes what each swap would have paid. Each swap is labelled **informed** if it moved the pool toward Binance's price at the close of its minute, less the trailing USDT/USDC basis (a median of −6.7 bps over these days), and **uninformed** otherwise.
+
+| Default settings (60 s window, dead zone = fee) | Swaps | Volume | Charge | bps of volume |
+|---|---:|---:|---:|---:|
+| All swaps | 30,620 | $2.82M | $1,693 | 6.00 |
+| Informed (toward the exchange price) | 15,689 | $1.60M | $754 | **4.72** |
+| Uninformed (away from it) | 8,113 | $0.59M | $599 | **10.23** |
+
+*Swaps after the last published Binance day are not labelled.*
+
+**This result goes against the design's intent.** On real flow, per dollar traded, uninformed swaps would pay about twice what informed swaps pay. The live pool is arbitraged in small swaps every second, so its price stays close to the exchange price and the window's reference is effectively fair value. A noise trade that pushes the pool off fair value moves away from the reference and is charged; the arbitrage that pushes it back moves toward the reference and is free. Arbitrage is charged heavily only when the exchange price moves past the dead zone within a window. No setting reverses this: windows of 120–300 s narrow the gap (ratio 0.53), and a wider dead zone lowers both groups' charges without changing the order.
+
+| Window | 6 s | 12 s | 30 s | 60 s | 120 s | 300 s |
+|---|---:|---:|---:|---:|---:|---:|
+| Informed / uninformed charge per $, dead zone = fee | 0.30 | 0.36 | 0.45 | 0.46 | 0.53 | 0.53 |
+| Same, dead zone = 2 × fee | 0.19 | 0.23 | 0.33 | 0.36 | 0.44 | 0.47 |
+
+**Caveats.** This is a static re-pricing: it takes the observed flow as given, while a charged pool would see different flow. Informedness is judged from minute closes, which is coarse against a pool that moves every second. The pool holds about $1M a day of volume, mostly in swaps under $1,000. The six-year backtest's results (8–10% less LP loss) rest on its stylised flow, which this data does not match. The open question for the mechanism is a reference that tracks fair value inside the window without an oracle.
 
 ### On Unichain forks
 
@@ -432,6 +492,7 @@ To rehearse first, fork Unichain Sepolia locally (`anvil --fork-url https://sepo
 - **Rounding.** Charges round up, in favour of LPs; the math library clamps the integral to `[0, path length]`, so approximation error can never make a charge negative or exceed the cap.
 - **Cross-window splitting.** An arbitrageur can still spread a move over several windows; each window's dead zone is free. The window length bounds this.
 - **Volatility manipulation.** A window's move counts at most 4σ, so one large push across a window boundary can raise σ² by at most about 7.5% (PWT-13). Wash trading to move σ pays fees and charges, and σ is clamped to `[sigmaMin, sigmaMax]`.
+- **Real flow.** On three days of real Unichain ETH/USDC swaps, the default charge would fall about twice as heavily, per dollar, on swaps moving the pool away from the exchange price as on swaps moving it toward it (see [Real Unichain flow](#real-unichain-flow-who-would-pay)). The backtest's stylised flow does not show this.
 - **Model results.** The backtest has no gas, idealised arbitrage, non-strategic pools, fixed 40× concentration and an assumed retail intensity. The next validation step is replaying real Uniswap ETH/USDC swaps with real ordering.
 - **Review.** An internal security review (Slither plus a manual vulnerability checklist) is in [`audit/2026-11-internal-review.md`](audit/2026-11-internal-review.md): eight findings fixed, the rest acknowledged as by-design or bounded. It is **not a professional audit**.
 
@@ -453,6 +514,7 @@ model/fetch_binance.py                   download six years of ETH/USDT minute d
 model/history.py                         daily replay vectors with expected on-chain results
 model/verify_replay.py                   check an on-chain replay against the model
 model/backtest.py                        six-year competition backtest
+model/real_swaps.py                      real Unichain swaps re-priced with Pawtom: who would pay
 model/figures.py                         README figures
 assets/img/                              figures and animation (light and dark)
 audit/2026-11-internal-review.md         internal security review

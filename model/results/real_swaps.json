@@ -1,0 +1,358 @@
+{
+  "pool": "Unichain v4 native ETH/USDC 5 bps",
+  "first_block": 64018288,
+  "last_block": 64277437,
+  "days": 2.999409722222222,
+  "first_ts": 1794766647,
+  "last_ts": 1795025796,
+  "swaps": 30620,
+  "volume_usd": 2822290.872939996,
+  "charge_usd": 1693.0338374696778,
+  "charged_swaps": 9817,
+  "by_size": {
+    "< $1k": {
+      "swaps": 30497,
+      "volume_usd": 2579846.667959005,
+      "charge_usd": 1427.8525501567321,
+      "charged_swaps": 9747
+    },
+    "$1k-10k": {
+      "swaps": 121,
+      "volume_usd": 198984.8001489999,
+      "charge_usd": 178.57554464760557,
+      "charged_swaps": 69
+    },
+    "$10k-100k": {
+      "swaps": 2,
+      "volume_usd": 43459.404832,
+      "charge_usd": 86.60574266534256,
+      "charged_swaps": 1
+    }
+  },
+  "by_informedness": {
+    "informed (toward exchange price)": {
+      "swaps": 15689,
+      "volume_usd": 1596281.808132011,
+      "charge_usd": 753.9630417354576,
+      "charged_swaps": 5781
+    },
+    "uninformed (away from exchange price)": {
+      "swaps": 8113,
+      "volume_usd": 586259.0453330008,
+      "charge_usd": 599.4527790043963,
+      "charged_swaps": 1857
+    }
+  },
+  "by_caller_type_and_informedness": {
+    "few signers / informed (toward exchange price)": {
+      "swaps": 6012,
+      "volume_usd": 464331.46777099953,
+      "charge_usd": 358.4397111899217,
+      "charged_swaps": 2173
+    },
+    "few signers / uninformed (away from exchange price)": {
+      "swaps": 4515,
+      "volume_usd": 156972.10913599998,
+      "charge_usd": 194.1144192192194,
+      "charged_swaps": 789
+    },
+    "routed (many signers) / informed (toward exchange price)": {
+      "swaps": 946,
+      "volume_usd": 30798.232642999996,
+      "charge_usd": 14.403673705226456,
+      "charged_swaps": 85
+    },
+    "routed (many signers) / uninformed (away from exchange price)": {
+      "swaps": 1201,
+      "volume_usd": 182554.763715,
+      "charge_usd": 275.16483902990444,
+      "charged_swaps": 192
+    },
+    "single operator (bot) / informed (toward exchange price)": {
+      "swaps": 8731,
+      "volume_usd": 1101152.107717997,
+      "charge_usd": 381.1196568403062,
+      "charged_swaps": 3523
+    },
+    "single operator (bot) / uninformed (away from exchange price)": {
+      "swaps": 2397,
+      "volume_usd": 246732.17248199982,
+      "charge_usd": 130.17352075527265,
+      "charged_swaps": 876
+    }
+  },
+  "by_caller_type": {
+    "few signers": {
+      "swaps": 13672,
+      "volume_usd": 808107.7206560007,
+      "charge_usd": 692.1887722540519,
+      "charged_swaps": 3871,
+      "callers": 7
+    },
+    "routed (many signers)": {
+      "swaps": 2772,
+      "volume_usd": 264708.544058,
+      "charge_usd": 335.9977783251024,
+      "charged_swaps": 337,
+      "callers": 12
+    },
+    "single operator (bot)": {
+      "swaps": 14176,
+      "volume_usd": 1749474.608225995,
+      "charge_usd": 664.8472868905206,
+      "charged_swaps": 5609,
+      "callers": 34
+    }
+  },
+  "top_senders": [
+    {
+      "swaps": 2959,
+      "volume_usd": 409811.6857569998,
+      "charge_usd": 492.3208200353039,
+      "charged_swaps": 1929,
+      "sender": "0x9c6eedf1e4148c54d3d8a82802f330113c380a39",
+      "kind": "few signers",
+      "sampled": 40,
+      "signers": 7
+    },
+    {
+      "swaps": 10166,
+      "volume_usd": 1289343.8439429945,
+      "charge_usd": 440.9728940393849,
+      "charged_swaps": 4250,
+      "sender": "0x099b1a87ded758e99d5a33a7df5ba9cf3a0907c9",
+      "kind": "single operator (bot)",
+      "sampled": 40,
+      "signers": 2
+    },
+    {
+      "swaps": 501,
+      "volume_usd": 201775.17590300002,
+      "charge_usd": 295.12324765155626,
+      "charged_swaps": 200,
+      "sender": "0xc18a58d884bd615ba8d541dda4b387ed097614ff",
+      "kind": "routed (many signers)",
+      "sampled": 40,
+      "signers": 32
+    },
+    {
+      "swaps": 2287,
+      "volume_usd": 388877.8391319994,
+      "charge_usd": 201.11126668783714,
+      "charged_swaps": 1176,
+      "sender": "0x9c1a49609aec38c0ccd9e07be3ec9e11823bc855",
+      "kind": "single operator (bot)",
+      "sampled": 40,
+      "signers": 2
+    },
+    {
+      "swaps": 2547,
+      "volume_usd": 287700.0869820007,
+      "charge_usd": 159.6989183121799,
+      "charged_swaps": 1282,
+      "sender": "0xa6df210e33a047c2a43fe15fc28b44bd8bdc93f4",
+      "kind": "few signers",
+      "sampled": 40,
+      "signers": 7
+    },
+    {
+      "swaps": 714,
+      "volume_usd": 66291.2865460001,
+      "charge_usd": 27.623457894357347,
+      "charged_swaps": 272,
+      "sender": "0xef740bf23acae26f6492b10de645d6b98dc8eaf3",
+      "kind": "few signers",
+      "sampled": 40,
+      "signers": 5
+    },
+    {
+      "swaps": 105,
+      "volume_usd": 18564.149686000008,
+      "charge_usd": 16.63555144240546,
+      "charged_swaps": 62,
+      "sender": "0xbc728c146149d22b662ede1e4e458859c2a54789",
+      "kind": "single operator (bot)",
+      "sampled": 40,
+      "signers": 1
+    },
+    {
+      "swaps": 25,
+      "volume_usd": 10950.061265999995,
+      "charge_usd": 13.943903330897902,
+      "charged_swaps": 11,
+      "sender": "0x6e2a35a7ad683cf634d91492d73bb7ff774c6919",
+      "kind": "routed (many signers)",
+      "sampled": 25,
+      "signers": 9
+    },
+    {
+      "swaps": 381,
+      "volume_usd": 25935.436623999994,
+      "charge_usd": 12.607611023814108,
+      "charged_swaps": 60,
+      "sender": "0xd1b797d92d87b688193a2b976efc8d577d204343",
+      "kind": "routed (many signers)",
+      "sampled": 40,
+      "signers": 34
+    },
+    {
+      "swaps": 397,
+      "volume_usd": 14326.91452800002,
+      "charge_usd": 11.468846401085854,
+      "charged_swaps": 216,
+      "sender": "0x389ea62455975d38ee210be146a9262b768ddebf",
+      "kind": "few signers",
+      "sampled": 40,
+      "signers": 7
+    },
+    {
+      "swaps": 38,
+      "volume_usd": 5566.816089000001,
+      "charge_usd": 7.079211985247272,
+      "charged_swaps": 6,
+      "sender": "0x111116056ad60f0f4fb52d60852f9acd2fafca11",
+      "kind": "routed (many signers)",
+      "sampled": 38,
+      "signers": 28
+    },
+    {
+      "swaps": 8,
+      "volume_usd": 1918.257307,
+      "charge_usd": 4.90928162185679,
+      "charged_swaps": 2,
+      "sender": "0x556dff14e4a42259ebce4fa087323c1047e9a55a",
+      "kind": "routed (many signers)",
+      "sampled": 8,
+      "signers": 8
+    },
+    {
+      "swaps": 173,
+      "volume_usd": 12122.357678999999,
+      "charge_usd": 2.441658209747753,
+      "charged_swaps": 19,
+      "sender": "0x8d4b3150b8671dd3057e0e68cfd18731df36c612",
+      "kind": "single operator (bot)",
+      "sampled": 40,
+      "signers": 1
+    },
+    {
+      "swaps": 798,
+      "volume_usd": 12033.018360000004,
+      "charge_usd": 2.418754017041029,
+      "charged_swaps": 25,
+      "sender": "0x2002a9c67baf28d5a4209d0edb0893d41bad57d6",
+      "kind": "single operator (bot)",
+      "sampled": 40,
+      "signers": 1
+    },
+    {
+      "swaps": 478,
+      "volume_usd": 7485.569548000006,
+      "charge_usd": 1.1133464530829025,
+      "charged_swaps": 16,
+      "sender": "0x72901a86a8470cb55c97b450d76ca07da2179768",
+      "kind": "routed (many signers)",
+      "sampled": 40,
+      "signers": 34
+    }
+  ],
+  "senders": 53,
+  "sweep": [
+    {
+      "k_z": 1.0,
+      "window_s": 6,
+      "all_bps": 5.087558775823411,
+      "informed_bps": 3.3503516848475168,
+      "uninformed_bps": 11.001830776267738,
+      "informed_share_of_charge": 0.45330502102557774
+    },
+    {
+      "k_z": 1.0,
+      "window_s": 12,
+      "all_bps": 5.68981764546601,
+      "informed_bps": 4.0492166849289895,
+      "uninformed_bps": 11.266814550688101,
+      "informed_share_of_charge": 0.49458331114484205
+    },
+    {
+      "k_z": 1.0,
+      "window_s": 30,
+      "all_bps": 6.015302931987941,
+      "informed_bps": 4.667235180763464,
+      "uninformed_bps": 10.352326631797549,
+      "informed_share_of_charge": 0.5510777394181715
+    },
+    {
+      "k_z": 1.0,
+      "window_s": 60,
+      "all_bps": 5.9987928732024525,
+      "informed_bps": 4.723245218322413,
+      "uninformed_bps": 10.225049554056795,
+      "informed_share_of_charge": 0.5570815932410916
+    },
+    {
+      "k_z": 1.0,
+      "window_s": 120,
+      "all_bps": 5.8300581289935645,
+      "informed_bps": 4.784008555308317,
+      "uninformed_bps": 9.014206960138539,
+      "informed_share_of_charge": 0.5910112749090563
+    },
+    {
+      "k_z": 1.0,
+      "window_s": 300,
+      "all_bps": 5.6467929258569525,
+      "informed_bps": 4.628418917308029,
+      "uninformed_bps": 8.704269224450158,
+      "informed_share_of_charge": 0.5914764455586408
+    },
+    {
+      "k_z": 2.0,
+      "window_s": 6,
+      "all_bps": 2.411266915409117,
+      "informed_bps": 1.2555669888975127,
+      "uninformed_bps": 6.698538641903385,
+      "informed_share_of_charge": 0.3379078434463987
+    },
+    {
+      "k_z": 2.0,
+      "window_s": 12,
+      "all_bps": 2.878074961083571,
+      "informed_bps": 1.684614139987499,
+      "uninformed_bps": 7.180579207002157,
+      "informed_share_of_charge": 0.38979525754251315
+    },
+    {
+      "k_z": 2.0,
+      "window_s": 30,
+      "all_bps": 3.398299259763035,
+      "informed_bps": 2.3071338971195248,
+      "uninformed_bps": 6.9649519077842,
+      "informed_share_of_charge": 0.4742193579732233
+    },
+    {
+      "k_z": 2.0,
+      "window_s": 60,
+      "all_bps": 3.7797051129722083,
+      "informed_bps": 2.673029973689733,
+      "uninformed_bps": 7.4827078936079126,
+      "informed_share_of_charge": 0.49307256616159895
+    },
+    {
+      "k_z": 2.0,
+      "window_s": 120,
+      "all_bps": 3.9969083249982504,
+      "informed_bps": 3.0367436567004704,
+      "uninformed_bps": 6.906919351240185,
+      "informed_share_of_charge": 0.5448621897908498
+    },
+    {
+      "k_z": 2.0,
+      "window_s": 300,
+      "all_bps": 4.3601253531034905,
+      "informed_bps": 3.406859879963416,
+      "uninformed_bps": 7.279733407239666,
+      "informed_share_of_charge": 0.5602969637710752
+    }
+  ]
+}
