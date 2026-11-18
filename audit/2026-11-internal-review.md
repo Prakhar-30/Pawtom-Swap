@@ -1,0 +1,78 @@
+# Pawtom Hook — internal security review (November 2026)
+
+**Scope:** `src/PawtomHook.sol`, `src/libraries/PawtomMath.sol`
+**Method:** manual review against the *smart-contract-vulnerabilities* playbook (reentrancy, arithmetic, access control, delegatecall, randomness, signatures, CREATE2, MEV, DoS), and the *analyzing-ethereum-smart-contract-vulnerabilities* workflow: Slither static analysis, triage, report.
+**Status:** every finding below is fixed or acknowledged. This is an internal review, **not a professional audit**.
+
+## Tools
+
+| Tool | Result |
+|---|---|
+| Slither 0.11.6 | Run before and after the fixes. All remaining detections are triaged below as by-design or false positives. |
+| Mythril | Not run: it fails to build on Python 3.13 (`pyethash`). Path exploration is instead covered by Foundry fuzzing: 18 fuzz tests at 1,000 runs each, invariants, a 2,190-step replay of real ETH/USDC history checked against an independent model, and fork tests on Unichain Sepolia and mainnet. |
+
+## Findings
+
+| ID | Severity | SWC | Title | Status |
+|---|---|---|---|---|
+| PWT-01 | Low | SWC-113 (DoS) | A tiny `sigmaMin` bricks adaptive-window pools | Fixed |
+| PWT-02 | Low | — | Constructor accepts a zero `owner` | Fixed |
+| PWT-03 | Informational | SWC-107 | State written after PoolManager calls | Fixed |
+| PWT-04 | Informational | SWC-123 | Validation checks that can never fail | Fixed |
+| PWT-05 | Informational | SWC-101 (precision) | Divide-before-multiply rounding | Fixed |
+| PWT-06 | Informational | SWC-114 | Pool initialisation can front-run `setPoolParams` | Acknowledged |
+| PWT-07 | Informational | SWC-116 | Collapse windows depend on `block.timestamp` | Acknowledged |
+| PWT-08 | Informational | — | JIT liquidity shares a charge it was in range for | Acknowledged (by design) |
+| PWT-09 | Informational | — | Volatility estimate can be nudged by wash trading | Acknowledged |
+| PWT-10 | Informational | — | Charges held while no liquidity is in range can be captured by a JIT position | Acknowledged |
+| PWT-00 | High (fixed in PR #2) | — | Held charges could be sniped with one risk-free transaction | Fixed earlier |
+
+### PWT-01 — A tiny `sigmaMin` bricks adaptive-window pools (Low)
+
+`_validate` only required `sigmaMin > 0`. Below 1e9, `sigmaMin² / 1e18` rounds to zero, so σ² can reach 0. With an adaptive window (`intervalMin < intervalMax`), `_nextInterval` then divides by σ = 0, and every collapse reverts. Since `beforeSwap` collapses, every swap in the pool reverts permanently. This needs an owner misconfiguration, but the consequence is a permanent denial of service.
+**Fix:** `sigmaMin >= MIN_SIGMA (1e9)`. `test_adaptiveWindow_survivesSigmaFloor` reverts (`FullMulDivFailed`) under the old bound and passes under the new one.
+
+### PWT-02 — Constructor accepts a zero `owner` (Low)
+A zero owner leaves `setPoolParams` permanently unusable (Slither: missing-zero-check). **Fix:** revert `NotOwner()`; covered by `test_constructor_rejectsZeroOwner`.
+
+### PWT-03 — State written after PoolManager calls (Informational)
+Slither flagged three spots where `state`/`accrued` were written after calls to the PoolManager: the collapse ran after donating held charges, held charges were recorded after minting claims, and `Donated` was emitted last. The PoolManager is trusted, entry points are `onlyPoolManager` (BaseHook), and neither `donate` nor `mint`/`burn` can call back into this hook (no donate hooks; self-calls are skipped). So this wasn't exploitable. **Fix:** checks-effects-interactions ordering throughout.
+
+### PWT-04 — Validation checks that can never fail (Informational)
+`kW`, `kZ` and `kT` are `uint64`, at most ~18.4e18, so `> 100e18` could never be true (Slither: tautology). The real upper bound is the type. **Fix:** removed the dead checks, documented the bound, and corrected the overflow argument in `intK`, which relied on it.
+
+### PWT-05 — Divide-before-multiply rounding (Informational)
+The packet width, dead zone and variance update divided twice in a row. **Fix:** a single division each, so there's one rounding step instead of two. The other divide-before-multiply hits, in `erf`, are inherent to fixed-point Horner evaluation and stay.
+
+### PWT-06 — Pool initialisation can front-run `setPoolParams` (Informational)
+Anyone can initialise a v4 pool for this hook. If that happens before the owner calls `setPoolParams`, the pool uses the validated defaults and the owner can no longer change them. There's no fund risk; the owner loses custom configuration for that key. **Mitigation:** configure and initialise from the same operator in quick succession, or rely on the defaults.
+
+### PWT-07 — Collapse windows depend on `block.timestamp` (Informational)
+Windows and the volatility update use `block.timestamp`. An L2 sequencer can skew it by a few seconds, which can move a window boundary slightly. Windows are 60 s by default and σ is clamped, so the effect is bounded.
+
+### PWT-08 — JIT liquidity shares a charge it was in range for (Informational, by design)
+Each charge is donated in the same swap to in-range LPs. A JIT position added before a charged trade gets its pro-rata share, but it must be in range during the trade and bear its price move. `test_jitInRangeDuringTradeGetsOnlyProRataShare` checks this.
+
+### PWT-09 — Volatility estimate can be nudged by wash trading (Informational)
+Repeated round trips can raise σ and widen the packet, lowering later charges. Each round trip pays LP fees and collapse charges, and σ is clamped to `[sigmaMin, sigmaMax]` (`testFuzz_sigmaStaysWithinBoundsUnderWashTrading`).
+
+### PWT-10 — Held charges can be captured by a JIT position (Informational)
+Charges are held only when a swap leaves the price outside every position, and they are donated at the next collapse that finds liquidity. A position added just before that donation would capture them. This is rare and small compared with PWT-00.
+
+### PWT-00 — Held charges could be sniped (High, fixed in PR #2)
+The original design held every charge until the next window. A 99× JIT position plus a dust swap collected 98.99% of them in one transaction. Charges are now donated in the swap that pays them (`test_jitAfterChargeCannotSnipeIt`).
+
+## Checklist (playbook decision tree)
+
+| Area | Result |
+|---|---|
+| Proxy / storage layout / initializer | Not applicable: non-upgradeable, no initializer. |
+| Reentrancy (single, cross-function, read-only) | External calls only to the trusted PoolManager; hook entry points `onlyPoolManager`; CEI applied (PWT-03); no ETH or token transfers by the hook. |
+| Arithmetic | Solidity 0.8 checked by default; `unchecked` only in `erf`/`intK`, with documented input bounds that the hook guarantees. Narrowing casts (`int80`, `uint104`, `uint40`, `uint32`, `uint128`, `int128`) are each bounded and commented. |
+| Access control | One privileged function, owner-only via `msg.sender` (no `tx.origin`), only before initialisation; zero-owner rejected. |
+| Delegatecall / selfdestruct | None. |
+| Randomness / signatures | None. |
+| CREATE2 | The hook is deployed via the standard CREATE2 deployer to a flag-mined address; nothing approves or pre-funds that address. |
+| MEV / front-running | PWT-06, PWT-07, PWT-08; the Quoter result equals settlement (tested). |
+| DoS | PWT-01 fixed. Donation is skipped without in-range liquidity rather than reverting. `accrued` (uint128) could only overflow beyond 3.4e38 token units. |
+| Flash loans / oracle manipulation | No external oracle; the reference price is the pool's own price at the last collapse. Manipulating it within a window is charged by the path integral (`test_crossingMuChargesOnlyTheFarSide`, split-invariance fuzz tests). |
