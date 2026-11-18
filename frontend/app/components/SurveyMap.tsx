@@ -35,7 +35,7 @@ export function SurveyMap({ params, now, move, onMove, width, height, live }: Pr
   const range = Math.max(zB + 3.2 * wB, Math.abs(fromMu) + Math.abs(move) + 2 * wB, 12);
 
   const padTop = 92;
-  const padBottom = 56;
+  const padBottom = 40;
   const plotH = Math.max(120, height - padTop - padBottom);
   const xOf = (bps: number) => width / 2 + (bps / range) * (width / 2);
   const bpsOf = (x: number) => ((x - width / 2) / (width / 2)) * range;
@@ -64,10 +64,10 @@ export function SurveyMap({ params, now, move, onMove, width, height, live }: Pr
   // Hachures beyond the dead zone: one hairline per 7 px, opacity rising with K.
   const hachures = useMemo(() => {
     const out: { x: number; o: number }[] = [];
-    for (let x = 0; x <= width; x += 9) {
+    for (let x = 0; x <= width; x += 6) {
       const d = Math.abs(bpsOf(x)) - zB;
       if (d <= 0) continue;
-      out.push({ x, o: 0.05 + 0.3 * kernel(d * BPS, w) });
+      out.push({ x, o: 0.03 + 0.55 * kernel(d * BPS, w) });
     }
     return out;
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -101,6 +101,9 @@ export function SurveyMap({ params, now, move, onMove, width, height, live }: Pr
   }, [dragging]);
 
   const charged = rate > 0;
+  // Where the move leaves the dead zone (or where it starts, if it starts outside): the charged part begins here.
+  const edge = move >= 0 ? Math.max(fromMu, zB) : Math.min(fromMu, -zB);
+  const xFree = charged ? xOf(edge) : x1;
 
   return (
     <svg
@@ -192,12 +195,14 @@ export function SurveyMap({ params, now, move, onMove, width, height, live }: Pr
         <text className="now-label" x={width - 16} y={yNow + 40} textAnchor="end">
           {due ? "window due: the next swap re-measures μ here" : `now, ${Math.round(elapsed)} s after the measurement`}
         </text>
-        <line className="path" x1={x0} x2={x1} y1={yNow} y2={yNow} />
+        <line className="path" x1={x0} x2={xFree} y1={yNow} y2={yNow} />
+        {charged ? <line className="path-charged" x1={xFree} x2={x1} y1={yNow} y2={yNow} /> : null}
+        {charged ? <line className="edge-tick" x1={xFree} x2={xFree} y1={yNow - 10} y2={yNow + 10} /> : null}
         <circle className="here" cx={x0} cy={yNow} r={5} />
       </g>
 
       {/* the handle: Pawtom, at the trade's end */}
-      <foreignObject x={x1 - 22} y={yNow - 22} width={44} height={44} className="handle-wrap">
+      <foreignObject x={x1 - 28} y={yNow - 28} width={56} height={56} className="handle-wrap">
         <div
           className="handle"
           role="slider"
@@ -215,9 +220,17 @@ export function SurveyMap({ params, now, move, onMove, width, height, live }: Pr
             e.preventDefault();
           }}
         >
-          <PawGlyph size={28} />
+          <PawGlyph size={36} />
         </div>
       </foreignObject>
+
+      {/* scale bar, survey style: 0 to 5 bps */}
+      <g className="scalebar" transform={`translate(24 ${padTop + plotH - 18})`}>
+        <rect x={0} y={0} width={(xOf(5) - xOf(0)) / 2} height={5} className="sb-a" />
+        <rect x={(xOf(5) - xOf(0)) / 2} y={0} width={(xOf(5) - xOf(0)) / 2} height={5} className="sb-b" />
+        <text x={0} y={-6}>0</text>
+        <text x={xOf(5) - xOf(0)} y={-6} textAnchor="end">5 bps</text>
+      </g>
 
       {!live ? (
         <text className="loading" x={width / 2} y={padTop + plotH + 36} textAnchor="middle">

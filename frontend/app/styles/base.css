@@ -58,10 +58,13 @@ a {
   border-radius: 6px;
 }
 
-/* Every live or tabular figure lines up; static display figures keep proportional digits. */
+/* Numbers. Schibsted's tabular digits are wide around "." and ",", so tabular figures are used where columns must
+   align (tables, feeds, amounts in fields: .tnum); single live readouts use lining proportional figures (.num). */
 .num {
-  font-variant-numeric: tabular-nums;
-  font-feature-settings: "tnum" 1;
+  font-variant-numeric: lining-nums proportional-nums;
+}
+.tnum {
+  font-variant-numeric: tabular-nums lining-nums;
 }
 .mono {
   font-family: var(--font-mono);

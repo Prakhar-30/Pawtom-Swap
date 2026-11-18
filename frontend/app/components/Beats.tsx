@@ -78,18 +78,20 @@ function pose(blobs: Blob[]) {
 function Cat({ measured }: { measured: number }) {
   // Superposed: both poses at once, each half there. Measured: the alert pose alone, solid.
   const [sit, curl] = useMemo(() => [pose(SIT), pose(CURL)], []);
-  const layer = (p: ReturnType<typeof pose>, o: number) => (
-    <g style={{ opacity: o }}>
-      <path d={p.fill} className="cat-fill" fillRule="evenodd" />
+  // Each pose is its own outline, so the superposed state reads as two cats at once, not one lump.
+  const layer = (p: ReturnType<typeof pose>, outline: number, fill: number) => (
+    <g>
+      <path d={p.fill} className="cat-fill" fillRule="evenodd" style={{ opacity: fill }} />
+      <path d={p.fill} className="cat-outline" style={{ opacity: outline }} />
       {p.lines.map((d, i) => (
-        <path key={i} d={d} className="cat-line" />
+        <path key={i} d={d} className="cat-line" style={{ opacity: outline * 0.7 }} />
       ))}
     </g>
   );
   return (
     <g>
-      {layer(curl, 0.42 * (1 - measured))}
-      {layer(sit, 0.42 + 0.58 * measured)}
+      {layer(curl, 1 - measured, 0)}
+      {layer(sit, 1, 0.9 * measured)}
     </g>
   );
 }

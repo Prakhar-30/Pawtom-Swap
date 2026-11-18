@@ -139,16 +139,16 @@ function Evidence() {
         <SplitChart />
         <div className="evidence-facts">
           <div className="fact">
-            <p className="fact-num num">8–10%</p>
+            <p className="fact-num">8–10%</p>
             <p>less LP loss than a plain pool, over six years of minute data, with retail flow routed to the better price.</p>
           </div>
           <div className="fact">
-            <p className="fact-num num">2,190 of 2,190</p>
+            <p className="fact-num">2,190 of 2,190</p>
             <p>daily swaps over six years, replayed through the live hook on Unichain Sepolia, matched the model; the total
               charge agreed to 100.000000%.</p>
           </div>
           <div className="fact fact-caveat">
-            <p className="fact-num num">About 2×</p>
+            <p className="fact-num">About 2×</p>
             <p>
               On real Unichain flow, swaps that pushed the price away paid about twice as much per dollar as swaps that
               brought it back. The charge measures distance, not information. Next: a reference that tracks fair value

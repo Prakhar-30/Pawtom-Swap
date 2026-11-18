@@ -44,7 +44,7 @@
   stroke: var(--line);
 }
 .hachures line {
-  stroke: var(--contour);
+  stroke: var(--lp);
   stroke-width: 1;
 }
 .terrain path {
@@ -104,8 +104,24 @@
   stroke-linecap: round;
   transition: stroke var(--d-mid) var(--ease-out);
 }
-.move.is-charged .path {
-  stroke: var(--measure);
+.move .path-charged {
+  stroke: var(--lp);
+  stroke-width: 5;
+  stroke-linecap: round;
+}
+.move .edge-tick {
+  stroke: var(--lp);
+  stroke-width: 2;
+}
+.scalebar rect {
+  stroke: var(--ink-2);
+  stroke-width: 1;
+}
+.scalebar .sb-a {
+  fill: var(--ink-2);
+}
+.scalebar .sb-b {
+  fill: var(--bg);
 }
 .move .here {
   fill: var(--bg);
@@ -119,8 +135,8 @@
   overflow: visible;
 }
 .handle {
-  width: 44px;
-  height: 44px;
+  width: 56px;
+  height: 56px;
   display: grid;
   place-items: center;
   border-radius: 50%;
@@ -147,12 +163,10 @@
   left: var(--gutter);
   width: min(520px, calc(100% - 2 * var(--s-5)));
   padding: var(--s-6);
-  background: color-mix(in oklab, var(--surface) 92%, transparent);
+  background: var(--surface);
   border: 1px solid var(--line);
   border-radius: var(--r-card);
-  box-shadow: var(--shadow-2);
-  backdrop-filter: blur(6px);
-  -webkit-backdrop-filter: blur(6px);
+  box-shadow: var(--shadow-1);
   display: grid;
   gap: var(--s-4);
 }
@@ -186,10 +200,10 @@
   bottom: var(--s-6);
   width: 320px;
   padding: var(--s-5);
-  background: color-mix(in oklab, var(--surface) 94%, transparent);
+  background: var(--surface);
   border: 1px solid var(--line);
   border-radius: var(--r-card);
-  box-shadow: var(--shadow-2);
+  box-shadow: var(--shadow-1);
   display: grid;
   gap: var(--s-4);
   font-size: var(--t-sm);
@@ -228,7 +242,10 @@
   transition: background-color var(--d-mid) var(--ease-out);
 }
 .legend-result[data-charged] {
-  background: var(--measure-soft);
+  background: var(--lp-soft);
+}
+.legend-result[data-charged] .legend-big {
+  color: var(--lp);
 }
 .legend-big {
   font-size: var(--t-xl);
@@ -258,7 +275,7 @@
   border-bottom: 1px solid var(--contour);
 }
 .k-hachure {
-  background: repeating-linear-gradient(90deg, var(--contour) 0 1px, transparent 1px 4px);
+  background: repeating-linear-gradient(90deg, var(--lp) 0 1px, transparent 1px 4px);
   opacity: 0.6;
 }
 .k-benchmark {
@@ -297,6 +314,11 @@
 }
 .cat-fill {
   fill: var(--contour-index);
+}
+.cat-outline {
+  fill: none;
+  stroke: var(--contour-index);
+  stroke-width: 2;
 }
 .cat-line {
   fill: none;
@@ -344,7 +366,7 @@
   fill: none;
 }
 .flow .swap-charged {
-  stroke: var(--measure);
+  stroke: var(--lp);
   stroke-width: 3;
 }
 .flow .donate {
@@ -372,11 +394,13 @@
 .beats-steps li {
   display: grid;
   gap: var(--s-3);
-  opacity: 0.45;
-  transition: opacity var(--d-slow) var(--ease-out);
 }
-.beats-steps li[data-active] {
-  opacity: 1;
+.beats-steps li h3 {
+  color: var(--muted);
+  transition: color var(--d-slow) var(--ease-out);
+}
+.beats-steps li[data-active] h3 {
+  color: var(--ink);
 }
 .beats-steps h3 {
   font-size: var(--t-2xl);
@@ -520,8 +544,23 @@
   }
   .hero-map {
     position: relative;
-    height: 520px;
+    height: 380px;
     order: 2;
+  }
+  .title-block {
+    padding: var(--s-5);
+    gap: var(--s-3);
+  }
+  .title-block h1 {
+    font-size: 2rem;
+  }
+  .lede {
+    font-size: var(--t-md);
+  }
+  .title-foot,
+  .legend-key,
+  .legend-title {
+    display: none;
   }
   .title-block {
     position: relative;
