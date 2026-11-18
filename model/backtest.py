@@ -48,11 +48,21 @@ SIGMA0 = 0.0007  # per minute (7 bps)
 ALPHA = 0.005  # EWMA weight per minute
 
 
+TICK_SPACING_LOG = 10 * math.log(1.0001)  # tick spacing of the 5 bps tier, in log-price units
+
+
 class Pool:
-    def __init__(self, name, fee, price, cap=0.0, k_w=1.0, k_z=1.0):
+    """mech: "plain"; "pawtom" (collapse charge, needs cap); "linear" (Ekubo MEVCapture-style surcharge: base fee
+    times the ticks moved from the window-start anchor over the tick spacing, uncapped); "directional" (directional
+    fee as modelled here: a swap continuing the previous window's move pays the base fee plus that move, one against
+    it the base fee minus it, floored at 0)."""
+
+    def __init__(self, name, fee, price, cap=0.0, k_w=1.0, k_z=1.0, mech=None):
         self.name = name
         self.fee = fee
         self.cap = cap
+        self.mech = mech or ("pawtom" if cap > 0.0 else "plain")
+        self.last_move = 0.0  # directional: the previous window's log-price move
         self.k_w, self.k_z = k_w, k_z
         self.s = math.sqrt(price)
         self.L = CONCENTRATION * CAPITAL / (2.0 * self.s)
@@ -79,7 +89,13 @@ class Pool:
 
     # -- collapse (measurement) at the first swap of a window --------------------------------------
     def touch(self, window):
-        if self.cap == 0.0 or window == self.last_window:
+        if self.mech == "plain" or window == self.last_window:
+            return
+        if self.mech in ("linear", "directional"):  # a new anchor each window; no volatility estimate
+            if self.last_window is not None:
+                self.last_move = self.u() - self.mu
+            self.mu = self.u()
+            self.last_window = window
             return
         if self.last_window is not None:
             gap = max(1, window - self.last_window)
@@ -92,9 +108,17 @@ class Pool:
         self.last_window = window
 
     def rate(self, u0, u1):
-        """Collapse charge as a fraction of output for a move u0 -> u1."""
-        if self.cap == 0.0 or u1 == u0:
+        """Charge beyond the base fee, as a fraction of output, for a move u0 -> u1."""
+        if self.mech == "plain" or u1 == u0:
             return 0.0
+        if self.mech == "linear":
+            return self.fee * abs(u1 - self.mu) / TICK_SPACING_LOG
+        if self.mech == "directional":
+            # Positive in the direction of the previous window's move, negative (a rebate on the base fee) against
+            # it; the total fee never goes below zero.
+            same = (u1 > u0) == (self.last_move > 0)
+            extra = abs(self.last_move) if same else -min(abs(self.last_move), self.fee)
+            return extra
         w = self.k_w * math.sqrt(self.sigma2)
         z = self.k_z * self.fee
         return self.cap * away_int(u0, u1, self.mu, w, z) / abs(u1 - u0)
@@ -150,14 +174,16 @@ class Pool:
 def arbitrage(pool, p):
     """One profit-maximising CEX-DEX arbitrage against CEX price p."""
     s0 = pool.s
-    lo, hi = math.sqrt(p * (1.0 - pool.fee)), math.sqrt(p / (1.0 - pool.fee))
+    # A directional rebate can make a trade worth doing inside the base-fee band: widen the search to cover it.
+    f_lo = pool.fee - (min(abs(pool.last_move), pool.fee) if pool.mech == "directional" else 0.0)
+    lo, hi = math.sqrt(p * (1.0 - f_lo)), math.sqrt(p / (1.0 - f_lo))
     if s0 < lo:
         buy, target = True, lo
     elif s0 > hi:
         buy, target = False, hi
     else:
         return
-    if pool.cap == 0.0:
+    if pool.mech == "plain":
         pool.execute(buy, target, p, True)
         return
 
@@ -241,6 +267,10 @@ def run(args):
         mine = Pool("Pawtom 4.5 bps + collapse charge", 0.00045, p0, cap=0.004)
     elif experiment == "B":
         mine = Pool("plain 4.5 bps (control)", 0.00045, p0)
+    elif experiment == "D":
+        mine = Pool("linear anchor surcharge 4.5 bps (Ekubo-style)", 0.00045, p0, mech="linear")
+    elif experiment == "E":
+        mine = Pool("directional fee 4.5 bps (Nezlobin-style)", 0.00045, p0, mech="directional")
     else:  # C: status quo, a second standard 5 bps pool
         mine = Pool("plain 5 bps (status quo)", 0.0005, p0)
     pools = (mine, rival)
@@ -295,15 +325,18 @@ def main():
     ap.add_argument("--workers", type=int, default=os.cpu_count())
     ap.add_argument("--retail", type=float, nargs="+", default=[RETAIL_PER_MINUTE],
                     help="average retail orders per minute (one run per value)")
+    ap.add_argument("--experiments", nargs="+", default=["A", "B", "C"],
+                    help="A Pawtom, B plain 4.5 bps, C status quo, D linear anchor surcharge, E directional fee")
+    ap.add_argument("--out", default="backtest", help="results file stem in model/results")
     a = ap.parse_args()
-    jobs = [(e, s, a.start, a.end, lam) for lam in a.retail for e in ("A", "B", "C") for s in range(1, a.seeds + 1)]
+    jobs = [(e, s, a.start, a.end, lam) for lam in a.retail for e in a.experiments for s in range(1, a.seeds + 1)]
     with Workers(min(a.workers, len(jobs))) as w:
         results = w.map(run, jobs)
     os.makedirs(RESULTS, exist_ok=True)
-    with open(os.path.join(RESULTS, "backtest.json"), "w") as f:
+    with open(os.path.join(RESULTS, f"{a.out}.json"), "w") as f:
         json.dump([{k: v for k, v in r.items() if k != "monthly"} for r in results], f, indent=2)
     # Monthly cumulative series of every run (for the progression charts).
-    with open(os.path.join(RESULTS, "backtest_monthly.json"), "w") as f:
+    with open(os.path.join(RESULTS, f"{a.out}_monthly.json"), "w") as f:
         json.dump({"columns": ["month"] + [f"{who}_{k}" for who in ("mine", "rival")
                                            for k in ("lp_pnl", "retail_cost", "retail_notional", "retail_n")],
                    "runs": [{"experiment": r["experiment"], "seed": r["seed"],
