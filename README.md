@@ -28,6 +28,7 @@ Every swap pays the pool's normal LP fee **plus a collapse charge for the quantu
 - [Architecture](#architecture)
 - [Results and test metrics](#results-and-test-metrics)
 - [Parameters](#parameters)
+- [Prior art and what is new](#prior-art-and-what-is-new)
 - [Design decisions](#design-decisions)
 - [Getting started](#getting-started)
 - [Deploying to Unichain Sepolia](#deploying-to-unichain-sepolia)
@@ -301,6 +302,26 @@ Other classes from the overview: USDC/USDT 1 bp (`f₀` = 0.9 bps, `c` = 3 bps, 
 
 **Choosing `T`.** A typical move within one window should exceed the dead zone, or an arbitrageur can follow the CEX price in steps that each stay inside it and pay nothing; for ETH that happens below about 25 s. In Milionis, Moallemi and Roughgarden's fee model the chance of an arbitrage trade reaches 50% at `T ≈ 2(γ/σ)²`, about 50 s for ETH, and the backtest measures every 60 s, so 30–120 s is the sensible range. The adaptive window keeps the move per window constant as volatility changes, but it hasn't been backtested, so the fixed 60 s window is the default.
 
+## Prior art and what is new
+
+Charging the trades that move a pool's price away from a recent reference, and paying that to LPs, is not a new idea. Here is how Pawtom relates to the designs closest to it.
+
+| Design | What it does | How Pawtom differs |
+|---|---|---|
+| [Ekubo MEVCapture](https://docs.ekubo.org/concepts/extensions) (Ekubo, live) | An extra fee that grows **linearly** with how far a swap moves the tick from an anchor: the start of the block in v1, and a decaying per-pool anchor in v2.1. The fee is held in the pool and credited to LPs at the first interaction in a later block. | Pawtom's charge is **bounded and smooth**: zero inside a dead zone, then K = 1 − e^(−d²/2w²) with the width w set by measured volatility, and never above the cap. It is averaged over the swap's price path, so **splitting a move within a window does not change it** (see below). It is donated to in-range LPs **in the same swap**: holding charges until later let a JIT position collect 99% of them in our tests (PWT-00). |
+| [Uniswap StablePair](https://developers.uniswap.org/docs/protocols/uniswap-labs-hooks/stable-pair/concepts/block-price-caching) (Uniswap Labs, 2026) | For stablecoin pools: a fee on trades that **correct** the price toward a **fixed, configured** reference, decaying block by block like a Dutch auction. The pool price is cached once per block. | The reference is re-measured every window, so Pawtom works for **volatile pairs** such as ETH/USDC, where no fixed reference exists. It charges the trades that move the price **away**, not the ones that correct it. |
+| [Directional fees](https://ethresear.ch/t/lvr-minimization-in-uniswap-v4/15900) (Nezlobin, 2023; Alexander & Fritz, 2024) | Raise the fee in the direction the price has moved within a block, through a dynamic LP fee. | Pawtom keeps a static LP fee and charges in `afterSwap`, from the swap's actual price path. The charge follows measured volatility and is capped, and it uses **time windows instead of blocks**: on 1–2 s L2 blocks a per-block reference lets an arbitrageur walk a large move over a few blocks (see [Design decisions](#design-decisions)). |
+| [Arrakis Diamond](https://arrakis.finance/blog/diamond-a-uniswap-v4-hook-minimizing-lvr), Sorella Angstrom | Reduce LVR by changing who orders transactions and how: block builders commit to a price, or swaps settle in an auction. | Pawtom needs no builder, auction, sequencer, oracle or keeper. It is an ordinary v4 hook on ordinary concentrated liquidity. |
+| [Volatility and oracle fee hooks](https://docs.uniswap.org/contracts/v4/guides/hooks/Volatility-fee-hook) | Raise every swap's fee when an oracle or a volatility estimate says the market is volatile. | Pawtom charges **only the part of a swap that moves the price away** from the last measurement, so small retail trades in a volatile market still pay just the base fee. |
+
+**What is new in Pawtom**, taken together:
+
+1. **A bounded, volatility-scaled charge curve with a dead zone.** Small trades pay nothing extra by construction, and no trade pays more than the cap.
+2. **A charge averaged over the swap's price path, so it is split-invariant within a window.** One swap or many smaller swaps through the same prices pay the same total.
+3. **Time windows instead of blocks**, optionally adapted to volatility, so the reference cannot be walked block by block on fast L2s.
+4. **Same-swap donation to in-range LPs.** No held charges for a JIT position to collect.
+5. **Native v4 concentrated liquidity with a quote that equals settlement.** LPs use ordinary positions, and routers can price the pool with the standard quoter.
+
 ## Design decisions
 
 The [product overview](https://claude.ai/artifact/JYpkXjFWkLcv5sHmU9KHsh) collapsed the state at the first swap of every block and held charges for donation at the next block. Testing changed both.
@@ -431,6 +452,7 @@ audit/2026-11-internal-review.md         internal security review
 - Milionis, Moallemi, Roughgarden & Zhang, *Automated Market Making and Loss-Versus-Rebalancing* (LVR)
 - Campbell, Bergault, Milionis & Nutz (2025), optimal AMM fees with routed flow; Alexander & Fritz (2024), directional fees
 - Baaquie, *Quantum Finance*; Zhang & Huang; Pedram; Orrell, *Quantum Economics and Finance*; Ahn et al. (2017); Gao & Chen (2017); Piotrowski & Sładkowski; Sarkissian (quantum price operator)
+- Ekubo [MEVCapture extension](https://docs.ekubo.org/concepts/extensions); Uniswap Labs [StablePair hook](https://developers.uniswap.org/docs/protocols/uniswap-labs-hooks/stable-pair/concepts/block-price-caching); Arrakis [Diamond](https://arrakis.finance/blog/diamond-a-uniswap-v4-hook-minimizing-lvr); [LVR-minimization in Uniswap v4](https://ethresear.ch/t/lvr-minimization-in-uniswap-v4/15900)
 - [Uniswap v4 hook template](https://github.com/uniswapfoundation/v4-template) · [Uniswap v4 docs](https://docs.uniswap.org/contracts/v4/overview)
 
 ## License
