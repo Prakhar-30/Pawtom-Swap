@@ -283,6 +283,20 @@ The same backtest (six years of minute data, the same 5 bps rival, the same reta
 
 [Real Unichain flow](#real-unichain-flow-who-would-pay) is the necessary counterweight to all of these numbers: the backtest's stylised flow favours charging the moves away from a window's reference more than real flow does.
 
+### Fixed or adaptive window
+
+The hook can size its window to volatility: T = clamp((k_T · z / σ)², T_min, T_max), shorter when the market moves fast and longer when it is quiet. Measured against the fixed 60 s window:
+
+| Retail / min | LP loss vs. status quo: fixed 60 s | Adaptive (1–5 min) | Market-wide retail price: fixed | Adaptive |
+|---:|---:|---:|---:|---:|
+| 1 | 10.1% smaller | **12.2% smaller** | **10.6% lower** | 9.5% lower |
+| 4 | 9.8% smaller | **11.7% smaller** | **8.3% lower** | 7.4% lower |
+| 16 | 8.1% smaller | **8.5% smaller** | **5.5% lower** | 4.8% lower |
+
+Minute data cannot resolve windows under a minute, so the backtest runs 1–5 minutes. At one-second resolution on [real Unichain flow](#real-unichain-flow-who-would-pay), the adaptive window (12–300 s) settles near 56 s and changes nothing: the informed-to-uninformed ratio stays at 0.46.
+
+**Decision: the fixed 60 s window stays the default.** The adaptive window gives LPs 0.4–2.1 points more at a cost of 0.7–1.1 points to the market's retail price, and real flow shows no difference. The fixed window is also the configuration the model, the six-year replay and every published number are verified against. The adaptive version is available as `PawtomConfig.ethUsdc5bpsAdaptive()`.
+
 ### Split-invariance
 
 Pawtom charges `cap × avgK × output`, where avgK is averaged over the swap's whole price path. A move made in one swap and the same move split into many swaps within a window therefore pay the same total. `testFuzz_splitInvariance`, `testFuzz_splitInvarianceAcrossBlocksInWindow` and `testFuzz_splitInvarianceLargeMoves` check this on the hook, to within 0.1% (0.5% for large moves).
