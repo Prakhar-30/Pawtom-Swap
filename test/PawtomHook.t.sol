@@ -649,7 +649,8 @@ contract PawtomHookTest is PawtomFixture {
         vm.snapshotValue("pawtom_overhead_first_swap_in_window", hookFirst - plainFirst);
         vm.snapshotValue("pawtom_overhead_later_swap_in_window", hookLater - plainLater);
         // Measured with `isolate = true`: each call is its own transaction with cold storage, as on a real chain.
-        assertLt(hookLater - plainLater, 40_000, "target: < 40k extra gas per swap");
-        assertLt(hookFirst - plainFirst, 40_000, "target: < 40k extra gas per swap");
+        assertLt(hookLater - plainLater, 30_000, "target: < 30k extra gas per swap");
+        assertLt(hookFirst - plainFirst, 30_000, "target: < 30k extra gas per swap");
+        assertLt(hookRetail - plainRetail, 30_000, "target: < 30k extra gas per swap");
     }
 }

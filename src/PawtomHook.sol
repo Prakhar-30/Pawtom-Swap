@@ -67,7 +67,11 @@ contract PawtomHook is BaseHook {
 
     event PoolParamsSet(PoolId indexed id, Params params);
     event Collapse(PoolId indexed id, int256 muC, uint256 sigmaPerSecond, uint256 interval);
-    event CollapseCharge(PoolId indexed id, address indexed sender, Currency currency, uint256 amount, uint256 avgK);
+    /// @notice A charge the swap could not donate (it left no liquidity in range), held until the next collapse.
+    /// @dev A donated charge emits no event of its own: the PoolManager's Donate(id, sender = this hook, amount0,
+    ///      amount1) in the same swap carries it, and avgK = charge / (cap * |unspecified|), with |unspecified| from
+    ///      the PoolManager's Swap event. Skipping a redundant event saves ~2.6k gas per charged swap.
+    event ChargeHeld(PoolId indexed id, uint256 amount0, uint256 amount1);
     event Donated(PoolId indexed id, uint256 amount0, uint256 amount1);
 
     uint256 internal constant WAD = 1e18;
@@ -238,18 +242,18 @@ contract PawtomHook is BaseHook {
     }
 
     function _afterSwap(
-        address sender,
+        address,
         PoolKey calldata key,
         SwapParams calldata swapParams,
         BalanceDelta delta,
         bytes calldata
     ) internal override returns (bytes4, int128) {
-        uint256 charge = _takeCharge(sender, key, swapParams, delta);
+        uint256 charge = _takeCharge(key, swapParams, delta);
         // forge-lint: disable-next-line(unsafe-typecast)
         return (BaseHook.afterSwap.selector, int128(int256(charge))); // charge <= |unspecified| <= type(int128).max
     }
 
-    function _takeCharge(address sender, PoolKey calldata key, SwapParams calldata swapParams, BalanceDelta delta)
+    function _takeCharge(PoolKey calldata key, SwapParams calldata swapParams, BalanceDelta delta)
         internal
         returns (uint256 charge)
     {
@@ -273,14 +277,13 @@ contract PawtomHook is BaseHook {
         charge = FixedPointMathLib.mulDivUp(FixedPointMathLib.abs(int256(unspecified)), cap * avgK, PIPS * WAD);
         if (charge == 0) return 0;
 
-        Currency currency = specifiedIs0 ? key.currency1 : key.currency0;
-        emit CollapseCharge(id, sender, currency, charge, avgK);
-
         // Donate to in-range LPs; the donation's negative delta offsets the positive delta returned to the
         // PoolManager. donate reverts only when no liquidity is in range (the swap left the price outside every
         // position): then hold the charge as claims. Trying is cheaper than reading the liquidity first.
         (uint256 a0, uint256 a1) = specifiedIs0 ? (uint256(0), charge) : (charge, uint256(0));
         if (!_tryDonate(key, a0, a1)) {
+            Currency currency = specifiedIs0 ? key.currency1 : key.currency0;
+            emit ChargeHeld(id, a0, a1);
             Accrued storage acc = accrued[id];
             if (specifiedIs0) acc.amount1 += uint128(charge);
             else acc.amount0 += uint128(charge);

@@ -42,12 +42,18 @@ contract SwapScript is BaseScript {
         int128 out = zeroForOne ? delta.amount1() : delta.amount0();
         console2.log("amount out", uint256(int256(out)));
 
+        // A charge is donated by the hook in the swap (the PoolManager's Donate, sender = hook) or, when the swap left
+        // no liquidity in range, held (the hook's ChargeHeld).
         Vm.Log[] memory logs = vm.getRecordedLogs();
+        bytes32 donateSig = keccak256("Donate(bytes32,address,uint256,uint256)");
         for (uint256 i; i < logs.length; i++) {
-            if (logs[i].emitter == address(poolKey.hooks) && logs[i].topics[0] == PawtomHook.CollapseCharge.selector) {
-                (, uint256 amount, uint256 avgK) = abi.decode(logs[i].data, (address, uint256, uint256));
-                console2.log("collapse charge", amount);
-                console2.log("average K (1e18)", avgK);
+            Vm.Log memory l = logs[i];
+            bool donated = l.emitter == address(poolManager) && l.topics[0] == donateSig
+                && address(uint160(uint256(l.topics[2]))) == address(poolKey.hooks);
+            bool held = l.emitter == address(poolKey.hooks) && l.topics[0] == PawtomHook.ChargeHeld.selector;
+            if (donated || held) {
+                (uint256 a0, uint256 a1) = abi.decode(l.data, (uint256, uint256));
+                console2.log(held ? "collapse charge (held)" : "collapse charge (donated to LPs)", a0 + a1);
             }
         }
     }
