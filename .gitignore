@@ -16,3 +16,6 @@ docs/
 
 # Node modules
 node_modules/
+# Downloaded market data (re-create with: python3 model/fetch_binance.py)
+model/data/
+__pycache__/
