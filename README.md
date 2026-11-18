@@ -188,13 +188,25 @@ Overhead against a plain v4 pool, measured with cold storage as on a real chain 
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/img/gas-dark.png">
-  <img alt="Bar chart: extra gas per swap. Original design 96.7k first swap and 49.1k later swap; shipped design about 39.8k and 39.3k, both under the 40k target" src="assets/img/gas-light.png" width="760">
+  <img alt="Bar chart: extra gas per swap. Original design 96.7k first swap and 49.1k later swap; before optimisation 39.8k and 39.3k; optimised 24.1k and 29.6k, both under the 30k target" src="assets/img/gas-light.png" width="760">
 </picture>
 
-| Swap | Original design | Shipped |
-|---|---:|---:|
-| First swap in a window (collapse + charge) | 96.7k | **39.8k** |
-| Later swap in a window (charge) | 49.1k | **39.3k** |
+| Swap | Original design | Before optimisation | Optimised |
+|---|---:|---:|---:|
+| First swap in a window (collapse + charge) | 96.7k | 39.8k | **24.1k** |
+| Later swap in a window (charge) | 49.1k | 39.3k | **29.6k** |
+| Swap inside the dead zone (no charge) | | 18.1k | **15.4k** |
+
+A charged swap's floor is the donation to LPs. `donate` costs ~9.8k in the PoolManager, mostly the first write to the output token's fee-growth slot and the Donate event. On top of that come the first call to the hook's address (2.6k) and one read of the pool's state slot (2.1k). The optimisations that brought every swap under 30k, with no change to the charge:
+
+| Optimisation | Saving |
+|---|---|
+| Default parameters are immutables; a pool's own parameters stay in storage, flagged in its state slot | up to 3 cold storage reads |
+| A flag marks held charges, so a collapse reads them only when there are some | 1 cold read per collapse |
+| The state slot stores σ rather than σ²; default fixed windows use an immutable √T | 2 square roots per swap |
+| Pool id hashed, and price and liquidity read, with direct `extsload` calls; `donate` encoded by hand | ~3k |
+| `donate` is tried and the charge held only if it reverts, instead of reading liquidity first | ~1.1k |
+| No per-swap charge event: the PoolManager's Donate (sender = hook) already carries it, and avgK = charge / (cap × \|unspecified\|) from its Swap event. `ChargeHeld` is emitted only when a charge is held | ~2.6k |
 
 ### Six years of real ETH/USDC through the hook
 
@@ -310,6 +322,7 @@ flowchart TB
 
 | Decision | Problem found | Fix |
 |---|---|---|
+| **No per-swap charge event** | A charge event repeated what the PoolManager already logs: its `Donate` (sender = hook) carries every donated charge, and its `Swap` event gives the amount the charge was taken from. It cost ~2.6k gas per charged swap. | Dropped it. Indexers read `Donate`, derive avgK = charge / (cap × \|unspecified\|), and use the hook's `ChargeHeld` for the rare charge it holds and `Collapse` once per window. |
 | **Time window instead of every block** | On Base and Unichain (1–2 s blocks) an arbitrageur walks a 35 bps move in ~3.5 bps steps, one per block, each inside the dead zone, and pays nothing. | Collapse once per `T` seconds, shared across blocks. With `T` = 60 s the hook reproduces the backtest's one-minute measurement (parity ~1e-8). |
 | **Immediate donation instead of holding charges** | With held charges, a JIT position of 99× the pool added after a charged trade, plus a dust swap to trigger the donation, collected **98.99%** of them in one risk-free transaction. | Donate each charge in the same swap to the LPs in range for it. A JIT LP must be in range during the charged trade and bear its price move; a regression test shows a sniper now collects **0%**. It also cut the gas overhead below 40k. |
 
