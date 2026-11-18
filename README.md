@@ -367,6 +367,7 @@ To rehearse first, fork Unichain Sepolia locally (`anvil --fork-url https://sepo
 ## Security and limitations
 
 - **Routing.** Hooks that return a swap delta need the Uniswap routing allowlist to receive routed flow. The hook is non-upgradeable, needs no hookData, and the Quoter equals settlement, as the allowlist requires.
+- **Quotes on an idle pool.** The quoter equals settlement in the same block. Across blocks, a charged quote on a pool whose window has long closed drifts down by about 2e-6 of the output per minute, because the pending collapse folds the idle time into σ. Integrators should quote with a small slippage tolerance, never `amountOutMin = quote` (PWT-12).
 - **Owner.** The owner can set a pool's parameters only before the pool is initialised; it has no power over live pools or funds.
 - **Rounding.** Charges round up, in favour of LPs; the math library clamps the integral to `[0, path length]`, so approximation error can never make a charge negative or exceed the cap.
 - **Cross-window splitting.** An arbitrageur can still spread a move over several windows; each window's dead zone is free. The window length bounds this.
