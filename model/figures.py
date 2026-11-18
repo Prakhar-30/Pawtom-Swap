@@ -140,7 +140,7 @@ def gas(mode):
     t = THEMES[mode]
     fig, ax = figure(t, 8, 3.6)
     groups = ["Original design\n(held charges)", "Shipped\n(immediate donation)"]
-    first, later = [96.7, 38.6], [49.1, 39.7]
+    first, later = [96.7, 39.6], [49.1, 39.6]
     y = [1.0, 0.0]
     h = 0.34
     b1 = ax.barh([v + h / 2 + 0.02 for v in y], first, height=h, color=t["s1"], label="first swap in a window")

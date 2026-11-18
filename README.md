@@ -184,12 +184,12 @@ Overhead against a plain v4 pool, measured with cold storage as on a real chain 
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/img/gas-dark.png">
-  <img alt="Bar chart: extra gas per swap. Original design 96.7k first swap and 49.1k later swap; shipped design about 38.5k and 39.6k, both under the 40k target" src="assets/img/gas-light.png" width="760">
+  <img alt="Bar chart: extra gas per swap. Original design 96.7k first swap and 49.1k later swap; shipped design about 39.6k each, both under the 40k target" src="assets/img/gas-light.png" width="760">
 </picture>
 
 | Swap | Original design | Shipped |
 |---|---:|---:|
-| First swap in a window (collapse + charge) | 96.7k | **38.5k** |
+| First swap in a window (collapse + charge) | 96.7k | **39.6k** |
 | Later swap in a window (charge) | 49.1k | **39.6k** |
 
 ### Six years of real ETH/USDC through the hook
@@ -372,7 +372,7 @@ To rehearse first, fork Unichain Sepolia locally (`anvil --fork-url https://sepo
 - **Cross-window splitting.** An arbitrageur can still spread a move over several windows; each window's dead zone is free. The window length bounds this.
 - **Volatility manipulation.** Wash trading to move σ pays fees and charges, and σ is clamped to `[sigmaMin, sigmaMax]`.
 - **Model results.** The backtest has no gas, idealised arbitrage, non-strategic pools, fixed 40× concentration and an assumed retail intensity. The next validation step is replaying real Uniswap ETH/USDC swaps with real ordering.
-- **Review.** An internal security review (Slither plus a manual vulnerability checklist) is in [`audit/2026-11-internal-review.md`](audit/2026-11-internal-review.md): five findings fixed, the rest acknowledged as by-design or bounded. It is **not a professional audit**.
+- **Review.** An internal security review (Slither plus a manual vulnerability checklist) is in [`audit/2026-11-internal-review.md`](audit/2026-11-internal-review.md): six findings fixed, the rest acknowledged as by-design or bounded. It is **not a professional audit**.
 
 ## Repository layout
 
