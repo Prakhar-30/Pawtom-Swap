@@ -1,0 +1,26 @@
+{
+  "symbol": "UNIUSDT",
+  "from": "2025-11-01",
+  "to": "2026-10-31",
+  "minutes": 525599,
+  "fee_pips": 2700,
+  "sigma_per_minute_bps_robust": 8.488978187831647,
+  "sigma_per_minute_bps_stdev": 13.643064099468345,
+  "dead_zone_bps": 27.0,
+  "packet_width_bps": 8.488978187831647,
+  "minutes_inside_dead_zone": 0.9536833213152993,
+  "minutes_two_widths_beyond_dead_zone": 0.01200725267742138,
+  "days_with_volatility_inside_band": 0.9725274725274725,
+  "params": {
+    "capPips": 6000,
+    "kW": 1000000000000000000,
+    "kZ": 1000000000000000000,
+    "alpha": 83333333333333,
+    "intervalMin": 60,
+    "intervalMax": 60,
+    "kT": 314406599549317504,
+    "sigma0": 109592237159299,
+    "sigmaMin": 36530745719766,
+    "sigmaMax": 328776711477897
+  }
+}

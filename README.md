@@ -373,6 +373,18 @@ Other classes from the overview: USDC/USDT 1 bp (`f₀` = 0.9 bps, `c` = 3 bps, 
 
 **Choosing `T`.** A typical move within one window should exceed the dead zone, or an arbitrageur can follow the CEX price in steps that each stay inside it and pay nothing; for ETH that happens below about 25 s. In Milionis, Moallemi and Roughgarden's fee model the chance of an arbitrage trade reaches 50% at `T ≈ 2(γ/σ)²`, about 50 s for ETH, and the backtest measures every 60 s, so 30–120 s is the sensible range. The adaptive window keeps the move per window constant as volatility changes, but it hasn't been backtested, so the fixed 60 s window is the default.
 
+### Calibrating other pairs
+
+[`model/calibrate.py`](model/calibrate.py) derives a pool's parameters from any Binance pair's minute prices. It measures robust volatility (1.4826 × the median absolute minute return, so crash minutes do not set the everyday level), sets the dead zone from the fee tier, and prints a `PawtomHook.Params` literal. Calibrated sets for three pairs are in [`script/base/PawtomConfig.sol`](script/base/PawtomConfig.sol), and `PawtomConfigTest` checks the hook accepts each one:
+
+| Pair (Nov 2025 – Oct 2026) | LP fee | Minute volatility | Minutes inside the dead zone | Days inside the σ band |
+|---|---:|---:|---:|---:|
+| ETH/USDC (`ethUsdc5bpsCalibrated`) | 4.5 bps | 4.74 bps | 62% | 96% |
+| BTC/USDC (`btcUsdc5bps`) | 4.5 bps | 3.57 bps | 72% | 96% |
+| UNI/USDC (`uniUsdc30bps`, cap 60 bps) | 27 bps | 8.49 bps | 95% | 97% |
+
+The ETH/USDC defaults (`ethUsdc5bps`, σ0 = 7 bps a minute) come from the backtest's six years; the last twelve months were calmer. On a wide fee tier the dead zone covers almost every minute's move, so the charge falls only on large moves.
+
 ## Prior art and what is new
 
 Charging the trades that move a pool's price away from a recent reference, and paying that to LPs, is not a new idea. Here is how Pawtom relates to the designs closest to it.
@@ -518,6 +530,7 @@ model/history.py                         daily replay vectors with expected on-c
 model/verify_replay.py                   check an on-chain replay against the model
 model/backtest.py                        six-year competition backtest
 model/real_swaps.py                      real Unichain swaps re-priced with Pawtom: who would pay
+model/calibrate.py                       calibrate parameters for any pair from minute prices
 model/figures.py                         README figures
 assets/img/                              figures and animation (light and dark)
 audit/2026-11-internal-review.md         internal security review
