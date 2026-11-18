@@ -57,12 +57,16 @@ class Pool:
     fee as modelled here: a swap continuing the previous window's move pays the base fee plus that move, one against
     it the base fee minus it, floored at 0)."""
 
-    def __init__(self, name, fee, price, cap=0.0, k_w=1.0, k_z=1.0, mech=None):
+    def __init__(self, name, fee, price, cap=0.0, k_w=1.0, k_z=1.0, mech=None, adaptive=None):
         self.name = name
         self.fee = fee
         self.cap = cap
         self.mech = mech or ("pawtom" if cap > 0.0 else "plain")
         self.last_move = 0.0  # directional: the previous window's log-price move
+        # adaptive: (T_min, T_max) in minutes; the window is clamp((k_T z / sigma)^2), sigma per minute, k_T = 1.5.
+        # Minute data cannot resolve windows under a minute, so T_min is at least 1.
+        self.adaptive = adaptive
+        self.interval = 1
         self.k_w, self.k_z = k_w, k_z
         self.s = math.sqrt(price)
         self.L = CONCENTRATION * CAPITAL / (2.0 * self.s)
@@ -91,6 +95,8 @@ class Pool:
     def touch(self, window):
         if self.mech == "plain" or window == self.last_window:
             return
+        if self.adaptive and self.last_window is not None and window < self.last_window + self.interval:
+            return
         if self.mech in ("linear", "directional"):  # a new anchor each window; no volatility estimate
             if self.last_window is not None:
                 self.last_move = self.u() - self.mu
@@ -106,6 +112,9 @@ class Pool:
             self.sigma2 = min(max(self.sigma2, self.smin2), self.smax2)
         self.mu = self.u()
         self.last_window = window
+        if self.adaptive:
+            t = (1.5 * self.k_z * self.fee) ** 2 / self.sigma2  # minutes
+            self.interval = int(round(min(max(t, self.adaptive[0]), self.adaptive[1])))
 
     def rate(self, u0, u1):
         """Charge beyond the base fee, as a fraction of output, for a move u0 -> u1."""
@@ -119,7 +128,7 @@ class Pool:
             same = (u1 > u0) == (self.last_move > 0)
             extra = abs(self.last_move) if same else -min(abs(self.last_move), self.fee)
             return extra
-        w = self.k_w * math.sqrt(self.sigma2)
+        w = self.k_w * math.sqrt(self.sigma2 * self.interval)
         z = self.k_z * self.fee
         return self.cap * away_int(u0, u1, self.mu, w, z) / abs(u1 - u0)
 
@@ -267,6 +276,8 @@ def run(args):
         mine = Pool("Pawtom 4.5 bps + collapse charge", 0.00045, p0, cap=0.004)
     elif experiment == "B":
         mine = Pool("plain 4.5 bps (control)", 0.00045, p0)
+    elif experiment == "F":
+        mine = Pool("Pawtom adaptive window 1-5 min", 0.00045, p0, cap=0.004, adaptive=(1, 5))
     elif experiment == "D":
         mine = Pool("linear anchor surcharge 4.5 bps (Ekubo-style)", 0.00045, p0, mech="linear")
     elif experiment == "E":
@@ -326,7 +337,8 @@ def main():
     ap.add_argument("--retail", type=float, nargs="+", default=[RETAIL_PER_MINUTE],
                     help="average retail orders per minute (one run per value)")
     ap.add_argument("--experiments", nargs="+", default=["A", "B", "C"],
-                    help="A Pawtom, B plain 4.5 bps, C status quo, D linear anchor surcharge, E directional fee")
+                    help="A Pawtom, B plain 4.5 bps, C status quo, D linear anchor surcharge, E directional fee, "
+                         "F Pawtom with an adaptive 1-5 minute window")
     ap.add_argument("--out", default="backtest", help="results file stem in model/results")
     a = ap.parse_args()
     jobs = [(e, s, a.start, a.end, lam) for lam in a.retail for e in a.experiments for s in range(1, a.seeds + 1)]

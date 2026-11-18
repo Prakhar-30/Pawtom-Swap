@@ -40,6 +40,8 @@ FEE = 0.00045
 CAP = 0.004
 K_W = K_Z = 1.0
 WINDOW = 60
+ADAPTIVE = None  # (T_min, T_max): the hook's adaptive window, T = clamp((k_T z / sigma)^2); None = fixed WINDOW
+K_T = 1.5
 SIGMA0 = 0.0007 / math.sqrt(60)
 ALPHA = 0.005 / 60
 SIZE_BUCKETS = [(0, 1_000, "< $1k"), (1_000, 10_000, "$1k-10k"), (10_000, 100_000, "$10k-100k"),
@@ -128,7 +130,7 @@ def analyse(rows, cex=None, basis=None):
     sigma2 = SIGMA0 ** 2
     smin2, smax2 = (SIGMA0 / 3) ** 2, (SIGMA0 * 3) ** 2
     last = None
-    w_len = math.sqrt(WINDOW)
+    window = WINDOW
     by_sender = defaultdict(lambda: [0, 0.0, 0.0, 0])  # swaps, volume USD, charge USD, charged swaps
     by_size = defaultdict(lambda: [0, 0.0, 0.0, 0])
     total = [0, 0.0, 0.0, 0]
@@ -142,13 +144,15 @@ def analyse(rows, cex=None, basis=None):
             continue
         u0 = u_prev
         # Collapse at the first swap of a new window (the pool always has liquidity in range here).
-        if t >= last + WINDOW:
+        if t >= last + window:
             dt = min(t - last, 7 * 86400)
             d = u0 - mu
             keep = (1.0 - ALPHA) ** dt
             sigma2 = keep * sigma2 + (1.0 - keep) * min(d * d / dt, 16.0 * sigma2)
             sigma2 = min(max(sigma2, smin2), smax2)
             mu, last = u0, t
+            if ADAPTIVE:
+                window = min(max((K_T * K_Z * FEE) ** 2 / sigma2, ADAPTIVE[0]), ADAPTIVE[1])
         price = eth_usd(sqrt_p)
         # The Swap event's amounts are the swapper's delta: negative = paid in, positive = received. The charge is
         # taken in the output (as for an exact-input swap, the common case).
@@ -157,7 +161,7 @@ def analyse(rows, cex=None, basis=None):
         vol_usd = abs(a1) / 1e6
         rate = 0.0
         if u1 != u0:
-            w = K_W * math.sqrt(sigma2) * w_len
+            w = K_W * math.sqrt(sigma2) * math.sqrt(window)
             rate = CAP * away_int(u0, u1, mu, w, K_Z * FEE) / abs(u1 - u0)
         charge = rate * max(out_usd, 0.0)
         info = None
