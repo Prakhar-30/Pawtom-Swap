@@ -35,4 +35,32 @@ library PawtomConfig {
             sigmaMax: sigma0 * 3
         });
     }
+
+    // ---------------------------------------------------------------------
+    // History replay (model/history.py, test/PawtomHistory.t.sol, script/04_ReplayHistory.s.sol)
+    // ---------------------------------------------------------------------
+
+    /// @dev The replay pool differs from a production pool by tick spacing, so both can exist for one pair.
+    int24 internal constant REPLAY_TICK_SPACING = 60;
+    /// @dev Full-range liquidity of the replay pool (both tokens 18 decimals).
+    uint128 internal constant REPLAY_LIQUIDITY = 1e24;
+
+    /// @notice Time-compressed parameters for replaying daily history: one day of history = one 1 s window, so
+    ///         sigma is the daily ETH volatility (3.5%) and the EWMA weight is per day. Must match REPLAY_PARAMS in
+    ///         model/history.py.
+    function replayParams() internal pure returns (PawtomHook.Params memory) {
+        uint64 sigma0 = 0.035e18;
+        return PawtomHook.Params({
+            capPips: 4000,
+            kW: 1e18,
+            kZ: 1e18,
+            alpha: 0.005e18,
+            intervalMin: 1,
+            intervalMax: 1,
+            kT: 1.5e18,
+            sigma0: sigma0,
+            sigmaMin: sigma0 / 3,
+            sigmaMax: 0.105e18
+        });
+    }
 }
