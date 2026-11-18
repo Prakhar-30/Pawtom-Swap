@@ -1,0 +1,8 @@
+import type { Config } from "@react-router/dev/config";
+
+// Static SPA with pre-rendered marketing and docs routes: the landing page ships as HTML (fast first paint, no
+// theme flash), and the app routes hydrate on the client, where the wallet providers live.
+export default {
+  ssr: false,
+  prerender: ["/"],
+} satisfies Config;
