@@ -170,7 +170,9 @@ def swap(zero_for_one, amount, exact_in=True, limit=None, label=""):
         assert exact_in, "exact-output with native ETH in is not supported by this harness"
         value = ["--value", str(amount)]
     rc = json.loads(cast("send", ROUTER, fn, str(amount), lim, str(zero_for_one).lower(), KEY, "0x", ME, deadline,
-                         *value, "--private-key", PK, "--rpc-url", RPC, "--json"))
+                         *value, "--gas-limit", "3000000", "--private-key", PK, "--rpc-url", RPC, "--json"))
+    # A fixed, generous gas limit: a lagging RPC node can estimate against an older state (OP-stack chains charge
+    # only the gas used).
     assert rc["status"] == "0x1", f"swap reverted: {rc['transactionHash']}"
     return analyze(rc["transactionHash"], label)
 
