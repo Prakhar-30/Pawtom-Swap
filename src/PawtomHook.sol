@@ -73,6 +73,7 @@ contract PawtomHook is BaseHook {
     int256 internal constant LN_2_POW_96 = 66542129333754749704; // 96 * ln(2), 1e18
     uint256 internal constant MAX_GAP = 7 days; // bounds the elapsed time folded into sigma
     uint256 internal constant MAX_INTERVAL = 1 days;
+    uint256 internal constant MIN_SIGMA = 1e9; // keeps sigma^2 (1e18 fixed point) non-zero
     bytes32 internal constant U_START_SLOT = keccak256("pawtom.uStart");
 
     /// @notice May set a pool's parameters before it is initialised; has no other powers.
@@ -84,6 +85,7 @@ contract PawtomHook is BaseHook {
     mapping(PoolId => Accrued) public accrued;
 
     constructor(IPoolManager _poolManager, address _owner, Params memory _defaultParams) BaseHook(_poolManager) {
+        if (_owner == address(0)) revert NotOwner();
         _validate(_defaultParams, 0);
         owner = _owner;
         defaultParams = _defaultParams;
@@ -164,8 +166,8 @@ contract PawtomHook is BaseHook {
 
         State memory s = state[id];
         if (block.timestamp >= uint256(s.lastCollapse) + s.interval) {
-            _donateAccrued(key, id);
             _collapse(id, key.fee, s, u);
+            _donateAccrued(key, id);
         }
 
         bytes32 slot = _uStartSlot(id);
@@ -220,10 +222,10 @@ contract PawtomHook is BaseHook {
             (uint256 a0, uint256 a1) = specifiedIs0 ? (uint256(0), charge) : (charge, uint256(0));
             poolManager.donate(key, a0, a1, "");
         } else {
-            poolManager.mint(address(this), currency.toId(), charge);
             Accrued storage acc = accrued[id];
             if (specifiedIs0) acc.amount1 += uint128(charge);
             else acc.amount0 += uint128(charge);
+            poolManager.mint(address(this), currency.toId(), charge);
         }
     }
 
@@ -241,13 +243,13 @@ contract PawtomHook is BaseHook {
     function _widths(uint256 kW, uint256 kZ, State memory s, uint24 fee) internal pure returns (int256 w, int256 z) {
         uint256 sigma = FixedPointMathLib.sqrt(uint256(s.sigma2) * WAD);
         uint256 sqrtT = FixedPointMathLib.sqrt(uint256(s.interval) * WAD * WAD);
-        w = int256(kW * sigma / WAD * sqrtT / WAD);
+        w = int256(kW * sigma * sqrtT / (WAD * WAD));
         if (w == 0) w = 1;
         z = _deadZone(kZ, fee);
     }
 
     function _deadZone(uint256 kZ, uint24 fee) internal pure returns (int256) {
-        return int256(kZ * uint256(fee) * (WAD / PIPS) / WAD);
+        return int256(kZ * fee / PIPS);
     }
 
     /// @dev Fixed when intervalMin == intervalMax, else (kT * z / sigma)^2 seconds clamped to the bounds.
@@ -270,7 +272,7 @@ contract PawtomHook is BaseHook {
 
         uint256 d = FixedPointMathLib.dist(u, int256(s.muC));
         uint256 keep = FixedPointMathLib.rpow(WAD - p.alpha, dt, WAD);
-        uint256 sigma2 = (keep * s.sigma2 + (WAD - keep) * (d * d / WAD / dt)) / WAD;
+        uint256 sigma2 = (keep * s.sigma2 + (WAD - keep) * (d * d / (WAD * dt))) / WAD;
 
         uint256 min2 = uint256(p.sigmaMin) * p.sigmaMin / WAD;
         uint256 max2 = uint256(p.sigmaMax) * p.sigmaMax / WAD;
@@ -293,22 +295,23 @@ contract PawtomHook is BaseHook {
         if (poolManager.getLiquidity(id) == 0) return;
 
         delete accrued[id];
+        emit Donated(id, a.amount0, a.amount1);
         poolManager.donate(key, a.amount0, a.amount1, "");
         if (a.amount0 > 0) poolManager.burn(address(this), key.currency0.toId(), a.amount0);
         if (a.amount1 > 0) poolManager.burn(address(this), key.currency1.toId(), a.amount1);
-        emit Donated(id, a.amount0, a.amount1);
     }
 
     function _uStartSlot(PoolId id) internal pure returns (bytes32) {
         return keccak256(abi.encode(id, U_START_SLOT));
     }
 
+    /// @dev kW, kZ and kT are uint64, so at most ~18.4 (1e18 fixed point).
     function _validate(Params memory p, uint24 fee) internal pure {
         if (
-            p.capPips == 0 || uint256(p.capPips) + fee >= PIPS || p.kW == 0 || p.kW > 100e18 || p.kZ > 100e18
-                || p.alpha > WAD || p.sigmaMin == 0 || p.sigmaMin > p.sigma0 || p.sigma0 > p.sigmaMax
-                || p.sigmaMax > WAD || p.intervalMin == 0 || p.intervalMin > p.intervalMax
-                || p.intervalMax > MAX_INTERVAL || (p.intervalMin != p.intervalMax && (p.kT == 0 || p.kT > 100e18))
+            p.capPips == 0 || uint256(p.capPips) + fee >= PIPS || p.kW == 0 || p.alpha > WAD || p.sigmaMin < MIN_SIGMA
+                || p.sigmaMin > p.sigma0 || p.sigma0 > p.sigmaMax || p.sigmaMax > WAD || p.intervalMin == 0
+                || p.intervalMin > p.intervalMax || p.intervalMax > MAX_INTERVAL
+                || (p.intervalMin != p.intervalMax && p.kT == 0)
         ) {
             revert InvalidParams();
         }

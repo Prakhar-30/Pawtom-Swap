@@ -172,6 +172,45 @@ contract PawtomHookTest is PawtomFixture {
         vm.prank(hookOwner);
         vm.expectRevert(PawtomHook.InvalidParams.selector);
         hook.setPoolParams(k, p);
+
+        // Below 1e9, sigmaMin^2 rounds to zero in 1e18 fixed point (see test_adaptiveWindow_survivesSigmaFloor).
+        p = adaptiveParams();
+        p.sigmaMin = 1e9 - 1;
+        vm.prank(hookOwner);
+        vm.expectRevert(PawtomHook.InvalidParams.selector);
+        hook.setPoolParams(k, p);
+    }
+
+    function test_constructor_rejectsZeroOwner() public {
+        vm.expectRevert(PawtomHook.NotOwner.selector);
+        deployCodeTo(
+            "PawtomHook.sol:PawtomHook",
+            abi.encode(poolManager, address(0), defaultParams()),
+            address(uint160(hookFlags()) ^ (0x5555 << 144))
+        );
+    }
+
+    /// @dev Regression: with sigmaMin small enough that sigma^2 rounds to zero, the adaptive window divided by zero
+    ///      at every collapse and bricked the pool. Validation now requires sigmaMin >= 1e9; at that floor, a pool
+    ///      whose volatility decays to the minimum keeps collapsing and swapping.
+    function test_adaptiveWindow_survivesSigmaFloor() public {
+        PoolKey memory k = PoolKey(currency0, currency1, FEE, 60, IHooks(address(hook)));
+        PawtomHook.Params memory p = adaptiveParams();
+        p.sigmaMin = 1e9;
+        p.sigma0 = 1e9;
+        p.intervalMax = 1 days;
+        vm.prank(hookOwner);
+        hook.setPoolParams(k, p);
+        poolManager.initialize(k, Constants.SQRT_PRICE_1_1);
+        addFullRange(k, LIQUIDITY, address(this));
+        for (uint256 i; i < 5; i++) {
+            vm.roll(block.number + 1);
+            vm.warp(block.timestamp + 1 days);
+            swapExactIn(k, i % 2 == 0, 1e12);
+        }
+        (, uint32 interval,, uint104 sigma2) = hook.state(k.toId());
+        assertEq(sigma2, 1, "sigma^2 sits at the 1e18-fixed-point floor");
+        assertEq(interval, 1 days, "window clamps at intervalMax instead of dividing by zero");
     }
 
     // ------------------------------------------------------------------
