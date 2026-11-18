@@ -36,6 +36,10 @@ contract PawtomConfigTest is PawtomFixture {
         _check(PawtomConfig.ethUsdc5bps(), PawtomConfig.LP_FEE, 12);
     }
 
+    function test_config_ethUsdc5bpsAdaptive() public {
+        _check(PawtomConfig.ethUsdc5bpsAdaptive(), PawtomConfig.LP_FEE, 18);
+    }
+
     function test_config_ethUsdc5bpsCalibrated() public {
         _check(PawtomConfig.ethUsdc5bpsCalibrated(), PawtomConfig.LP_FEE, 14);
     }
