@@ -466,9 +466,11 @@ a.pos-row:hover {
   .pos-row {
     grid-template-columns: minmax(0, 1fr) auto;
   }
-  .pos-share,
+  .pos-share {
+    grid-column: 1;
+  }
   .pos-id {
-    grid-column: 1 / -1;
+    justify-self: end;
   }
 }
 @media (max-width: 600px) {
@@ -477,5 +479,63 @@ a.pos-row:hover {
   }
   .pool-cta {
     grid-column: 1 / -1;
+  }
+}
+
+/* Portfolio: the same card and fact strip as the pool, then positions, then swaps. */
+.pf-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--s-4);
+}
+.pf-head h1 {
+  font-size: var(--t-xl);
+}
+.skeleton-text {
+  width: 6ch;
+}
+.seg-compact {
+  grid-template-columns: auto auto;
+}
+.seg-compact .seg-btn {
+  min-height: 32px;
+}
+.portfolio-gate {
+  max-width: 600px;
+  width: 100%;
+  margin: var(--s-6) auto 0;
+  justify-items: center;
+  text-align: center;
+  gap: var(--s-3);
+  padding: var(--s-6) var(--s-5);
+}
+.portfolio-gate h1 {
+  font-size: var(--t-xl);
+  text-wrap: balance;
+}
+.portfolio-gate > p {
+  color: var(--ink-2);
+  max-width: 44ch;
+}
+.gate-lookup {
+  width: 100%;
+  margin-top: var(--s-4);
+  padding-top: var(--s-4);
+  border-top: 1px solid var(--line);
+  display: grid;
+  gap: var(--s-2);
+  text-align: left;
+}
+.gate-or {
+  font-size: var(--t-sm);
+  color: var(--muted);
+}
+
+@media (max-width: 480px) {
+  .empty-actions {
+    display: grid;
+    width: 100%;
   }
 }

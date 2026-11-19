@@ -15,18 +15,6 @@
 .dash-empty h1 {
   font-size: var(--t-2xl);
 }
-.dash-glyph {
-  color: var(--contour-index);
-}
-.dash-lede {
-  color: var(--ink-2);
-  font-size: var(--t-lg);
-}
-.dash-or {
-  color: var(--muted);
-  font-size: var(--t-sm);
-}
-
 .addr-form {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
@@ -61,11 +49,6 @@
   align-items: end;
   gap: var(--s-4);
 }
-.dash-addr {
-  font-size: var(--t-xl);
-  letter-spacing: -0.01em;
-  font-weight: 600;
-}
 .dash-sub {
   font-size: var(--t-xs);
   color: var(--muted);
@@ -73,21 +56,6 @@
 .dash-sub a {
   color: var(--muted);
   word-break: break-all; /* a 42-character address may wrap anywhere; sentences may not */
-}
-.dash-head-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--s-2);
-  align-items: center;
-}
-.dash-head-actions .addr-form {
-  width: 360px;
-}
-
-.roles {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: var(--s-4);
 }
 .role,
 .panel {
@@ -105,25 +73,6 @@
   font-size: var(--t-md);
   letter-spacing: -0.01em;
 }
-.role dl {
-  margin: 0;
-  display: grid;
-  gap: var(--s-2);
-}
-.role dl div {
-  display: flex;
-  justify-content: space-between;
-  gap: var(--s-4);
-  font-size: var(--t-sm);
-}
-.role dt {
-  color: var(--muted);
-}
-.role dd {
-  margin: 0;
-  font-weight: 600;
-  text-align: right;
-}
 .lp-figure {
   color: var(--lp);
 }
@@ -132,14 +81,6 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
-}
-.check {
-  display: inline-flex;
-  gap: var(--s-2);
-  align-items: center;
-  font-size: var(--t-sm);
-  color: var(--ink-2);
-  min-height: 44px;
 }
 .panel-empty {
   padding: var(--s-4) 0;
@@ -195,93 +136,9 @@
 .tx-link {
   color: var(--ink-2);
 }
-
-.positions {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  gap: var(--s-3);
-}
-.position {
-  padding: var(--s-4);
-  border-radius: calc(var(--r-card) - var(--s-2));
-  background: var(--bg);
-  display: grid;
-  gap: var(--s-2);
-}
-.pos-meta {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--s-3);
-  align-items: baseline;
-  font-size: var(--t-sm);
-}
-.pos-state {
-  color: var(--muted);
-}
-.position[data-in] .pos-state {
-  color: var(--ink-2);
-}
-.pos-share {
-  margin-left: auto;
-  color: var(--lp);
-  font-weight: 600;
-}
-.range {
-  position: relative;
-  height: 10px;
-  border-radius: 5px;
-  background: var(--line);
-}
-.range-band {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  border-radius: 5px;
-  background: var(--muted);
-}
-.position[data-in] .range-band {
-  background: var(--lp);
-}
-.range-now {
-  position: absolute;
-  top: -5px;
-  width: 2px;
-  height: 20px;
-  margin-left: -1px;
-  background: var(--measure);
-  border-radius: 1px;
-}
-.range-scale {
-  display: flex;
-  justify-content: space-between;
-  font-size: var(--t-xs);
-  color: var(--muted);
-}
-
-.watch {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--s-2);
-}
-.watch a {
-  display: inline-block;
-  padding: 6px 10px;
-  border-radius: var(--r-control);
-  background: var(--bg);
-  font-size: var(--t-sm);
-  text-decoration: none;
-}
-
-@media (max-width: 760px) {
-  .roles {
-    grid-template-columns: 1fr;
-  }
-  .dash-head-actions .addr-form {
-    width: 100%;
-  }
+/* Numbers line up by right alignment (proportional figures: this face's tabular set widens "." and ","). The first
+   column is a time and stays left. */
+.table th.n,
+.table td.num:not(:first-child) {
+  text-align: right;
 }

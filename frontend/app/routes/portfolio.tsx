@@ -1,14 +1,15 @@
-import "../styles/dashboard.css";
+import "../styles/pool.css";
 
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { getAddress, isAddress } from "viem";
 import { useAccount } from "wagmi";
-import { EXPLORER, USDC, WETH } from "../lib/contracts";
+import { EXPLORER } from "../lib/contracts";
 import { resolveAddress, useMyPositions, useMySwaps, type MySwap } from "../lib/dashboard";
 import { formatAmount } from "../lib/quote";
 import { usePool } from "../lib/usePool";
-import { PawGlyph } from "../components/PawGlyph";
+import { PawtomEmpty } from "../components/art/Scenes";
+import { PositionRow, PositionSkeleton } from "../components/pool/PositionRow";
 import { useConnect } from "../components/wallet/Providers";
 
 export const meta = () => [{ title: "Portfolio on Pawtom" }];
@@ -69,21 +70,24 @@ function Empty() {
     if (isConnected && address) nav(`/portfolio/${address}`, { replace: true });
   }, [isConnected, address, nav]);
   return (
-    <main className="dash dash-empty">
-      <PawGlyph size={64} className="dash-glyph" />
-      <h1>See what an address paid and earned</h1>
-      <p className="dash-lede">
-        Swaps through Pawtom and the charge each one paid, and liquidity positions with the share of every charge they
-        receive. Read-only: paste any address, no wallet needed.
-      </p>
-      <AddressForm />
-      <p className="dash-or">
-        or{" "}
-        <button type="button" className="text-link as-button" onClick={() => connect()}>
-          connect a wallet
-        </button>{" "}
-        to open your own.
-      </p>
+    <main className="dash">
+      <section className="panel portfolio-gate" aria-labelledby="gate-title">
+        <PawtomEmpty size={160} />
+        <h1 id="gate-title">Your swaps and positions, in one place</h1>
+        <p>Connect to see the charges your swaps paid to LPs, and the share of every charge your positions earn.</p>
+        <div className="empty-actions">
+          <button type="button" className="btn btn-primary" onClick={() => connect()}>
+            Connect a wallet
+          </button>
+          <Link to="/swap?in=USDC&amount=1000" className="btn" viewTransition>
+            Try a simulated swap
+          </Link>
+        </div>
+        <div className="gate-lookup">
+          <p className="gate-or">Or look up any address, read-only</p>
+          <AddressForm />
+        </div>
+      </section>
     </main>
   );
 }
@@ -93,14 +97,14 @@ function SwapRow({ s }: { s: MySwap }) {
   const charged = s.charge0 > 0n || s.charge1 > 0n;
   return (
     <tr data-charged={charged || undefined}>
-      <td className="tnum">{new Date(s.time * 1000).toLocaleString("en-GB", { dateStyle: "short", timeStyle: "short" })}</td>
-      <td className="tnum">
+      <td className="num">{new Date(s.time * 1000).toLocaleString("en-GB", { dateStyle: "short", timeStyle: "short" })}</td>
+      <td className="num">
         {usdcPaid ? `${formatAmount(abs(s.usdc), 6, 2)} USDC` : `${formatAmount(abs(s.weth), 18, 5)} WETH`}
       </td>
-      <td className="tnum">
+      <td className="num">
         {usdcPaid ? `${formatAmount(abs(s.weth), 18, 5)} WETH` : `${formatAmount(abs(s.usdc), 6, 2)} USDC`}
       </td>
-      <td className="tnum charge-cell">
+      <td className="num charge-cell">
         {charged
           ? [s.charge0 > 0n ? `${formatAmount(s.charge0, 6, 4)} USDC` : "", s.charge1 > 0n ? `${formatAmount(s.charge1, 18, 6)} WETH` : ""]
               .filter(Boolean)
@@ -116,7 +120,7 @@ function SwapRow({ s }: { s: MySwap }) {
   );
 }
 
-export default function Dashboard() {
+export default function Portfolio() {
   const params = useParams();
   const raw = params.address ?? "";
   const address = isAddress(raw) ? getAddress(raw) : null;
@@ -135,85 +139,98 @@ export default function Dashboard() {
       </main>
     );
 
-  const rows = (swaps.data ?? []).filter((s) => !chargedOnly || s.charge0 > 0n || s.charge1 > 0n);
   const all = swaps.data ?? [];
+  const isCharged = (s: MySwap) => s.charge0 > 0n || s.charge1 > 0n;
+  const rows = chargedOnly ? all.filter(isCharged) : all;
   const paid0 = all.reduce((a, s) => a + s.charge0, 0n);
   const paid1 = all.reduce((a, s) => a + s.charge1, 0n);
-  const charged = all.filter((s) => s.charge0 > 0n || s.charge1 > 0n).length;
+  const charged = all.filter(isCharged).length;
   const pos = positions.data ?? [];
   const inRange = pos.filter((p) => p.inRange);
   const share = inRange.reduce((a, p) => a + p.share, 0);
   const isMe = me?.toLowerCase() === address.toLowerCase();
+  const paidText = paid0 === 0n && paid1 === 0n ? "None" : [paid0 > 0n ? `${formatAmount(paid0, 6, 2)} USDC` : "", paid1 > 0n ? `${formatAmount(paid1, 18, 5)} WETH` : ""].filter(Boolean).join(" + ");
+  const facts: [string, string | null][] = [
+    ["Swaps", swaps.isLoading ? null : String(all.length)],
+    ["Charged", swaps.isLoading ? null : String(charged)],
+    ["Paid to LPs", swaps.isLoading ? null : paidText],
+    ["In range", positions.isLoading || !pool ? null : `${inRange.length} of ${pos.length}`],
+    ["Share of charges", positions.isLoading || !pool ? null : `${(share * 100).toFixed(share > 0 && share < 0.01 ? 3 : 1)}%`],
+  ];
 
   return (
     <main className="dash">
-      <header className="dash-head">
-        <div>
-          <h1 className="mono dash-addr">{isMe ? "Your dashboard" : short(address)}</h1>
-          <p className="dash-sub">
-            <a href={`${EXPLORER}/address/${address}`} target="_blank" rel="noreferrer" className="mono">
-              {address}
-            </a>
-          </p>
+      <section className="pool-card" aria-labelledby="pf-title">
+        <div className="pf-head">
+          <div>
+            <h1 id="pf-title">{isMe ? "Your portfolio" : `Portfolio of ${short(address)}`}</h1>
+            <p className="pool-sub">
+              {isMe ? <span className="mono">{short(address)}</span> : "Read-only view."}{" "}
+              <a href={`${EXPLORER}/address/${address}`} target="_blank" rel="noreferrer" className="text-link">
+                View on the explorer
+              </a>
+            </p>
+          </div>
+          {isMe ? (
+            <Link to="/pool/new" className="btn btn-primary pool-cta" viewTransition>
+              New position
+            </Link>
+          ) : null}
         </div>
-      </header>
+        <dl className="pool-facts">
+          {facts.map(([k, v]) => (
+            <div key={k}>
+              <dt>{k}</dt>
+              <dd className="num">{v ?? <span className="skeleton skeleton-text" />}</dd>
+            </div>
+          ))}
+        </dl>
+      </section>
 
-      <section className="roles" aria-label="Summary">
-        <div className="role">
-          <h2>As a trader</h2>
-          {swaps.isLoading ? (
-            <span className="skeleton" />
-          ) : (
-            <dl>
-              <div>
-                <dt>Swaps through Pawtom</dt>
-                <dd className="num">{all.length}</dd>
-              </div>
-              <div>
-                <dt>Charged</dt>
-                <dd className="num">{charged}</dd>
-              </div>
-              <div>
-                <dt>Charges paid to LPs</dt>
-                <dd className="num">
-                  {formatAmount(paid0, 6, 4)} USDC, {formatAmount(paid1, 18, 6)} WETH
-                </dd>
-              </div>
-            </dl>
-          )}
-        </div>
-        <div className="role">
-          <h2>As a liquidity provider</h2>
-          {positions.isLoading || !pool ? (
-            <span className="skeleton" />
-          ) : (
-            <dl>
-              <div>
-                <dt>Positions in the Pawtom pool</dt>
-                <dd className="num">{pos.length}</dd>
-              </div>
-              <div>
-                <dt>In range now</dt>
-                <dd className="num">{inRange.length}</dd>
-              </div>
-              <div>
-                <dt>Share of each charge, now</dt>
-                <dd className="num lp-figure">{(share * 100).toFixed(share < 0.01 ? 3 : 1)}%</dd>
-              </div>
-            </dl>
-          )}
-        </div>
+      <section className="panel" aria-labelledby="pos-title">
+        <header className="panel-head">
+          <h2 id="pos-title">Liquidity positions</h2>
+        </header>
+        {positions.isLoading || !pool ? (
+          <PositionSkeleton />
+        ) : positions.isError ? (
+          <p className="panel-empty">Could not read positions right now. It retries on its own.</p>
+        ) : pos.length === 0 ? (
+          <div className="panel-empty">
+            <p>No positions in the Pawtom pool{isMe ? " yet. A position earns the LP fee plus every Pawtom charge while the price is in its range." : "."}</p>
+            {isMe ? (
+              <Link to="/pool/new" className="text-link" viewTransition>
+                Open a position
+              </Link>
+            ) : null}
+          </div>
+        ) : (
+          <ul className="pos-list" aria-label="Positions">
+            {pos.map((p) => (
+              <PositionRow key={p.tokenId.toString()} p={p} pool={pool} />
+            ))}
+          </ul>
+        )}
       </section>
 
       <section className="panel" aria-labelledby="swaps-title">
         <header className="panel-head">
           <h2 id="swaps-title">Swaps</h2>
-          <label className="check">
-            <input type="checkbox" checked={chargedOnly} onChange={(e) => setChargedOnly(e.target.checked)} /> Charged only
-          </label>
+          <div className="seg seg-compact" role="radiogroup" aria-label="Filter swaps">
+            {(
+              [
+                [false, "All"],
+                [true, "Charged"],
+              ] as const
+            ).map(([v, label]) => (
+              <button key={label} type="button" role="radio" aria-checked={chargedOnly === v} className="seg-btn" data-on={chargedOnly === v || undefined} onClick={() => setChargedOnly(v)}>
+                {label}
+              </button>
+            ))}
+          </div>
         </header>
         {swaps.isLoading ? (
-          <div className="table-skeleton">
+          <div className="table-skeleton" aria-busy="true">
             {Array.from({ length: 4 }, (_, i) => (
               <span key={i} className="skeleton" />
             ))}
@@ -222,10 +239,12 @@ export default function Dashboard() {
           <p className="panel-empty">Could not read history from Blockscout. It retries on its own.</p>
         ) : rows.length === 0 ? (
           <div className="panel-empty">
-            <p>{all.length === 0 ? "No swaps through the Pawtom pool from this address yet." : "No charged swaps."}</p>
-            <Link to="/swap" className="text-link">
-              Make a swap
-            </Link>
+            <p>{all.length === 0 ? "No swaps through the Pawtom pool from this address yet." : "None of these swaps paid a charge: each stayed inside the dead zone."}</p>
+            {all.length === 0 ? (
+              <Link to="/swap" className="text-link">
+                Make a swap
+              </Link>
+            ) : null}
           </div>
         ) : (
           <div className="table-wrap scroll-mask">
@@ -233,9 +252,9 @@ export default function Dashboard() {
               <thead>
                 <tr>
                   <th>Time</th>
-                  <th>Paid</th>
-                  <th>Received</th>
-                  <th>Charge to LPs</th>
+                  <th className="n">Paid</th>
+                  <th className="n">Received</th>
+                  <th className="n">Charge to LPs</th>
                   <th>Tx</th>
                 </tr>
               </thead>
@@ -247,56 +266,8 @@ export default function Dashboard() {
             </table>
           </div>
         )}
-        <p className="panel-foot">Pawtom swaps among the address's latest 200 transactions (up to 25 shown), read from Blockscout until the indexer ships.</p>
+        <p className="panel-foot">The latest 200 transactions from this address are scanned for Pawtom swaps.</p>
       </section>
-
-      <section className="panel" aria-labelledby="pos-title">
-        <header className="panel-head">
-          <h2 id="pos-title">Liquidity</h2>
-        </header>
-        {positions.isLoading || !pool ? (
-          <div className="table-skeleton">
-            <span className="skeleton" />
-            <span className="skeleton" />
-          </div>
-        ) : pos.length === 0 ? (
-          <p className="panel-empty">No positions in the Pawtom pool. Positions minted through the v4 PositionManager appear here.</p>
-        ) : (
-          <ul className="positions">
-            {pos.map((p) => {
-              const lo = Math.min(p.tickLower, pool.tick - 1);
-              const hi = Math.max(p.tickUpper, pool.tick + 1);
-              const pad = (hi - lo) * 0.15 || 10;
-              const a = lo - pad;
-              const span = hi + pad - a;
-              const x = (t: number) => `${(((t - a) / span) * 100).toFixed(2)}%`;
-              return (
-                <li key={p.tokenId.toString()} className="position" data-in={p.inRange || undefined}>
-                  <div className="pos-meta">
-                    <span className="mono">#{p.tokenId.toString()}</span>
-                    <span className="pos-state">{p.inRange ? "In range: earns charges" : "Out of range: earns nothing now"}</span>
-                    <span className="num pos-share">{p.inRange ? `${(p.share * 100).toFixed(p.share < 0.01 ? 3 : 1)}% of each charge` : ""}</span>
-                  </div>
-                  <div className="range" aria-label={`Range ticks ${p.tickLower} to ${p.tickUpper}, pool at ${pool.tick}`}>
-                    <span className="range-band" style={{ left: x(p.tickLower), width: `calc(${x(p.tickUpper)} - ${x(p.tickLower)})` }} />
-                    <span className="range-now" style={{ left: x(pool.tick) }} />
-                  </div>
-                  <div className="range-scale tnum">
-                    <span>tick {p.tickLower}</span>
-                    <span>pool at {pool.tick}</span>
-                    <span>tick {p.tickUpper}</span>
-                  </div>
-                </li>
-              );
-            })}
-          </ul>
-        )}
-        <p className="panel-foot">
-          Share is this position's part of the pool's in-range liquidity: the part of every charge it receives while the price stays in its range.
-          Token amounts: {USDC.symbol}/{WETH.symbol}.
-        </p>
-      </section>
-
     </main>
   );
 }

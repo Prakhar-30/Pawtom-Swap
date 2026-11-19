@@ -6,9 +6,7 @@ import { PawtomEmpty } from "../components/art/Scenes";
 import { useConnect } from "../components/wallet/Providers";
 import { displayPrice } from "../lib/chain";
 import { useMyPositions } from "../lib/dashboard";
-import { amountsForLiquidity, sqrtFromX96 } from "../lib/liquidity";
-import { priceRangeForTicks } from "../lib/pool";
-import { formatAmount } from "../lib/quote";
+import { PositionRow, PositionSkeleton } from "../components/pool/PositionRow";
 import { usePool } from "../lib/usePool";
 import { useAnalytics } from "../lib/analytics";
 
@@ -85,17 +83,7 @@ function Positions() {
         </div>
       </section>
     );
-  if (q.isLoading || !pool)
-    return (
-      <div className="pos-list">
-        {Array.from({ length: 2 }, (_, i) => (
-          <div key={i} className="pos-row">
-            <span className="skeleton" />
-            <span className="skeleton" />
-          </div>
-        ))}
-      </div>
-    );
+  if (q.isLoading || !pool) return <PositionSkeleton />;
   const rows = q.data ?? [];
   if (!rows.length)
     return (
@@ -108,32 +96,11 @@ function Positions() {
         </Link>
       </section>
     );
-  const sqrtP = sqrtFromX96(pool.sqrtPriceX96);
   return (
     <ul className="pos-list" aria-label="Your positions">
-      {rows.map((p) => {
-        const r = priceRangeForTicks(p.tickLower, p.tickUpper);
-        const amt = amountsForLiquidity(sqrtP, p.tickLower, p.tickUpper, Number(p.liquidity));
-        return (
-          <li key={p.tokenId.toString()}>
-            <Link to={`/pool/${p.tokenId}`} className="pos-row" viewTransition>
-              <span className="pos-main">
-                <span className="pos-range num">
-                  {fmtP(r.min)} to {fmtP(r.max)} <span className="pos-unit">USDC per WETH</span>
-                </span>
-                <span className="pos-amounts num">
-                  {formatAmount(BigInt(Math.floor(amt.amount0)), 6, 2)} USDC and {formatAmount(BigInt(Math.floor(amt.amount1)), 18, 5)} WETH
-                </span>
-              </span>
-              <span className="status-pill" data-in={p.inRange || undefined}>
-                <i aria-hidden /> {p.inRange ? "In range" : "Out of range"}
-              </span>
-              <span className="num pos-share">{p.inRange ? `${(p.share * 100).toFixed(p.share < 0.01 ? 3 : 1)}% of each charge` : "Earning nothing now"}</span>
-              <span className="pos-id mono">#{p.tokenId.toString()}</span>
-            </Link>
-          </li>
-        );
-      })}
+      {rows.map((p) => (
+        <PositionRow key={p.tokenId.toString()} p={p} pool={pool} />
+      ))}
     </ul>
   );
 }
