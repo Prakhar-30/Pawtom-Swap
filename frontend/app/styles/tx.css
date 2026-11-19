@@ -17,7 +17,7 @@
   top: 8px;
   right: 8px;
   bottom: 8px;
-  width: min(440px, calc(100vw - 16px));
+  width: min(440px, calc(100% - 16px));
   border-radius: var(--r-card);
   border: 1px solid var(--line);
 }
@@ -215,4 +215,8 @@
 .tx-sheet,
 .tx-body {
   overscroll-behavior: contain; /* scrolling inside the sheet never scrolls the page behind it */
+}
+/* A review row's label stays on one line; a long value wraps under its own right edge. */
+.review-row span:first-child {
+  white-space: nowrap;
 }

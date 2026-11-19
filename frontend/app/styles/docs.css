@@ -51,11 +51,11 @@
   font-weight: 650;
   color: var(--muted);
   margin-bottom: var(--s-1);
-  padding-left: 10px;
+  padding-left: 12px;
 }
 .nav-link {
   display: block;
-  padding: 7px 10px;
+  padding: 8px 12px;
   border-radius: 8px;
   font-size: var(--t-sm);
   color: var(--ink-2);
@@ -131,7 +131,7 @@
 .doc-body code {
   font-family: var(--font-mono);
   font-size: 0.86em;
-  padding: 1px 5px;
+  padding: 0 4px;
   border-radius: var(--r-sm);
   background: var(--surface);
   border: 1px solid var(--line);
@@ -192,7 +192,7 @@ h3:hover .anchor {
 }
 .copy {
   min-height: 32px;
-  padding: 0 10px;
+  padding: 0 12px;
   border-radius: var(--r-inset);
   border: 1px solid var(--line-strong);
   background: var(--surface);
@@ -230,7 +230,7 @@ h3:hover .anchor {
 }
 .docs-toc a {
   display: block;
-  padding: 5px 10px;
+  padding: 4px 12px;
   border-left: 2px solid var(--line);
   font-size: var(--t-xs);
   color: var(--muted);
@@ -359,4 +359,83 @@ h3:hover .anchor {
 .copy[data-done] {
   color: var(--ink); /* ink, not green: green means value paid to LPs */
   border-color: currentColor;
+}
+
+/* The swap sequence diagram: drawn at its own width; on a phone it scrolls inside its frame, never the page. */
+.sq-wrap {
+  margin: var(--s-5) 0;
+  padding: var(--s-4);
+  border-radius: var(--r-card);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  overflow-x: auto;
+}
+.sq {
+  display: block;
+  width: 100%;
+  min-width: 600px; /* scales down a little in the docs column; below this, it scrolls in its frame */
+  height: auto;
+}
+.sq text {
+  font-family: var(--font-text);
+}
+.sq-name {
+  font-size: 14px;
+  font-weight: 650;
+  fill: var(--ink);
+}
+.sq-sub,
+.sq-guard,
+.sq-legend text {
+  font-size: 12px;
+  fill: var(--muted);
+}
+.sq-label {
+  font-size: 12px;
+  fill: var(--ink-2);
+}
+.sq-mono {
+  font-family: var(--font-mono) !important;
+}
+.sq-accent {
+  fill: var(--accent-text);
+  font-weight: 600;
+}
+.sq-lp {
+  fill: var(--lp);
+  font-weight: 600;
+}
+.sq-eyebrow {
+  font-size: 11px;
+  fill: var(--muted);
+}
+.sq-life {
+  stroke: var(--line-strong);
+  stroke-dasharray: 3 3;
+}
+.sq-bar {
+  fill: var(--line);
+  stroke: var(--muted);
+  stroke-width: 0.8;
+}
+.sq-frame {
+  fill: var(--grid);
+  stroke: var(--line-strong);
+}
+.sq-msg {
+  fill: none;
+  stroke: var(--muted);
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+}
+.sq-msg-accent {
+  stroke: var(--accent-text);
+  stroke-width: 2;
+}
+.sq-msg-lp {
+  stroke: var(--lp);
+  stroke-width: 2;
+}
+.sq-return {
+  stroke-dasharray: 5 4;
 }

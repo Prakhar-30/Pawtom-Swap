@@ -3,6 +3,7 @@ import "../styles/analytics.css";
 
 import * as Tabs from "@radix-ui/react-tabs";
 import { PriceChart, SigmaChart } from "../components/analytics/PriceChart";
+import { LoadError } from "../components/LoadError";
 import { EXPLORER } from "../lib/contracts";
 import { displayPrice } from "../lib/chain";
 import { summarize, useAnalytics, type PoolSwap, type Remeasure } from "../lib/analytics";
@@ -32,7 +33,7 @@ function DirectionChart({ byDirection }: { byDirection: ReturnType<typeof summar
           <div key={r.k} className="bar-row" data-kind={r.k}>
             <span className="bar-label">{r.k === "away" ? "Away from μ" : "Toward μ"}</span>
             <span className="bar-track">
-              <span className="bar-fill" style={{ width: `${(r.per / max) * 100}%` }} />
+              <span className="bar-fill" style={{ transform: `translateX(${(r.per / max) * 100 - 100}%)` }} />
             </span>
             <span className="bar-value num">
               {fmt(r.per, 3)} per 1,000 USDC <span className="bar-sub">({r.count} swaps, {fmt(r.vol, 0)} USDC)</span>
@@ -122,13 +123,26 @@ function RemeasureTable({ remeasures }: { remeasures: Remeasure[] }) {
   );
 }
 
-export default function AnalyticsPage() {
-  const { data: a, isLoading, isError, isFetching, dataUpdatedAt } = useAnalytics();
-  const { data: pool } = usePool();
+/** "Updated N s ago" ticks on its own, so the page and its charts don't re-render every second. */
+function DataAge({ updatedAt, refreshing }: { updatedAt: number; refreshing: boolean }) {
   const now = useNow();
+  const age = updatedAt ? Math.max(0, now - Math.floor(updatedAt / 1000)) : null;
+  return (
+    <span className="filter-age num" aria-live="polite">
+      {refreshing ? "Refreshing…" : age !== null ? `Updated ${age} s ago` : ""}
+    </span>
+  );
+}
+
+export default function AnalyticsPage() {
+  const { data: a, isLoading, isError, isFetching, dataUpdatedAt, refetch, failureCount } = useAnalytics();
+  // Say so after the first failed read, while the automatic retries continue.
+  const failed = !a && (isError || failureCount > 0);
+  const { data: pool } = usePool();
+  // The range is anchored to when the data was read, not to a ticking clock.
+  const now = Math.floor((dataUpdatedAt || Date.now()) / 1000);
   const [range, setRange] = useUrlState("range", "All", ["24h", "7d", "All"] as const);
   const [view, setView] = useUrlState("view", "who", ["who", "sigma", "big", "log"] as const);
-  const age = dataUpdatedAt ? Math.max(0, now - Math.floor(dataUpdatedAt / 1000)) : null;
   const span = RANGES.find((r) => r[0] === range)![1];
   const from = now - span;
   const swaps = a ? a.swaps.filter((s) => s.time >= from) : [];
@@ -153,9 +167,7 @@ export default function AnalyticsPage() {
             </button>
           ))}
         </div>
-        <span className="filter-age num" aria-live="polite">
-          {isFetching && a ? "Refreshing…" : age !== null ? `Updated ${age} s ago` : ""}
-        </span>
+        <DataAge updatedAt={dataUpdatedAt} refreshing={isFetching && !!a} />
       </div>
 
       <section className="pool-card" aria-labelledby="an-title">
@@ -189,8 +201,8 @@ export default function AnalyticsPage() {
         ) : null}
       </section>
 
-      {isError && !a ? (
-        <p className="panel-empty">Could not read the pool's history from Blockscout. It retries on its own.</p>
+      {failed ? (
+        <LoadError what="the pool’s history from Blockscout" onRetry={() => refetch({ cancelRefetch: true })} />
       ) : (
         <>
           <section className="panel chart-panel" aria-labelledby="price-title" data-stale={(isFetching && !!a) || undefined}>

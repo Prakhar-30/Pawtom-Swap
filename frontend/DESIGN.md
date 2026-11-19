@@ -279,7 +279,7 @@ figures (`num`), and numeric table columns align by right alignment.
 ## Layout
 
 App pages sit in a centred column (1120 to 1320 px) with a gutter of max(24 px, safe-area inset). Swap and New position
-use the trading layout: the context (mechanism map, range chart) on the left, the action column (440 px) on the right;
+use the trading layout: the context (mechanism map, range chart) on the left, the action column on the right (480 px on Swap, 440 px on New position);
 below 1000 to 1100 px the action column comes first. Pool, Portfolio and Analytics share one header card (pair marks or
 title, then a five-fact strip divided by hairlines) followed by panels. A single filter row (Analytics' range) sits
 above everything it scopes. The landing is a full-bleed live map with the title block and legend set into it, then a

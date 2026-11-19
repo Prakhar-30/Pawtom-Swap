@@ -4,6 +4,9 @@ import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 import { SurveyMap, type MapParams } from "../components/SurveyMap";
 import { HowItWorks } from "../components/HowItWorks";
+import { Tagline } from "../components/Tagline";
+import { ReviewPreview } from "../components/ReviewPreview";
+import { FAQ, faqId } from "../lib/faq";
 import { useAnalytics } from "../lib/analytics";
 import { displayPrice } from "../lib/chain";
 import { BPS, chargeRate } from "../lib/pawtom-math";
@@ -68,11 +71,17 @@ function Hero() {
             Provide liquidity
           </Link>
         </div>
-        <p className="title-foot">A Uniswap v4 hook, live on Unichain Sepolia. Drag the paw across the map, or <a href="#how" className="text-link">see how it works</a>.</p>
+        <p className="title-foot">
+          <b className="num">2,190 of 2,190</b> replayed swaps matched the model, on the live hook. Drag the paw across the map, or{" "}
+          <a href="#how" className="text-link">
+            see how it works
+          </a>
+          .
+        </p>
       </div>
 
       <div className="legend" role="group" aria-labelledby="legend-title" aria-live="polite">
-        <h2 className="legend-title" id="legend-title">Legend, live</h2>
+        <p className="legend-title" id="legend-title">Legend, live</p>
         <dl>
           <div>
             <dt>Price</dt>
@@ -80,7 +89,7 @@ function Hero() {
           </div>
           <div>
             <dt>From μ</dt>
-            <dd className="num">{data ? (due ? "re-measured at the next swap" : fmtBps(fromMu, true)) : <span className="skeleton" />}</dd>
+            <dd className="num">{data ? (due ? "measured again at the next swap" : fmtBps(fromMu, true)) : <span className="skeleton" />}</dd>
           </div>
           <div>
             <dt>Your move</dt>
@@ -110,7 +119,10 @@ function SplitChart() {
   const py = (v: number) => 20 + (1 - v) * ((H - 56) / 0.55);
   const linear = SPLIT.map((v, i) => `${i ? "L" : "M"}${px(i + 1).toFixed(1)} ${py(v).toFixed(1)}`).join("");
   return (
-    <figure className="chart">
+    <figure className="chart" aria-labelledby="split-title">
+      <h3 className="chart-title" id="split-title">
+        Splitting a +40 bps move into 1 to 20 swaps saves nothing with Pawtom
+      </h3>
       <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Share of the one-swap charge kept when a 40 bps move is split into up to 20 swaps: Pawtom keeps 99.97 percent, a linear anchor surcharge falls to 52 percent">
         {[1, 0.75, 0.5].map((v) => (
           <g key={v} className="chart-grid">
@@ -127,7 +139,6 @@ function SplitChart() {
         <text x={px(20)} y={py(0.99969) - 10} textAnchor="end" className="series-label pawtom">Pawtom 99.97%</text>
         <text x={px(20)} y={py(0.5248) - 10} textAnchor="end" className="series-label">Linear surcharge 52%</text>
       </svg>
-      <figcaption>A +40 bps move split into 1 to 20 swaps. Pawtom charges the path, so splitting saves nothing.</figcaption>
     </figure>
   );
 }
@@ -135,7 +146,7 @@ function SplitChart() {
 function Evidence() {
   return (
     <section className="evidence" aria-labelledby="evidence-title">
-      <h2 id="evidence-title">The evidence, including where it falls short</h2>
+      <h2 id="evidence-title">Backtests and an on-chain replay, including where they fall short</h2>
       <div className="evidence-grid">
         <SplitChart />
         <div className="evidence-facts">
@@ -196,17 +207,44 @@ const ROUTES = [
   { to: "/docs/integrating", title: "Integrate", body: "Attach the hook to your own v4 pool, with the parameters and the calibration tool." },
 ];
 
+function LandingFaq() {
+  return (
+    <section className="lfaq" aria-labelledby="faq-title">
+      <h2 id="faq-title">Questions before you try it</h2>
+      <dl className="lfaq-list">
+        {FAQ.filter((f) => f.landing).map(({ q, a }) => (
+          <div key={q} id={faqId(q)}>
+            <dt>{q}</dt>
+            <dd>{a}</dd>
+          </div>
+        ))}
+      </dl>
+      <p className="lfaq-more">
+        <Link to="/docs/faq" className="text-link">
+          All questions
+        </Link>
+      </p>
+    </section>
+  );
+}
+
 function Close() {
   return (
     <section className="close" aria-labelledby="close-title">
-      <h2 id="close-title">Swap, provide liquidity, or build on the hook</h2>
+      <div className="close-cta">
+        <h2 id="close-title">See the charge on a real pool before you sign anything</h2>
+        <div className="title-actions">
+          <Link to="/swap" className="btn btn-primary" viewTransition>
+            Try a swap, no wallet needed
+          </Link>
+        </div>
+        <p className="close-note">Test tokens only. A simulation sends nothing, and a real swap shows the charge for review first.</p>
+      </div>
       <ul className="route-cards">
         {ROUTES.map((r) => (
           <li key={r.to}>
             <Link to={r.to} className="route-card" viewTransition>
-              <span className="route-title">
-                {r.title} <span aria-hidden>→</span>
-              </span>
+              <span className="route-title">{r.title}</span>
               <span className="route-body">{r.body}</span>
             </Link>
           </li>
@@ -235,7 +273,10 @@ export default function Home() {
       <Hero />
       <LiveStrip />
       <HowItWorks />
+      <ReviewPreview />
+      <Tagline />
       <Evidence />
+      <LandingFaq />
       <Close />
       <Footer />
     </main>

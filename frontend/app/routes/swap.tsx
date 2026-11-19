@@ -2,7 +2,8 @@ import "../styles/swap.css";
 
 import * as Tabs from "@radix-ui/react-tabs";
 import { useQuery } from "@tanstack/react-query";
-import { useDeferredValue, useEffect, useRef, useState } from "react";
+import { memo, useDeferredValue, useEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { useSearchParams } from "react-router";
 import { SurveyMap } from "../components/SurveyMap";
 import { SwapButton } from "../components/swap/SwapButton";
@@ -29,7 +30,8 @@ function useSize<T extends HTMLElement>(fallback = { width: 640, height: 420 }) 
   return { ref, ...size };
 }
 
-function CurveTab({ quote, w, z, cap }: { quote?: Quote; w: number; z: number; cap: number }) {
+// The tabs take stable props, so the page's one-second clock does not re-render them.
+const CurveTab = memo(function CurveTab({ quote, w, z, cap }: { quote?: Quote; w: number; z: number; cap: number }) {
   // K(x) beyond the dead zone, with this swap's path shaded: the shaded area over the path length is avgK.
   const W = 560;
   const H = 240;
@@ -74,9 +76,9 @@ function CurveTab({ quote, w, z, cap }: { quote?: Quote; w: number; z: number; c
       </figcaption>
     </figure>
   );
-}
+});
 
-function SwapsTab() {
+const SwapsTab = memo(function SwapsTab() {
   const { data, isLoading, isError } = useRecentSwaps();
   if (isLoading)
     return (
@@ -120,7 +122,7 @@ function SwapsTab() {
       })}
     </ul>
   );
-}
+});
 
 export default function SwapPage() {
   const { data: pool } = usePool();
@@ -154,13 +156,28 @@ export default function SwapPage() {
   });
   const quote = amount && amount > 0n ? q.data : undefined;
   const quoteAge = q.dataUpdatedAt && quote ? Math.max(0, now - Math.floor(q.dataUpdatedAt / 1000)) : null;
-  const quoteError = q.isError ? "No quote: the amount is larger than the pool can fill in its range." : null;
+  // Say why an entered amount can't be quoted, instead of leaving "Enter an amount" with a number in the field.
+  const typedToken = exactIn ? tokenIn : tokenOut;
+  const typed = deferred.trim().replace(/,/g, "");
+  const inputError =
+    typed && amount === null && /^\d*\.\d+$/.test(typed) && typed.split(".")[1].length > typedToken.decimals
+      ? `${typedToken.symbol} has ${typedToken.decimals} decimal places; that amount is too precise.`
+      : typed && amount === 0n
+        ? "Enter an amount above zero."
+        : null;
+  const quoteError = inputError ?? (q.isError ? "No quote: the amount is larger than the pool can fill in its range." : null);
 
   const flip = () => {
-    setTokenIn(tokenOut);
-    setExactIn(true);
-    setText(quote ? formatAmount(exactIn ? quote.amountOut : quote.amountIn, tokenOut.decimals) : text);
-    setSimulated(null);
+    const apply = () => {
+      setTokenIn(tokenOut);
+      setExactIn(true);
+      setText(quote ? formatAmount(exactIn ? quote.amountOut : quote.amountIn, tokenOut.decimals) : text);
+      setSimulated(null);
+    };
+    // The token chips carry view-transition names, so flipping moves USDC and WETH past each other.
+    const doc = document as Document & { startViewTransition?: (cb: () => void) => unknown };
+    if (doc.startViewTransition && !matchMedia("(prefers-reduced-motion: reduce)").matches) doc.startViewTransition(() => flushSync(apply));
+    else apply();
   };
 
   // The map and the card are one control: dragging the paw sets the amount that moves the price that far.

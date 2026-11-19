@@ -11,6 +11,7 @@ import { usePool } from "../lib/usePool";
 import { useUrlState } from "../lib/urlState";
 import { PawtomEmpty } from "../components/art/Scenes";
 import { PositionRow, PositionSkeleton } from "../components/pool/PositionRow";
+import { LoadError } from "../components/LoadError";
 import { useConnect } from "../components/wallet/Providers";
 
 export const meta = () => [{ title: "Portfolio on Pawtom" }];
@@ -204,10 +205,10 @@ export default function Portfolio() {
         <header className="panel-head">
           <h2 id="pos-title">Liquidity positions</h2>
         </header>
-        {positions.isLoading || !pool ? (
+        {!positions.data && (positions.isError || positions.failureCount > 0) ? (
+          <LoadError what="positions" onRetry={() => positions.refetch({ cancelRefetch: true })} />
+        ) : positions.isLoading || !pool ? (
           <PositionSkeleton />
-        ) : positions.isError ? (
-          <p className="panel-empty">Could not read positions right now. It retries on its own.</p>
         ) : pos.length === 0 ? (
           <div className="panel-empty">
             <p>No positions in the Pawtom pool{isMe ? " yet. A position earns the LP fee plus every Pawtom charge while the price is in its range." : "."}</p>
@@ -220,7 +221,7 @@ export default function Portfolio() {
         ) : (
           <ul className="pos-list" aria-label="Positions">
             {pos.map((p) => (
-              <PositionRow key={p.tokenId.toString()} p={p} pool={pool} />
+              <PositionRow key={p.tokenId.toString()} p={p} pool={pool} owner={address} />
             ))}
           </ul>
         )}
@@ -242,14 +243,14 @@ export default function Portfolio() {
             ))}
           </div>
         </header>
-        {swaps.isLoading ? (
+        {!swaps.data && (swaps.isError || swaps.failureCount > 0) ? (
+          <LoadError what="swap history from Blockscout" onRetry={() => swaps.refetch({ cancelRefetch: true })} />
+        ) : swaps.isLoading ? (
           <div className="table-skeleton" aria-busy="true">
             {Array.from({ length: 4 }, (_, i) => (
               <span key={i} className="skeleton" />
             ))}
           </div>
-        ) : swaps.isError ? (
-          <p className="panel-empty">Could not read history from Blockscout. It retries on its own.</p>
         ) : rows.length === 0 ? (
           <div className="panel-empty">
             <p>{all.length === 0 ? "No swaps through the Pawtom pool from this address yet." : "None of these swaps paid a charge: each stayed inside the dead zone."}</p>

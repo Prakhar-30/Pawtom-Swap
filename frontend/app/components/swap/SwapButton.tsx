@@ -172,7 +172,7 @@ export function SwapButton({ quote, slippage, onSimulate, onSwapped, loading }: 
               </div>
               <ReviewRow
                 label="Pawtom charge"
-                value={q.rate > 0 ? `${formatAmount(q.charge, chargeTok.decimals)} ${chargeTok.symbol} to LPs (${rateBps(q.rate).toFixed(1)} bps)` : "None, inside the dead zone"}
+                value={q.rate > 0 ? `${formatAmount(q.charge, chargeTok.decimals)}\u00a0${chargeTok.symbol} to LPs (${rateBps(q.rate).toFixed(1)}\u00a0bps)` : "None, inside the dead zone"}
                 strong={q.rate > 0}
               />
               <ReviewRow label="LP fee" value="4.5 bps" />

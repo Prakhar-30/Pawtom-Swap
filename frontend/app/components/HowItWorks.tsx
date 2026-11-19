@@ -14,14 +14,14 @@ const STEPS = [
   {
     Art: BeatUncertainty,
     kicker: "Heisenberg",
-    title: "Normal drift is free",
+    title: "The dead zone: normal drift is free",
     body: "Over a window of T seconds, a normal move is about w = σ√T, from the pool's own volatility. Moves inside the dead zone, equal to the 4.5 bps LP fee, pay nothing extra.",
   },
   {
     Art: BeatPayment,
     kicker: "Uniswap v4",
     title: "Moves beyond it pay LPs, in the same swap",
-    body: "The charge rises with distance from μ, capped at 40 bps. The hook takes it in afterSwap and donates it to in-range liquidity before the swap ends.",
+    body: "The charge rises with distance from μ, capped at 40 bps. The hook takes it in afterSwap and donates it to the liquidity in range before the swap ends.",
   },
 ] as const;
 

@@ -78,7 +78,8 @@ export default function PositionPage() {
       </nav>
       <header className="pp-head">
         <div>
-          <h1 className="num">
+          {/* The same name as the row it came from: the range travels from the list into this heading. */}
+          <h1 className="num" style={{ viewTransitionName: `pos-${pos.tokenId}` }}>
             {fmtP(r.min)} to {fmtP(r.max)} <span className="pos-unit">USDC per WETH</span>
           </h1>
           <p className="pool-sub">
@@ -111,6 +112,7 @@ export default function PositionPage() {
             lower={pos.lower}
             upper={pos.upper}
             status={bandStatus}
+            onRetry={() => bandsQ.refetch()}
           />
         </section>
         <div className="pp-side">

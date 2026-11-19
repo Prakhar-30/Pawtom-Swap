@@ -46,7 +46,7 @@
   border: 2px solid var(--surface);
 }
 .pair-marks .token-mark + .token-mark {
-  margin-left: -10px;
+  margin-left: -8px;
 }
 .pool-facts {
   margin: 0;
@@ -129,8 +129,8 @@ a.pos-row:hover {
 .status-pill {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 4px 10px;
+  gap: 8px;
+  padding: 4px 12px;
   border-radius: var(--r-chip);
   background: var(--surface);
   border: 1px solid var(--line);
@@ -238,7 +238,6 @@ a.pos-row:hover {
   border: 1px solid transparent;
 }
 .price-input:focus-within {
-  border-color: var(--line-strong);
   background: var(--raised);
 }
 .pi-label {

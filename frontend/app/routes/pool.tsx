@@ -99,7 +99,7 @@ function Positions() {
   return (
     <ul className="pos-list" aria-label="Your positions">
       {rows.map((p) => (
-        <PositionRow key={p.tokenId.toString()} p={p} pool={pool} />
+        <PositionRow key={p.tokenId.toString()} p={p} pool={pool} owner={address!} />
       ))}
     </ul>
   );
