@@ -2,11 +2,12 @@ import "../styles/docs.css";
 
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { Link, NavLink, useParams } from "react-router";
-import { toast } from "sonner";
 import { ADDR, EXPLORER, USDC, WETH } from "../lib/contracts";
 import { DOCS, REPO, renderDoc, type TocItem } from "../lib/docs";
 import { BPS, avgK, kernel } from "../lib/pawtom-math";
 import { POSITION_MANAGER } from "../lib/dashboard";
+import { useTheme } from "../lib/theme";
+import { Pawtom } from "../components/art/Pawtom";
 
 export const meta = ({ params }: { params: { slug?: string } }) => {
   const page = DOCS.find((d) => d.slug === (params.slug ?? ""));
@@ -71,17 +72,25 @@ function CurveWidget() {
 /* ---------- Pages written in TSX ---------- */
 
 function Copy({ value }: { value: string }) {
+  // Feedback at the point of action: the button itself says "Copied" for a moment.
+  const [done, setDone] = useState(false);
+  useEffect(() => {
+    if (!done) return;
+    const t = setTimeout(() => setDone(false), 1400);
+    return () => clearTimeout(t);
+  }, [done]);
   return (
     <button
       type="button"
       className="copy"
+      data-done={done || undefined}
       onClick={() => {
         navigator.clipboard?.writeText(value);
-        toast("Copied");
+        setDone(true);
       }}
       aria-label={`Copy ${value}`}
     >
-      Copy
+      <span aria-live="polite">{done ? "Copied" : "Copy"}</span>
     </button>
   );
 }
@@ -99,7 +108,7 @@ function Introduction() {
         <li>Moves within the dead zone, equal to the LP fee, pay only the LP fee.</li>
         <li>Beyond it, each part of the path pays a share K = 1 − exp(−x²/2w²) of a 40 bps cap, with w = σ√T measured from the pool's own volatility.</li>
         <li>The charge is donated to in-range LPs before the swap ends. Moves back toward μ are free.</li>
-        <li>Splitting a move into many swaps does not lower the charge: the charge is an integral over the path.</li>
+        <li>Splitting a move into many swaps doesn’t lower the charge: the charge is an integral over the path.</li>
       </ul>
       <h2 id="where-next">Where next</h2>
       <ul>
@@ -123,10 +132,10 @@ function Faq() {
     ["Do I need a wallet to use the site?", "No. Every page reads the chain directly. You can simulate any swap. A wallet is only needed to send one."],
     ["Why did my small swap pay a charge?", "The charge depends on where the price is relative to μ, not on trade size. A small swap that starts beyond the dead zone and pushes further away pays."],
     ["Why did my big swap pay nothing?", "It either stayed within the dead zone of μ, or it moved the price back toward μ. Moves toward the measured price are free."],
-    ["When does μ change?", "At the first swap after the window has passed, and only while the pool has liquidity in range. There is no timer: a quiet pool keeps its μ until someone swaps."],
-    ["Where does the charge go?", "To the liquidity in range at that moment, in the same swap, through the PoolManager's donate. If no liquidity is in range it is held and donated at the next re-measure."],
+    ["When does μ change?", "At the first swap after the window has passed, and only while the pool has liquidity in range. There’s no timer: a quiet pool keeps its μ until someone swaps."],
+    ["Where does the charge go?", "To the liquidity in range at that moment, in the same swap, through the PoolManager's donate. If no liquidity is in range, the hook holds it and donates it at the next re-measure."],
     ["Can I avoid it by splitting my trade?", "No. The charge is an integral over the price path within a window, so one swap or twenty through the same prices pay the same total."],
-    ["Is this audited?", <>Internally, with 16 findings: 9 fixed, 7 acknowledged. See the <Link to="/docs/audit">internal review</Link>. There is no external audit yet.</>],
+    ["Is this audited?", <>Internally, with 16 findings: 9 fixed, 7 acknowledged. See the <Link to="/docs/audit">internal review</Link>. There’s no external audit yet.</>],
     ["Are these real tokens?", "No. Everything runs on the Unichain Sepolia testnet with test USDC and test WETH that have no value."],
   ];
   return (
@@ -233,6 +242,34 @@ function useActiveHeading(ids: string[]) {
   return active;
 }
 
+/** The docs' own header: the docs are a separate area, kept apart from the app's navigation. */
+function DocsHeader() {
+  const { theme, toggle } = useTheme();
+  return (
+    <header className="docs-header">
+      <Link to="/docs" className="brand" aria-label="Pawtom docs home">
+        <Pawtom size={24} />
+        <span className="wordmark" translate="no">Pawtom</span>
+        <span className="docs-label">Docs</span>
+      </Link>
+      <div className="docs-header-right">
+        <button type="button" className="icon-btn" onClick={toggle} aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} theme`}>
+          <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden>
+            {theme === "dark" ? (
+              <path d="M12 4V2M12 22v-2M4 12H2m20 0h-2M6.3 6.3 4.9 4.9m14.2 14.2-1.4-1.4M6.3 17.7l-1.4 1.4M19.1 4.9l-1.4 1.4M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0Z" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+            ) : (
+              <path d="M20.5 14.2A8.5 8.5 0 0 1 9.8 3.5a8.5 8.5 0 1 0 10.7 10.7Z" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" />
+            )}
+          </svg>
+        </button>
+        <Link to="/swap" className="btn btn-primary btn-sm" viewTransition>
+          Open the app
+        </Link>
+      </div>
+    </header>
+  );
+}
+
 export default function Docs() {
   const { slug = "" } = useParams();
   const page = DOCS.find((d) => d.slug === slug) ?? DOCS[0];
@@ -250,7 +287,9 @@ export default function Docs() {
   const groups = ["Start", "Mechanism", "Build", "Trust"] as const;
 
   return (
-    <div className="docs">
+    <>
+    <DocsHeader />
+    <main id="main" className="docs">
       <nav className="docs-nav" aria-label="Docs">
         {groups.map((g) => (
           <div key={g} className="nav-group">
@@ -283,7 +322,7 @@ export default function Docs() {
           )}
         </div>
       </article>
-      <aside className="docs-toc" aria-label="On this page">
+      <nav className="docs-toc" aria-label="On this page">
         {toc.length ? (
           <>
             <p className="nav-group-title">On this page</p>
@@ -298,7 +337,8 @@ export default function Docs() {
             </ul>
           </>
         ) : null}
-      </aside>
-    </div>
+      </nav>
+    </main>
+    </>
   );
 }

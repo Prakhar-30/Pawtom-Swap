@@ -23,9 +23,10 @@ async function getLogs(address: string, topic0: Hex, topic1: Hex): Promise<RawLo
     toBlock: "latest",
   });
   const r = await fetch(`${API}?${q}`);
-  if (!r.ok) throw new Error(`Blockscout ${r.status}`);
-  const j = (await r.json()) as { result: RawLog[] | null };
-  return j.result ?? [];
+  const j = (await r.json().catch(() => ({ result: null }))) as { result: RawLog[] | null; message?: string };
+  // "No records found" comes back as an empty list; a rate limit comes back as result: null. Never show the second as zero.
+  if (!r.ok || !Array.isArray(j.result)) throw new Error(j.message ?? `Blockscout ${r.status}`);
+  return j.result;
 }
 
 // Event topics: Swap and Donate on the PoolManager, Collapse on the hook.
@@ -154,5 +155,35 @@ export async function loadAnalytics(): Promise<Analytics> {
 }
 
 export function useAnalytics() {
-  return useQuery({ queryKey: ["analytics"], queryFn: loadAnalytics, staleTime: 30_000, refetchInterval: 60_000 });
+  return useQuery({
+    queryKey: ["analytics"],
+    queryFn: loadAnalytics,
+    staleTime: 60_000,
+    refetchInterval: 90_000,
+    retry: 5,
+    retryDelay: (n) => Math.min(30_000, 1500 * 2 ** n),
+  });
+}
+
+/** Totals and the away/toward split for any slice of swaps, so a time range re-scopes every number together. */
+export function summarize(swaps: PoolSwap[]) {
+  const byDirection = {
+    away: { volumeUsdc: 0, chargeUsdc: 0, count: 0 },
+    toward: { volumeUsdc: 0, chargeUsdc: 0, count: 0 },
+  };
+  for (const s of swaps) {
+    if (s.direction === "unknown") continue;
+    byDirection[s.direction].volumeUsdc += s.volumeUsdc;
+    byDirection[s.direction].chargeUsdc += s.chargeUsdc;
+    byDirection[s.direction].count += 1;
+  }
+  return {
+    totals: {
+      swaps: swaps.length,
+      charged: swaps.filter((s) => s.chargeUsdc > 0).length,
+      chargeUsdc: swaps.reduce((a, s) => a + s.chargeUsdc, 0),
+      volumeUsdc: swaps.reduce((a, s) => a + s.volumeUsdc, 0),
+    },
+    byDirection,
+  };
 }

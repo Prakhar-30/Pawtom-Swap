@@ -6,11 +6,14 @@ import "./styles/wallet.css";
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useState, type ReactNode } from "react";
-import { Links, Meta, Outlet, Scripts, ScrollRestoration, isRouteErrorResponse } from "react-router";
+import { Links, Meta, Outlet, Scripts, ScrollRestoration, isRouteErrorResponse, useLocation } from "react-router";
 import type { Route } from "./+types/root";
+import * as Tooltip from "@radix-ui/react-tooltip";
 import { Toaster } from "sonner";
 import { TopBar } from "./components/TopBar";
 import { WalletProviders } from "./components/wallet/Providers";
+import { ChainBar } from "./components/wallet/AccountButton";
+import { NotFound } from "./components/NotFound";
 import { CommandProvider } from "./components/CommandMenu";
 import { MobileTabBar } from "./components/MobileTabBar";
 
@@ -34,8 +37,8 @@ export function Layout({ children }: { children: ReactNode }) {
       <head>
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-        <meta name="theme-color" content="#eef1ec" media="(prefers-color-scheme: light)" />
-        <meta name="theme-color" content="#0d1412" media="(prefers-color-scheme: dark)" />
+        <meta name="theme-color" content="#f0f2f5" media="(prefers-color-scheme: light)" />
+        <meta name="theme-color" content="#1b1f27" media="(prefers-color-scheme: dark)" />
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
         <Meta />
         <Links />
@@ -56,24 +59,35 @@ export default function App() {
   return (
     <QueryClientProvider client={client}>
       <WalletProviders>
+        <Tooltip.Provider>
         <CommandProvider>
-          <TopBar />
-          <Outlet />
-          <MobileTabBar />
+          <AppChrome />
         </CommandProvider>
+        </Tooltip.Provider>
         <Toaster position="bottom-center" toastOptions={{ className: "toast" }} />
       </WalletProviders>
     </QueryClientProvider>
   );
 }
 
+/** Docs are a separate area with their own header; the app's top bar and tab bar stay out of it. */
+function AppChrome() {
+  const { pathname } = useLocation();
+  const docs = pathname === "/docs" || pathname.startsWith("/docs/");
+  return (
+    <>
+      <a href="#main" className="skip-link">
+        Skip to content
+      </a>
+      {docs ? null : <TopBar />}
+      {docs ? null : <ChainBar />}
+      <Outlet />
+      {docs ? null : <MobileTabBar />}
+    </>
+  );
+}
+
 export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
   const notFound = isRouteErrorResponse(error) && error.status === 404;
-  return (
-    <main className="error-page">
-      <h1>{notFound ? "Nothing measured here" : "Something broke"}</h1>
-      <p>{notFound ? "This page does not exist." : "Reload the page; if it keeps happening, the RPC may be down."}</p>
-      <a href="/">Back to the pool</a>
-    </main>
-  );
+  return <NotFound crashed={!notFound} />;
 }

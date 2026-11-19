@@ -3,7 +3,8 @@ import "../styles/landing.css";
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 import { SurveyMap, type MapParams } from "../components/SurveyMap";
-import { Beats } from "../components/Beats";
+import { HowItWorks } from "../components/HowItWorks";
+import { useAnalytics } from "../lib/analytics";
 import { displayPrice } from "../lib/chain";
 import { BPS, chargeRate } from "../lib/pawtom-math";
 import { usePool, useNow } from "../lib/usePool";
@@ -63,15 +64,15 @@ function Hero() {
           <Link to="/swap" className="btn btn-primary" viewTransition>
             Try a swap, no wallet needed
           </Link>
-          <a href="#how" className="text-link">
-            How it works
-          </a>
+          <Link to="/pool/new" className="btn" viewTransition>
+            Provide liquidity
+          </Link>
         </div>
-        <p className="title-foot">A Uniswap v4 hook, live on Unichain Sepolia. Drag the paw across the map.</p>
+        <p className="title-foot">A Uniswap v4 hook, live on Unichain Sepolia. Drag the paw across the map, or <a href="#how" className="text-link">see how it works</a>.</p>
       </div>
 
-      <aside className="legend" aria-live="polite">
-        <h2 className="legend-title">Legend, live</h2>
+      <div className="legend" role="group" aria-labelledby="legend-title" aria-live="polite">
+        <h2 className="legend-title" id="legend-title">Legend, live</h2>
         <dl>
           <div>
             <dt>Price</dt>
@@ -95,7 +96,7 @@ function Hero() {
           <span><i className="k-hachure" /> where a move pays</span>
           <span><i className="k-benchmark" /> μ, the measured price</span>
         </div>
-      </aside>
+      </div>
     </section>
   );
 }
@@ -140,18 +141,16 @@ function Evidence() {
         <div className="evidence-facts">
           <div className="fact">
             <p className="fact-num">8–10%</p>
-            <p>less LP loss than a plain pool, over six years of minute data, with retail flow routed to the better price.</p>
+            <p>less LP loss than a plain pool across six years of minute data, with retail routed to the better price.</p>
           </div>
           <div className="fact">
             <p className="fact-num">2,190 of 2,190</p>
-            <p>daily swaps over six years, replayed through the live hook on Unichain Sepolia, matched the model; the total
-              charge agreed to 100.000000%.</p>
+            <p>daily swaps from six years, replayed through the live hook on Unichain Sepolia, matched the model. The total charge agreed to 100.000000%.</p>
           </div>
           <div className="fact fact-caveat">
             <p className="fact-num">About 2×</p>
             <p>
-              On real Unichain flow, swaps that pushed the price away paid about twice as much per dollar as swaps that
-              brought it back. The charge measures distance, not information. Next: a reference that tracks fair value
+              On real Unichain flow, moves away paid about twice as much per dollar as moves back. The charge measures distance, not information. Next: a reference that tracks fair value
               inside the window, without an oracle.
             </p>
           </div>
@@ -164,15 +163,55 @@ function Evidence() {
   );
 }
 
+/** The pool, live: what the hook has actually done on chain. Values wait for the read; nothing is made up. */
+function LiveStrip() {
+  const { data: pool } = usePool();
+  const { data: a } = useAnalytics();
+  const items: [string, string | null][] = [
+    ["Price now", pool ? `${fmtPrice(displayPrice(pool.u))} USDC per WETH` : null],
+    ["Swaps through the hook", a ? a.totals.swaps.toLocaleString("en-US") : null],
+    ["Paid a charge", a ? `${a.totals.charged.toLocaleString("en-US")}` : null],
+    ["Charges paid to LPs", a ? `${a.totals.chargeUsdc.toLocaleString("en-US", { maximumFractionDigits: 2 })} test USDC` : null],
+  ];
+  return (
+    <section className="live-strip" aria-label="The pool, live">
+      <dl>
+        {items.map(([k, v]) => (
+          <div key={k}>
+            <dt>{k}</dt>
+            <dd className="num">{v ?? <span className="skeleton" />}</dd>
+          </div>
+        ))}
+      </dl>
+      <Link to="/analytics" className="text-link">
+        Pool analytics
+      </Link>
+    </section>
+  );
+}
+
+const ROUTES = [
+  { to: "/swap", title: "Trade", body: "Swap test USDC and WETH. The charge is shown before you sign, and a simulation needs no wallet." },
+  { to: "/pool/new", title: "Provide liquidity", body: "Choose a price range and deposit. You earn the LP fee plus every Pawtom charge while in range." },
+  { to: "/docs/integrating", title: "Integrate", body: "Attach the hook to your own v4 pool, with the parameters and the calibration tool." },
+];
+
 function Close() {
   return (
     <section className="close" aria-labelledby="close-title">
-      <h2 id="close-title">Start where you are</h2>
-      <nav className="close-links" aria-label="Next steps">
-        <Link to="/swap">Trade</Link>
-        <Link to="/dashboard">Provide liquidity</Link>
-        <Link to="/docs">Integrate</Link>
-      </nav>
+      <h2 id="close-title">Swap, provide liquidity, or build on the hook</h2>
+      <ul className="route-cards">
+        {ROUTES.map((r) => (
+          <li key={r.to}>
+            <Link to={r.to} className="route-card" viewTransition>
+              <span className="route-title">
+                {r.title} <span aria-hidden>→</span>
+              </span>
+              <span className="route-body">{r.body}</span>
+            </Link>
+          </li>
+        ))}
+      </ul>
     </section>
   );
 }
@@ -192,9 +231,10 @@ function Footer() {
 
 export default function Home() {
   return (
-    <main className="landing">
+    <main id="main" className="landing">
       <Hero />
-      <Beats />
+      <LiveStrip />
+      <HowItWorks />
       <Evidence />
       <Close />
       <Footer />

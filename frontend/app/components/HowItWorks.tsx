@@ -1,0 +1,64 @@
+import { useEffect, useRef, useState } from "react";
+import { BeatMeasurement, BeatPayment, BeatUncertainty, type BeatState } from "./art/Story";
+
+// How it works: three steps side by side (stacked on phones). Each figure plays from idle to active once it is on
+// screen; nothing is pinned or scroll-driven, so every step is readable on its own.
+
+const STEPS = [
+  {
+    Art: BeatMeasurement,
+    kicker: "Schrödinger",
+    title: "The hook measures the price once per window",
+    body: "At the first swap after each window, the hook records the pool price as the reference μ. Until the next window, μ stays put, whatever trades do.",
+  },
+  {
+    Art: BeatUncertainty,
+    kicker: "Heisenberg",
+    title: "Normal drift is free",
+    body: "Over a window of T seconds, a normal move is about w = σ√T, from the pool's own volatility. Moves inside the dead zone, equal to the 4.5 bps LP fee, pay nothing extra.",
+  },
+  {
+    Art: BeatPayment,
+    kicker: "Uniswap v4",
+    title: "Moves beyond it pay LPs, in the same swap",
+    body: "The charge rises with distance from μ, capped at 40 bps. The hook takes it in afterSwap and donates it to in-range liquidity before the swap ends.",
+  },
+] as const;
+
+function Step({ step, i }: { step: (typeof STEPS)[number]; i: number }) {
+  const ref = useRef<HTMLLIElement>(null);
+  const [state, setState] = useState<BeatState>("idle");
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const io = new IntersectionObserver(([e]) => e.isIntersecting && setState("active"), { threshold: 0.55 });
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+  const { Art } = step;
+  return (
+    <li ref={ref} className="hiw-step">
+      <div className="hiw-art">
+        <Art size={480} state={state} />
+      </div>
+      <p className="hiw-kicker">
+        <span className="hiw-n num">{i + 1}</span> {step.kicker}
+      </p>
+      <h3>{step.title}</h3>
+      <p className="hiw-body">{step.body}</p>
+    </li>
+  );
+}
+
+export function HowItWorks() {
+  return (
+    <section className="hiw" id="how" aria-labelledby="how-title">
+      <h2 id="how-title">How the charge works, in three steps</h2>
+      <ol className="hiw-steps">
+        {STEPS.map((s, i) => (
+          <Step key={s.kicker} step={s} i={i} />
+        ))}
+      </ol>
+    </section>
+  );
+}

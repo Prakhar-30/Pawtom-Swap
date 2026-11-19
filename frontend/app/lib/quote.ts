@@ -91,3 +91,11 @@ export function formatAmount(raw: bigint, decimals: number, maxFrac = 6): string
   if (i === 0n && f === "" && v > 0n) f = "0".repeat(maxFrac - 1) + "1";
   return `${neg ? "−" : ""}${i.toLocaleString("en-US")}${f ? "." + f : ""}`;
 }
+
+/** A balance for display: exact below a billion, compact up to a quadrillion (1.404T), then a plain bound. */
+export function formatBalance(raw: bigint, decimals: number): string {
+  const v = Number(raw) / 10 ** decimals;
+  if (v < 1e9) return formatAmount(raw, decimals, decimals === 6 ? 2 : 6);
+  if (v < 1e15) return v.toLocaleString("en-US", { notation: "compact", maximumSignificantDigits: 4 });
+  return "over 1 quadrillion";
+}

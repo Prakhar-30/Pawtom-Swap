@@ -36,7 +36,7 @@
   justify-content: space-between;
   min-height: 36px;
   padding: 0 10px;
-  border-radius: 6px;
+  border-radius: var(--r-tight);
   font-size: var(--t-sm);
   color: var(--ink);
   text-decoration: none;
@@ -63,4 +63,69 @@
   color: var(--ink) !important;
   border: 1px solid var(--line) !important;
   box-shadow: var(--shadow-2) !important;
+}
+
+.account-pop {
+  width: 300px;
+}
+.acct-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.acct-addr {
+  font-weight: 600;
+  font-size: var(--t-md);
+}
+.acct-sub {
+  font-size: var(--t-xs);
+  color: var(--muted);
+  margin-top: -6px;
+}
+.acct-bal {
+  margin: 0;
+  display: grid;
+  gap: 6px;
+  padding: var(--s-3);
+  border-radius: calc(var(--r-card) - var(--s-2));
+  background: var(--bg);
+}
+.acct-bal div {
+  display: flex;
+  justify-content: space-between;
+  font-size: var(--t-sm);
+}
+.acct-bal dt {
+  color: var(--muted);
+}
+.acct-bal dd {
+  margin: 0;
+  font-weight: 600;
+}
+.acct-wide {
+  width: 100%;
+}
+.acct-links {
+  display: grid;
+  border-top: 1px solid var(--line);
+  padding-top: var(--s-2);
+}
+.acct-links a {
+  display: flex;
+  align-items: center;
+  min-height: 36px;
+  padding: 0 var(--s-2);
+  border-radius: 8px;
+  font-size: var(--t-sm);
+  color: var(--ink);
+  text-decoration: none;
+}
+.acct-links a:hover {
+  background: var(--bg);
+}
+.acct-disconnect {
+  justify-self: start;
+  font-size: var(--t-sm);
+  color: var(--danger);
+  min-height: 36px;
 }

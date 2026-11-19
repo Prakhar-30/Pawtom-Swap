@@ -106,13 +106,13 @@ function SwapsTab() {
         const charged = r.donated0 > 0n || r.donated1 > 0n;
         return (
           <li key={r.tx + r.block} className="feed-row" data-charged={charged || undefined}>
-            <span className="tnum">
+            <span className="num">
               {usdcIn ? `${formatAmount(usdc, 6, 2)} USDC → ${formatAmount(weth, 18, 5)} WETH` : `${formatAmount(weth, 18, 5)} WETH → ${formatAmount(usdc, 6, 2)} USDC`}
             </span>
-            <span className="tnum feed-charge">
+            <span className="num feed-charge">
               {charged ? `${formatAmount(r.donated0, 6, 4)} USDC, ${formatAmount(r.donated1, 18, 6)} WETH to LPs` : "no charge"}
             </span>
-            <a href={`${EXPLORER}/tx/${r.tx}`} target="_blank" rel="noreferrer" className="feed-link tnum">
+            <a href={`${EXPLORER}/tx/${r.tx}`} target="_blank" rel="noreferrer" className="feed-link num">
               block {r.block.toString()}
             </a>
           </li>
@@ -179,7 +179,7 @@ export default function SwapPage() {
   const slip = effectiveSlippage(slippage, quote, pool, now);
 
   return (
-    <main className="swap-page">
+    <main id="main" className="swap-page">
       <div className="swap-col">
         <SwapCard
           pool={pool}
@@ -200,13 +200,18 @@ export default function SwapPage() {
           quoteAge={quoteAge}
           slippage={slippage}
           onSlippage={setSlippage}
-        />
-        <SwapButton
-          quote={quote}
-          slippage={slip}
-          onSimulate={() => quote && setSimulated(quote)}
-          onSwapped={() => setSimulated(null)}
-        />
+        >
+          <SwapButton
+            quote={quote}
+            slippage={slip}
+            loading={q.isFetching}
+            onSimulate={() => quote && setSimulated(quote)}
+            onSwapped={() => {
+              setSimulated(null);
+              setText("");
+            }}
+          />
+        </SwapCard>
         {simulated ? (
           <section className="sim" aria-live="polite" aria-label="Simulation result">
             <h2>Simulated at block {simulated.block.toString()}</h2>
@@ -259,7 +264,7 @@ export default function SwapPage() {
                 <div className="map-skeleton skeleton" />
               )}
             </div>
-            <p className="mech-note">Drag the paw to set the trade size. The path turns blue where it leaves the dead zone and starts paying LPs.</p>
+            <p className="mech-note">Drag the paw to set the trade size. The path turns green where it leaves the dead zone and starts paying LPs.</p>
           </Tabs.Content>
           <Tabs.Content value="curve" className="tab-panel">
             {pool ? <CurveTab quote={quote} w={pool.w} z={pool.z} cap={pool.cap} /> : <div className="map-skeleton skeleton" />}

@@ -1,3 +1,29 @@
+.docs-header {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  height: var(--topbar-h);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 max(var(--s-5), env(safe-area-inset-right)) 0 max(var(--s-5), env(safe-area-inset-left));
+  background: var(--bg);
+  border-bottom: 1px solid var(--line);
+}
+.docs-header-right {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+}
+/* "Pawtom Docs": the section name joins the wordmark as plain text, separated by a hairline, not a badge. */
+.docs-label {
+  margin-left: var(--s-2);
+  padding-left: var(--s-3);
+  border-left: 1px solid var(--line-strong);
+  font-size: var(--t-lg);
+  font-weight: 500;
+  color: var(--ink-2);
+}
 .docs {
   display: grid;
   grid-template-columns: 220px minmax(0, 1fr) 220px;
@@ -106,7 +132,7 @@
   font-family: var(--font-mono);
   font-size: 0.86em;
   padding: 1px 5px;
-  border-radius: 5px;
+  border-radius: var(--r-sm);
   background: var(--surface);
   border: 1px solid var(--line);
 }
@@ -167,7 +193,7 @@ h3:hover .anchor {
 .copy {
   min-height: 32px;
   padding: 0 10px;
-  border-radius: 8px;
+  border-radius: var(--r-inset);
   border: 1px solid var(--line-strong);
   background: var(--surface);
   color: var(--ink-2);
@@ -314,4 +340,23 @@ h3:hover .anchor {
   .nav-link {
     white-space: nowrap;
   }
+}
+@media (max-width: 400px) {
+  .docs-label {
+    display: none;
+  }
+  .docs-header-right {
+    gap: var(--s-2);
+  }
+}
+@media (max-width: 760px) {
+  /* The strip scrolls sideways: fade the right edge so the hidden links read as "more this way". */
+  .docs-nav {
+    mask-image: linear-gradient(to right, var(--ink) calc(100% - var(--s-7, 48px)), transparent);
+    scroll-padding-inline: var(--s-4);
+  }
+}
+.copy[data-done] {
+  color: var(--ink); /* ink, not green: green means value paid to LPs */
+  border-color: currentColor;
 }

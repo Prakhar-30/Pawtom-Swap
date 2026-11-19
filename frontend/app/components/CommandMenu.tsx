@@ -7,7 +7,6 @@ import { useNavigate } from "react-router";
 import { toast } from "sonner";
 import { useAccount } from "wagmi";
 import { ADDR, USDC, WETH } from "../lib/contracts";
-import { DOCS } from "../lib/docs";
 import { useTheme } from "../lib/theme";
 import { useConnect } from "./wallet/Providers";
 
@@ -26,9 +25,9 @@ export const modKey = () => (isMac() ? "⌘" : "Ctrl");
 export const SHORTCUTS: [string, string][] = [
   ["⌘K or Ctrl K", "Open the command menu"],
   ["G then S", "Go to Swap"],
-  ["G then D", "Go to Dashboard"],
+  ["G then P", "Go to Pool"],
+  ["G then O", "Go to Portfolio"],
   ["G then A", "Go to Analytics"],
-  ["G then O", "Go to Docs"],
   ["F", "Flip the swap direction (on Swap)"],
   ["Esc", "Close a menu, sheet or dialog"],
   ["?", "Show these shortcuts"],
@@ -62,7 +61,7 @@ export function CommandProvider({ children }: { children: ReactNode }) {
         return;
       }
       if (Date.now() - pendingG.current < 1200) {
-        const to = { s: "/swap", d: "/dashboard", a: "/analytics", o: "/docs" }[k];
+        const to = { s: "/swap", p: "/pool", o: "/portfolio", a: "/analytics" }[k];
         pendingG.current = 0;
         if (to) {
           e.preventDefault();
@@ -90,14 +89,15 @@ export function CommandProvider({ children }: { children: ReactNode }) {
     <CommandContext.Provider value={{ open: () => setOpen(true), openShortcuts: () => setHelp(true) }}>
       {children}
       <Command.Dialog open={open} onOpenChange={setOpen} label="Command menu" className="cmdk" overlayClassName="cmdk-overlay">
-        <Command.Input placeholder="Search pages, docs and actions" className="cmdk-input" />
+        <Command.Input placeholder="Search pages and actions" className="cmdk-input" />
         <Command.List className="cmdk-list scroll-mask">
           <Command.Empty className="cmdk-empty">Nothing matches.</Command.Empty>
           <Command.Group heading="Go to">
             <Item onSelect={() => go("/swap")} hint="G S">Swap</Item>
-            <Item onSelect={() => go(isConnected && address ? `/dashboard/${address}` : "/dashboard")} hint="G D">
-              {isConnected ? "Your dashboard" : "Dashboard"}
+            <Item onSelect={() => go(isConnected && address ? `/portfolio/${address}` : "/portfolio")} hint="G O">
+              {isConnected ? "Your portfolio" : "Portfolio"}
             </Item>
+            <Item onSelect={() => go("/pool")} hint="G P">Pool: provide liquidity</Item>
             <Item onSelect={() => go("/analytics")} hint="G A">Analytics</Item>
             <Item onSelect={() => go("/")}>Home</Item>
           </Command.Group>
@@ -105,13 +105,6 @@ export function CommandProvider({ children }: { children: ReactNode }) {
             <Item onSelect={() => go(`/swap?in=${USDC.symbol}&amount=100`)}>Swap 100 USDC for WETH</Item>
             <Item onSelect={() => go(`/swap?in=${WETH.symbol}&amount=0.1`)}>Swap 0.1 WETH for USDC</Item>
             <Item onSelect={() => go(`/swap?in=${USDC.symbol}&amount=5000`)}>Swap 5,000 USDC for WETH (charged)</Item>
-          </Command.Group>
-          <Command.Group heading="Docs">
-            {DOCS.map((d) => (
-              <Item key={d.slug} onSelect={() => go(d.slug ? `/docs/${d.slug}` : "/docs")} keywords={["docs", d.group]}>
-                {d.title}
-              </Item>
-            ))}
           </Command.Group>
           <Command.Group heading="Actions">
             {!isConnected ? <Item onSelect={() => run(() => connect())}>Connect a wallet</Item> : null}

@@ -76,13 +76,18 @@ export function renderDoc(md: string, source: string): { html: string; toc: TocI
         if (n) id = `${id}-${n}`;
         if (depth === 2 || depth === 3) toc.push({ id, text: text.replace(/<[^>]+>/g, ""), depth });
         if (depth === 1) return ""; // the page title comes from the docs shell
-        return `<h${depth} id="${id}"><a class="anchor" href="#${id}" aria-hidden="true">#</a>${text}</h${depth}>`;
+        return `<h${depth} id="${id}"><a class="anchor" href="#${id}" aria-label="Link to this section">#</a>${text}</h${depth}>`;
       },
       link(this: { parser: { parseInline: (t: Tokens.Generic[]) => string } }, { href, title, tokens }: Tokens.Link) {
         const url = resolveHref(href, source);
         const ext = /^https?:/.test(url) && !url.startsWith("/");
         const t = title ? ` title="${title}"` : "";
         return `<a href="${url}"${t}${ext ? ' target="_blank" rel="noreferrer"' : ""}>${this.parser.parseInline(tokens)}</a>`;
+      },
+      code({ text, lang }: Tokens.Code) {
+        // Code blocks can scroll sideways, so they are focusable for keyboard scrolling.
+        const esc = text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+        return `<pre tabindex="0"><code${lang ? ` class="language-${lang}"` : ""}>${esc}</code></pre>`;
       },
       table(this: { parser: unknown }, token: Tokens.Table) {
         // Wrap tables so wide ones scroll inside the column instead of the page.

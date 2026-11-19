@@ -208,7 +208,7 @@ export function SurveyMap({ params, now, move, onMove, width, height, live }: Pr
       </g>
 
       {/* the handle: Pawtom, at the trade's end */}
-      <foreignObject x={x1 - 28} y={yNow - 28} width={56} height={56} className="handle-wrap">
+      <foreignObject x={Math.max(0, Math.min(width - 56, x1 - 28))} y={yNow - 28} width={56} height={56} className="handle-wrap">
         <div
           className="handle"
           role="slider"
@@ -230,13 +230,22 @@ export function SurveyMap({ params, now, move, onMove, width, height, live }: Pr
         </div>
       </foreignObject>
 
-      {/* scale bar, survey style: 0 to 5 bps */}
-      <g className="scalebar" transform={`translate(24 ${padTop + plotH - 18})`}>
-        <rect x={0} y={0} width={(xOf(5) - xOf(0)) / 2} height={5} className="sb-a" />
-        <rect x={(xOf(5) - xOf(0)) / 2} y={0} width={(xOf(5) - xOf(0)) / 2} height={5} className="sb-b" />
-        <text x={0} y={-6}>0</text>
-        <text x={xOf(5) - xOf(0)} y={-6} textAnchor="end">5 bps</text>
-      </g>
+      {/* scale bar, survey style: the smallest round length that leaves room for both labels */}
+      {(() => {
+        const unit = xOf(1) - xOf(0);
+        const bps = [5, 10, 20, 50, 100].find((b) => b * unit >= 64) ?? 100;
+        const len = bps * unit;
+        return (
+          <g className="scalebar" transform={`translate(24 ${padTop + plotH - 18})`}>
+            <rect x={0} y={0} width={len / 2} height={5} className="sb-a" />
+            <rect x={len / 2} y={0} width={len / 2} height={5} className="sb-b" />
+            <text x={0} y={-6}>0</text>
+            <text x={len} y={-6} textAnchor="end">
+              {bps} bps
+            </text>
+          </g>
+        );
+      })()}
 
       {!live ? (
         <text className="loading" x={width / 2} y={padTop + plotH + 36} textAnchor="middle">

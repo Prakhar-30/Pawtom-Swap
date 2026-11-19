@@ -1,6 +1,3 @@
-/* Survey contours: a survey sheet by day, the same sheet under a field lamp by night.
-   Sepia contour ink = probability terrain; survey blue = value paid to LPs; benchmark amber = the measured price.
-   Amber means the mechanism only (never "stale", never "error"); a charge is never red. */
 
 /* Schibsted Grotesk has no Greek or maths. The browser falls back per character along the font-family list, so σ, μ, √,
    ≥, → and ⌘ come from a 32 KB subset of STIX Two Math (OFL, licence beside the file) instead of a system face. */
@@ -16,6 +13,7 @@
   --font-mono: "JetBrains Mono Variable", ui-monospace, monospace;
 
   /* type scale (1.25) */
+  --t-2xs: 0.6875rem; /* tab bar labels only */
   --t-xs: 0.8125rem;
   --t-sm: 0.875rem;
   --t-md: 1rem;
@@ -36,9 +34,20 @@
   --s-9: 112px;
 
   /* radii: concentric. Inner radius = outer radius - padding. */
-  --r-card: 16px;
-  --r-control: 10px;
-  --r-chip: 999px;
+  --r-card: 16px; /* panels */
+  --r-control: 10px; /* buttons, inputs, menus */
+  --r-inset: 8px; /* a control inside a panel: 16 - 8 padding */
+  --r-tight: 6px; /* an item inside a menu: 10 - 4 padding; kbd keys; the focus ring */
+  --r-sm: 4px; /* skeletons, inline code */
+  --r-mark: 2px; /* legend keys, the nav underline, ticks, the sheet grip */
+  --r-chip: 999px; /* pills, tracks and bars */
+
+  /* the two test tokens' marks, the same in both themes */
+  --token-usdc: #2775ca;
+  --token-weth: #4d5566;
+  /* the dimming behind sheets, and the hairline edge of the accent button */
+  --scrim: rgb(16 21 28 / 0.4);
+  --accent-edge: rgb(16 21 28 / 0.18);
 
   /* motion: strong ease-out */
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
@@ -50,59 +59,72 @@
   --topbar-h: 56px;
 }
 
+/* Cherenkov: graphite and soft grey, with one cyan accent, the blue light of a particle outrunning light in water.
+   The accent is the single "act here" colour (primary buttons, the measured price μ, focus); LP green means value paid
+   to liquidity providers; red means only errors. Contrast-checked to WCAG AA in both themes. */
 :root,
 :root[data-theme="light"] {
   color-scheme: light;
-  --bg: #eef1ec;
-  --surface: #f6f8f4;
-  --raised: #fcfdfb;
-  --ink: #1b2420;
-  --ink-2: #3b4641;
-  --muted: #5b6660;
-  --line: rgb(27 36 32 / 0.1);
-  --line-strong: rgb(27 36 32 / 0.18);
-  --grid: rgb(27 36 32 / 0.055);
-  --contour: #9a7652;
-  --contour-index: #6e5136;
-  --contour-faint: rgb(154 118 82 / 0.38);
-  --lp: #1f6a86;
-  --lp-soft: rgb(31 106 134 / 0.12);
-  --hachure-max: 0.38;
-  --measure: #d39628;
-  --measure-text: #855600;
-  --measure-soft: rgb(211 150 40 / 0.16);
-  --danger: #ad3a2e;
-  --focus: #1f6a86;
-  --selection: rgb(31 106 134 / 0.2);
-  --shadow-1: 0 1px 1px rgb(27 36 32 / 0.04), 0 2px 4px rgb(27 36 32 / 0.04);
-  --shadow-2: 0 1px 1px rgb(27 36 32 / 0.04), 0 4px 10px rgb(27 36 32 / 0.06), 0 16px 32px rgb(27 36 32 / 0.06);
-  --shadow-3: 0 2px 2px rgb(27 36 32 / 0.05), 0 8px 18px rgb(27 36 32 / 0.08), 0 28px 56px rgb(27 36 32 / 0.1);
+  --bg: #f0f2f5;
+  --surface: #f7f8fa;
+  --raised: #ffffff;
+  --ink: #1b1f27;
+  --ink-2: #434a56;
+  --muted: #626a77;
+  --line: rgb(27 31 39 / 0.13);
+  --line-strong: rgb(27 31 39 / 0.22);
+  --grid: rgb(27 31 39 / 0.05);
+  --accent: #3fcff2;
+  --accent-ink: #10151c;
+  --accent-text: #0a6d88;
+  --accent-soft: rgb(63 207 242 / 0.16);
+  --contour: #9aa1ad;
+  --contour-index: #434a56;
+  --contour-faint: rgb(98 106 119 / 0.3);
+  --lp: #1c7450;
+  --lp-soft: rgb(28 116 80 / 0.1);
+  --hachure-max: 0.34;
+  --measure: var(--accent);
+  --measure-text: var(--accent-text);
+  --measure-soft: var(--accent-soft);
+  --danger: #b3322c;
+  --danger-soft: rgb(179 50 44 / 0.08);
+  --focus: #0a6d88;
+  --selection: rgb(63 207 242 / 0.28);
+  --shadow-1: 0 1px 1px rgb(27 31 39 / 0.04), 0 2px 4px rgb(27 31 39 / 0.04);
+  --shadow-2: 0 1px 1px rgb(27 31 39 / 0.04), 0 4px 10px rgb(27 31 39 / 0.06), 0 16px 32px rgb(27 31 39 / 0.06);
+  --shadow-3: 0 2px 2px rgb(27 31 39 / 0.05), 0 8px 18px rgb(27 31 39 / 0.08), 0 28px 56px rgb(27 31 39 / 0.1);
 }
 
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --bg: #0d1412;
-  --surface: #131c19;
-  --raised: #1a2420;
-  --ink: #e3eae6;
-  --ink-2: #c3cdc8;
-  --muted: #8e9a95;
-  --line: rgb(227 234 230 / 0.09);
-  --line-strong: rgb(227 234 230 / 0.16);
-  --grid: rgb(227 234 230 / 0.045);
-  --contour: #b98f68;
-  --contour-index: #d9b48f;
-  --contour-faint: rgb(185 143 104 / 0.34);
-  --lp: #62b6d6;
-  --lp-soft: rgb(98 182 214 / 0.14);
-  --hachure-max: 0.24;
-  --measure: #f2b544;
-  --measure-text: #f2b544;
-  --measure-soft: rgb(242 181 68 / 0.14);
-  --danger: #ee7064;
-  --focus: #62b6d6;
-  --selection: rgb(98 182 214 / 0.28);
-  --shadow-1: 0 1px 1px rgb(0 0 0 / 0.2), 0 2px 4px rgb(0 0 0 / 0.2);
-  --shadow-2: 0 1px 1px rgb(0 0 0 / 0.22), 0 4px 10px rgb(0 0 0 / 0.24), 0 16px 32px rgb(0 0 0 / 0.26);
-  --shadow-3: 0 2px 2px rgb(0 0 0 / 0.24), 0 8px 18px rgb(0 0 0 / 0.3), 0 28px 56px rgb(0 0 0 / 0.36);
+  --bg: #1b1f27;
+  --surface: #232832;
+  --raised: #2c323e;
+  --ink: #f0f2f5;
+  --ink-2: #c4c9d2;
+  --muted: #959caa;
+  --line: rgb(240 242 245 / 0.11);
+  --line-strong: rgb(240 242 245 / 0.2);
+  --grid: rgb(240 242 245 / 0.04);
+  --accent: #3fcff2;
+  --accent-ink: #10151c;
+  --accent-text: #5fd8f5;
+  --accent-soft: rgb(63 207 242 / 0.14);
+  --contour: #6e7686;
+  --contour-index: #c4c9d2;
+  --contour-faint: rgb(149 156 170 / 0.28);
+  --lp: #62d59c;
+  --lp-soft: rgb(98 213 156 / 0.12);
+  --hachure-max: 0.22;
+  --measure: var(--accent);
+  --measure-text: var(--accent-text);
+  --measure-soft: var(--accent-soft);
+  --danger: #ff7d70;
+  --danger-soft: rgb(255 125 112 / 0.1);
+  --focus: #5fd8f5;
+  --selection: rgb(63 207 242 / 0.3);
+  --shadow-1: 0 1px 1px rgb(0 0 0 / 0.22), 0 2px 4px rgb(0 0 0 / 0.22);
+  --shadow-2: 0 1px 1px rgb(0 0 0 / 0.24), 0 4px 10px rgb(0 0 0 / 0.26), 0 16px 32px rgb(0 0 0 / 0.28);
+  --shadow-3: 0 2px 2px rgb(0 0 0 / 0.26), 0 8px 18px rgb(0 0 0 / 0.32), 0 28px 56px rgb(0 0 0 / 0.38);
 }

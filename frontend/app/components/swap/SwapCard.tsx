@@ -1,11 +1,14 @@
 import * as Popover from "@radix-ui/react-popover";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useAccount } from "wagmi";
 import { toast } from "sonner";
 import type { Token } from "../../lib/contracts";
 import type { PoolSnapshot } from "../../lib/chain";
 import { BPS } from "../../lib/pawtom-math";
-import { formatAmount, rateBps, type Quote } from "../../lib/quote";
+import { formatAmount, formatBalance, rateBps, type Quote } from "../../lib/quote";
+import { Link } from "react-router";
 import { ChargeMeter } from "./ChargeMeter";
+import { useBalances } from "../wallet/AccountButton";
 
 export type Slippage = { mode: "auto" } | { mode: "custom"; pct: number };
 
@@ -24,6 +27,8 @@ type Props = {
   quoteAge: number | null;
   slippage: Slippage;
   onSlippage: (s: Slippage) => void;
+  /** The primary action, rendered inside the card so it is never below the fold. */
+  children?: ReactNode;
 };
 
 /** Auto slippage: a price-impact buffer, plus charge headroom when the window is due or closes within 5 s. */
@@ -57,7 +62,7 @@ function useHotkeys(map: Record<string, () => void>) {
 
 function TokenChip({ token }: { token: Token }) {
   return (
-    <span className="token-chip" style={{ viewTransitionName: `chip-${token.symbol}` }}>
+    <span className="token-chip static" translate="no" style={{ viewTransitionName: `chip-${token.symbol}` }}>
       <span className={`token-mark token-${token.symbol.toLowerCase()}`} aria-hidden>
         {token.symbol[0]}
       </span>
@@ -80,10 +85,10 @@ function SettingsPopover({ slippage, onSlippage }: { slippage: Slippage; onSlipp
     <Popover.Root>
       <Popover.Trigger asChild>
         <button type="button" className="icon-btn" aria-label="Swap settings" title="Settings">
-          <svg width="17" height="17" viewBox="0 0 24 24" aria-hidden>
-            <path d="M4 7h10M18 7h2M4 17h4M12 17h8" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" />
-            <circle cx="16" cy="7" r="2.2" fill="none" stroke="currentColor" strokeWidth="1.7" />
-            <circle cx="10" cy="17" r="2.2" fill="none" stroke="currentColor" strokeWidth="1.7" />
+          <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden>
+            <path d="M4 7h10M18 7h2M4 17h4M12 17h8" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+            <circle cx="16" cy="7" r="2.2" fill="none" stroke="currentColor" strokeWidth="1.8" />
+            <circle cx="10" cy="17" r="2.2" fill="none" stroke="currentColor" strokeWidth="1.8" />
           </svg>
         </button>
       </Popover.Trigger>
@@ -136,13 +141,19 @@ export function SwapCard(props: Props) {
   const due = pool ? elapsed >= pool.interval : false;
   const fromMuBps = quote ? (quote.u0 - quote.mu) / BPS : 0;
   const startsOutside = !!pool && Math.abs(fromMuBps) > pool.z / BPS;
+  const { isConnected } = useAccount();
+  const balances = useBalances();
+  const balOf = (t: Token) => (t.symbol === "USDC" ? balances.usdc : balances.weth);
+  const balIn = balOf(tokenIn);
+  const balOut = balOf(tokenOut);
+  const short = quote && balIn !== undefined && quote.amountIn > balIn;
 
   return (
     <section className="swap-card" aria-labelledby="swap-title">
       <header className="swap-head">
         <h1 id="swap-title">Swap</h1>
         <span className="quote-age num" aria-live="polite">
-          {quoting && !quote ? "Quoting" : quoteAge !== null ? `Quote ${quoteAge} s old` : ""}
+          {quoting && !quote ? "Quoting…" : quoteAge !== null ? `Quote ${quoteAge} s old` : ""}
         </span>
         <SettingsPopover slippage={slippage} onSlippage={props.onSlippage} />
       </header>
@@ -154,7 +165,9 @@ export function SwapCard(props: Props) {
         <div className="field-row">
           <input
             id="pay"
+            name="pay"
             className="amount tnum"
+            data-pending={(!exactIn && quoting) || undefined}
             inputMode="decimal"
             autoComplete="off"
             placeholder="0"
@@ -163,12 +176,28 @@ export function SwapCard(props: Props) {
           />
           <TokenChip token={tokenIn} />
         </div>
+        {isConnected && balIn !== undefined ? (
+          <div className="field-foot">
+            <span className="num" data-short={short || undefined}>
+              Balance {formatBalance(balIn, tokenIn.decimals)}
+            </span>
+            {balIn > 0n ? (
+              <button
+                type="button"
+                className="max-btn"
+                onClick={() => props.onText(formatAmount(balIn, tokenIn.decimals, tokenIn.decimals).replace(/,/g, ""), true)}
+              >
+                Max
+              </button>
+            ) : null}
+          </div>
+        ) : null}
       </div>
 
       <div className="flip-row">
         <button type="button" className="flip" onClick={props.onFlip} aria-label="Flip direction" title="Flip (F)">
           <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden>
-            <path d="M12 4v15m0 0-5.5-5.5M12 19l5.5-5.5" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" />
+            <path d="M12 4v15m0 0-5.5-5.5M12 19l5.5-5.5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
           </svg>
         </button>
       </div>
@@ -180,7 +209,9 @@ export function SwapCard(props: Props) {
         <div className="field-row">
           <input
             id="get"
+            name="receive"
             className="amount tnum"
+            data-pending={(exactIn && quoting) || undefined}
             inputMode="decimal"
             autoComplete="off"
             placeholder="0"
@@ -189,6 +220,11 @@ export function SwapCard(props: Props) {
           />
           <TokenChip token={tokenOut} />
         </div>
+        {isConnected && balOut !== undefined ? (
+          <div className="field-foot">
+            <span className="num">Balance {formatBalance(balOut, tokenOut.decimals)}</span>
+          </div>
+        ) : null}
       </div>
 
       {quoteError ? <p className="swap-error">{quoteError}</p> : null}
@@ -212,7 +248,10 @@ export function SwapCard(props: Props) {
         </div>
         <ChargeMeter rate={quote?.rate ?? 0} cap={pool?.cap ?? 0.004} startsOutside={startsOutside} />
         <p className="charge-note">
-          {quote ? (exactIn ? "Taken from what you receive." : "Added to what you pay.") : "Enter an amount to see the charge before you sign."}
+          {quote ? (exactIn ? "Taken from what you receive." : "Added to what you pay.") : "Enter an amount to see the charge before you sign."}{" "}
+          <Link to="/docs/mechanism" className="text-link">
+            How the charge works
+          </Link>
         </p>
       </div>
 
@@ -238,8 +277,8 @@ export function SwapCard(props: Props) {
           {price ? `1 ${tokenIn.symbol} = ${price.toLocaleString("en-US", { maximumSignificantDigits: 6 })} ${tokenOut.symbol}` : "Details"}
           {quote ? `, impact ${(quote.impact * 100).toFixed(2)}%` : ""}
         </span>
-        <svg width="14" height="14" viewBox="0 0 24 24" aria-hidden style={{ transform: details ? "rotate(180deg)" : undefined }}>
-          <path d="m6 9 6 6 6-6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+        <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden style={{ transform: details ? "rotate(180deg)" : undefined }}>
+          <path d="m6 9 6 6 6-6" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
         </svg>
       </button>
       {details ? (
@@ -265,9 +304,11 @@ export function SwapCard(props: Props) {
         </dl>
       ) : null}
 
+      {props.children}
+
       <p className="window-line" data-due={due || undefined}>
         {!pool
-          ? "Reading the window"
+          ? "Reading the window…"
           : due
             ? "Window due: your swap re-measures the price first. The charge is re-quoted when you submit."
             : `Window open ${Math.floor(elapsed)} s of ${pool.interval} s. The price was last measured ${Math.floor(elapsed)} s ago.`}
