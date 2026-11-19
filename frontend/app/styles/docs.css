@@ -539,3 +539,7 @@ h3:hover .anchor {
     min-height: 44px;
   }
 }
+.doc-table:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}

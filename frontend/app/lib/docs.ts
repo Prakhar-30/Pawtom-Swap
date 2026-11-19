@@ -91,13 +91,14 @@ export function renderDoc(md: string, source: string): { html: string; toc: TocI
         return codeBlockHtml(text, lang ?? "");
       },
       table(this: { parser: unknown }, token: Tokens.Table) {
-        // Wrap tables so wide ones scroll inside the column instead of the page.
+        // Wrap tables so wide ones scroll inside the column instead of the page; the wrapper is focusable so the
+        // table can be scrolled from the keyboard.
         const self = this as unknown as { parser: { parseInline: (t: Tokens.Generic[]) => string } };
         const head = token.header.map((c) => `<th${c.align ? ` style="text-align:${c.align}"` : ""}>${self.parser.parseInline(c.tokens)}</th>`).join("");
         const rows = token.rows
           .map((r) => `<tr>${r.map((c) => `<td${c.align ? ` style="text-align:${c.align}"` : ""}>${self.parser.parseInline(c.tokens)}</td>`).join("")}</tr>`)
           .join("");
-        return `<div class="doc-table scroll-mask"><table><thead><tr>${head}</tr></thead><tbody>${rows}</tbody></table></div>`;
+        return `<div class="doc-table scroll-mask" tabindex="0" role="region" aria-label="Table, scrolls sideways"><table><thead><tr>${head}</tr></thead><tbody>${rows}</tbody></table></div>`;
       },
     },
   });
