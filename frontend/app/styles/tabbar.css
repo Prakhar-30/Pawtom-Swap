@@ -59,7 +59,7 @@
   left: 50%;
   width: 52px;
   height: 30px;
-  margin-left: -26px;
+  translate: -50% 0;
   border-radius: var(--r-chip);
   background: var(--accent-soft);
   view-transition-name: tab-indicator;

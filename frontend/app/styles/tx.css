@@ -164,7 +164,7 @@
   z-index: 81;
   left: 50%;
   top: 50%;
-  width: min(420px, calc(100vw - 2 * var(--s-4)));
+  width: min(420px, calc(100% - 2 * var(--s-4))); /* % of the viewport for a fixed box, without the scrollbar */
   max-height: calc(100dvh - 2 * var(--s-4));
   overflow: auto;
   transform: translate(-50%, -50%);
