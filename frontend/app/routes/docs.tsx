@@ -282,7 +282,7 @@ export default function Docs() {
   return (
     <>
     <DocsHeader />
-    <div className="docs">
+    <main id="main" className="docs">
       <nav className="docs-nav" aria-label="Docs">
         {groups.map((g) => (
           <div key={g} className="nav-group">
@@ -315,7 +315,7 @@ export default function Docs() {
           )}
         </div>
       </article>
-      <aside className="docs-toc" aria-label="On this page">
+      <nav className="docs-toc" aria-label="On this page">
         {toc.length ? (
           <>
             <p className="nav-group-title">On this page</p>
@@ -330,8 +330,8 @@ export default function Docs() {
             </ul>
           </>
         ) : null}
-      </aside>
-    </div>
+      </nav>
+    </main>
     </>
   );
 }

@@ -81,8 +81,8 @@
   --contour: #9aa1ad;
   --contour-index: #434a56;
   --contour-faint: rgb(98 106 119 / 0.3);
-  --lp: #1f7a52;
-  --lp-soft: rgb(31 122 82 / 0.1);
+  --lp: #1c7450;
+  --lp-soft: rgb(28 116 80 / 0.1);
   --hachure-max: 0.34;
   --measure: var(--accent);
   --measure-text: var(--accent-text);

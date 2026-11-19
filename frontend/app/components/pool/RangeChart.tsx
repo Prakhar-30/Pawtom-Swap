@@ -67,9 +67,15 @@ export function RangeChart({ bands, currentTick, muTick, deadZoneTicks, lower, u
   // The left handle is the upper tick (the minimum price), the right handle the lower tick (the maximum price).
   const xl = x(upper);
   const xr = x(lower);
+  // As sliders the handles report prices: the left one is the minimum price, the right one the maximum.
   const handle = (which: "lower" | "upper", px: number, label: string) => (
     <g
       className="rc-handle"
+      aria-hidden={onChange ? undefined : true}
+      aria-valuenow={onChange ? Math.round(priceAtTick(which === "upper" ? upper : lower)) : undefined}
+      aria-valuemin={onChange ? Math.round(priceAtTick(tMax)) : undefined}
+      aria-valuemax={onChange ? Math.round(priceAtTick(tMin)) : undefined}
+      aria-valuetext={onChange ? `${fmt(priceAtTick(which === "upper" ? upper : lower))} USDC per WETH` : undefined}
       transform={`translate(${px} 0)`}
       onPointerDown={(e) => {
         if (!onChange) return;
@@ -77,7 +83,7 @@ export function RangeChart({ bands, currentTick, muTick, deadZoneTicks, lower, u
         drag.current = which;
       }}
       role={onChange ? "slider" : undefined}
-      aria-label={label}
+      aria-label={onChange ? label : undefined}
       tabIndex={onChange ? 0 : undefined}
       onKeyDown={(e) => {
         if (!onChange) return;
@@ -103,7 +109,7 @@ export function RangeChart({ bands, currentTick, muTick, deadZoneTicks, lower, u
         onPointerMove={(e) => onMove(e.clientX)}
         onPointerUp={() => (drag.current = null)}
         onPointerLeave={() => (drag.current = null)}
-        role="img"
+        role={onChange ? "group" : "img"}
         aria-label={`Liquidity by price. Your range ${fmt(priceAtTick(upper))} to ${fmt(priceAtTick(lower))} USDC per WETH; price now ${fmt(priceAtTick(currentTick))}.`}
       >
         <rect x={Math.min(xl, xr)} y={8} width={Math.abs(xr - xl)} height={plotH + 8} className="rc-range" />

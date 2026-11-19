@@ -19,8 +19,8 @@ colors:
   contour: "#9aa1ad"
   contour-index: "#434a56"
   contour-faint: "rgb(98 106 119 / 0.3)"
-  lp: "#1f7a52"
-  lp-soft: "rgb(31 122 82 / 0.1)"
+  lp: "#1c7450"
+  lp-soft: "rgb(28 116 80 / 0.1)"
   danger: "#b3322c"
   danger-soft: "rgb(179 50 44 / 0.08)"
   focus: "#0a6d88"
@@ -223,7 +223,7 @@ dataviz palette validator (separation and contrast pass in light and dark).
   the window-due notice.
 
 ### Secondary
-- **LP Green** (`lp`: `#1f7a52` light, `#62d59c` night): value that reaches liquidity providers. The charged part of a
+- **LP Green** (`lp`: `#1c7450` light, `#62d59c` night): value that reaches liquidity providers. The charged part of a
   trade's path, the charge meter fill, "In range" status, share-of-charges figures, charge cells in tables, charged-swap
   dots in charts. **LP Soft** is its ground (the deposit estimate, the charged charge block).
 

@@ -71,8 +71,8 @@ function Hero() {
         <p className="title-foot">A Uniswap v4 hook, live on Unichain Sepolia. Drag the paw across the map, or <a href="#how" className="text-link">see how it works</a>.</p>
       </div>
 
-      <aside className="legend" aria-live="polite">
-        <h2 className="legend-title">Legend, live</h2>
+      <div className="legend" role="group" aria-labelledby="legend-title" aria-live="polite">
+        <h2 className="legend-title" id="legend-title">Legend, live</h2>
         <dl>
           <div>
             <dt>Price</dt>
@@ -96,7 +96,7 @@ function Hero() {
           <span><i className="k-hachure" /> where a move pays</span>
           <span><i className="k-benchmark" /> μ, the measured price</span>
         </div>
-      </aside>
+      </div>
     </section>
   );
 }

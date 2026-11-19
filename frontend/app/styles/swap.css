@@ -681,3 +681,9 @@
 .seg-input:focus-within {
   box-shadow: 0 0 0 2px var(--focus);
 }
+
+/* On the charged (green-tinted) block, secondary text steps up from muted to ink-2 to keep AA contrast. */
+.charge-block[data-charged] .meter-scale,
+.charge-block[data-charged] .charge-note {
+  color: var(--ink-2);
+}
