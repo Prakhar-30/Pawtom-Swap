@@ -243,9 +243,7 @@ function Close() {
         {ROUTES.map((r) => (
           <li key={r.to}>
             <Link to={r.to} className="route-card" viewTransition>
-              <span className="route-title">
-                {r.title} <span aria-hidden>→</span>
-              </span>
+              <span className="route-title">{r.title}</span>
               <span className="route-body">{r.body}</span>
             </Link>
           </li>
