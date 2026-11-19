@@ -2,7 +2,7 @@
   position: fixed;
   inset: 0;
   z-index: 80;
-  background: rgb(13 20 18 / 0.32);
+  background: var(--scrim);
   animation: cmdk-fade var(--d-mid) var(--ease-out);
 }
 @keyframes cmdk-fade {
@@ -15,7 +15,7 @@
   z-index: 81;
   top: 14vh;
   left: 50%;
-  width: min(600px, calc(100vw - 32px));
+  width: min(600px, calc(100% - 32px));
   transform: translateX(-50%);
   border-radius: var(--r-card);
   background: var(--raised);
@@ -86,7 +86,7 @@ kbd {
   place-items: center;
   min-width: 22px;
   height: 22px;
-  padding: 0 6px;
+  padding: 0 4px;
   border-radius: var(--r-tight);
   border: 1px solid var(--line-strong);
   border-bottom-width: 2px;
@@ -103,7 +103,7 @@ kbd {
   z-index: 81;
   top: 50%;
   left: 50%;
-  width: min(440px, calc(100vw - 32px));
+  width: min(440px, calc(100% - 32px));
   transform: translate(-50%, -50%);
   padding: var(--s-5);
   border-radius: var(--r-card);
@@ -150,7 +150,7 @@ kbd {
   align-items: center;
   gap: var(--s-3);
   min-height: 36px;
-  padding: 0 6px 0 12px;
+  padding: 0 8px 0 12px;
   border-radius: var(--r-control);
   border: 1px solid var(--line);
   background: var(--surface);

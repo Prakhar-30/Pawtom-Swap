@@ -29,7 +29,7 @@
   height: 100%;
   border-radius: var(--r-chip);
   background: var(--muted);
-  transition: width var(--d-slow) var(--ease-out);
+  transition: transform var(--d-slow) var(--ease-out); /* a full-length bar slides in; the track clips it */
 }
 .bar-row[data-kind="away"] .bar-fill {
   background: var(--lp);
@@ -186,7 +186,7 @@
 .pc-tip-row {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
 }
 .pc-tip b {
   color: var(--ink);

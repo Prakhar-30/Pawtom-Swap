@@ -111,7 +111,7 @@
 }
 .legend-key {
   display: grid;
-  gap: 6px;
+  gap: 8px;
   color: var(--muted);
   font-size: var(--t-xs);
 }

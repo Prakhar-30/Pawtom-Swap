@@ -33,7 +33,7 @@ function DirectionChart({ byDirection }: { byDirection: ReturnType<typeof summar
           <div key={r.k} className="bar-row" data-kind={r.k}>
             <span className="bar-label">{r.k === "away" ? "Away from μ" : "Toward μ"}</span>
             <span className="bar-track">
-              <span className="bar-fill" style={{ width: `${(r.per / max) * 100}%` }} />
+              <span className="bar-fill" style={{ transform: `translateX(${(r.per / max) * 100 - 100}%)` }} />
             </span>
             <span className="bar-value num">
               {fmt(r.per, 3)} per 1,000 USDC <span className="bar-sub">({r.count} swaps, {fmt(r.vol, 0)} USDC)</span>

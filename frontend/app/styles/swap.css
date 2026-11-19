@@ -65,7 +65,6 @@
   transition: border-color var(--d-fast) var(--ease-out), background-color var(--d-fast) var(--ease-out);
 }
 .field:focus-within {
-  border-color: var(--line-strong);
   background: var(--raised);
 }
 .field-label {
@@ -123,11 +122,11 @@
 }
 .token-usdc {
   background: var(--token-usdc); /* USDC's own brand blue: token marks never borrow the app's meaning colours */
-  color: #ffffff;
+  color: var(--token-ink);
 }
 .token-weth {
   background: var(--token-weth);
-  color: #ffffff;
+  color: var(--token-ink);
 }
 
 .flip-row {
@@ -221,7 +220,7 @@
 
 .meter {
   display: grid;
-  gap: 6px;
+  gap: 8px;
 }
 .meter-track {
   position: relative;
@@ -230,12 +229,24 @@
   background: var(--line);
   overflow: visible;
 }
+.meter-clip {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: var(--r-chip);
+}
 .meter-fill {
   position: absolute;
-  inset: 0 auto 0 0;
+  inset: 0;
   border-radius: var(--r-chip);
   background: var(--lp);
-  transition: width var(--d-mid) var(--ease-out);
+  transition: transform var(--d-mid) var(--ease-out);
+}
+.meter-rail {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  transition: transform var(--d-mid) var(--ease-out);
 }
 .meter-tick {
   position: absolute;
@@ -244,8 +255,8 @@
   height: 16px;
   margin-left: -1px;
   background: var(--ink);
+  left: 0;
   border-radius: var(--r-mark);
-  transition: left var(--d-mid) var(--ease-out);
 }
 .meter-scale {
   display: flex;
@@ -575,7 +586,7 @@
 }
 .max-btn {
   min-height: 32px;
-  padding: 0 10px;
+  padding: 0 12px;
   border-radius: 8px;
   border: 1px solid var(--line-strong);
   background: var(--surface);
@@ -676,7 +687,8 @@
 /* Fields show focus in the focus colour, not only a faint border, and the custom slippage input gets one at all. */
 .field:focus-within,
 .price-input:focus-within {
-  border-color: var(--focus);
+  outline: 2px solid var(--focus);
+  outline-offset: -2px; /* the ring sits on the field's own edge */
 }
 .seg-input:focus-within {
   box-shadow: 0 0 0 2px var(--focus);

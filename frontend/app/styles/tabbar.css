@@ -11,7 +11,7 @@
     bottom: 0;
     display: grid;
     grid-template-columns: repeat(4, 1fr);
-    padding: 6px max(8px, env(safe-area-inset-right)) calc(6px + env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left));
+    padding: 4px max(8px, env(safe-area-inset-right)) calc(4px + env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left));
     background: var(--bg);
     border-top: 1px solid var(--line);
   }

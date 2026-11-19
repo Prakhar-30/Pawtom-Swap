@@ -66,7 +66,7 @@ export function SwapSequence() {
         <rect x={276} y={152} width={324} height={72} rx={4} className="sq-frame" />
         <rect x={276} y={152} width={40} height={16} rx={2} fill="var(--surface)" stroke="var(--line-strong)" />
         <text x={296} y={164} textAnchor="middle" className="sq-eyebrow">
-          OPT
+          opt
         </text>
         <text x={324} y={164} className="sq-guard">
           [window due]
