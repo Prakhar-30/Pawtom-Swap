@@ -33,7 +33,7 @@ export function PawtomEmpty({ size, state = "superposed", title, className }: { 
           <ellipse key={i} cx={122} cy={177.5} rx={50 + i * 20} ry={6 + i * 4.5} opacity={0.5 - (i - 1) * 0.15} />
         ))}
       </g>
-      <svg x={36} y={26} width={168} height={168} viewBox="0 0 240 240" overflow="visible">
+      <svg x={36} y={26} width={168} height={168} viewBox="0 0 240 240" overflow="visible" aria-hidden>
         <g className="pt-breathe">
           <PawtomFigure detail={small ? "mid" : "full"} asleep />
         </g>
@@ -88,7 +88,7 @@ export function PawtomNotFound({ size, title, className }: { size: number } & A1
         <path d={four(40)} />
         <path d={four(362)} />
       </g>
-      <svg x={124} y={10} width={230} height={230} viewBox="0 0 240 240" overflow="visible">
+      <svg x={124} y={10} width={230} height={230} viewBox="0 0 240 240" overflow="visible" aria-hidden>
         <PawtomFigure detail="full" mode="ghost" />
       </svg>
     </svg>

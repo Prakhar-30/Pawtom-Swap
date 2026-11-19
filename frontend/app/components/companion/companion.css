@@ -66,7 +66,7 @@
   z-index: 31;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: var(--s-2);
 }
 .cc-btn {
   display: grid;
