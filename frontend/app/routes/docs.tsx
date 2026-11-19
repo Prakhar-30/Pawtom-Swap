@@ -8,7 +8,7 @@ import { DOCS, REPO, renderDoc, type TocItem } from "../lib/docs";
 import { BPS, avgK, kernel } from "../lib/pawtom-math";
 import { POSITION_MANAGER } from "../lib/dashboard";
 import { useTheme } from "../lib/theme";
-import { PawGlyph } from "../components/PawGlyph";
+import { Pawtom } from "../components/art/Pawtom";
 
 export const meta = ({ params }: { params: { slug?: string } }) => {
   const page = DOCS.find((d) => d.slug === (params.slug ?? ""));
@@ -241,7 +241,7 @@ function DocsHeader() {
   return (
     <header className="docs-header">
       <Link to="/docs" className="brand" aria-label="Pawtom docs home">
-        <PawGlyph size={24} />
+        <Pawtom size={24} />
         <span className="wordmark">Pawtom</span>
         <span className="docs-badge">Docs</span>
       </Link>

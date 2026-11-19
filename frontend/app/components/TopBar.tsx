@@ -4,7 +4,7 @@ import { Link, NavLink } from "react-router";
 import { useTheme } from "../lib/theme";
 import { usePool, useNow } from "../lib/usePool";
 import { modKey, useCommandMenu } from "./CommandMenu";
-import { PawGlyph } from "./PawGlyph";
+import { Pawtom } from "./art/Pawtom";
 import { AccountButton } from "./wallet/AccountButton";
 
 const NAV = [
@@ -66,7 +66,7 @@ export function TopBar() {
   return (
     <header className="topbar">
       <Link to="/" className="brand" aria-label="Pawtom home">
-        <PawGlyph size={24} />
+        <Pawtom size={24} />
         <span className="wordmark">Pawtom</span>
       </Link>
       <span className="testnet-tag" title="Unichain Sepolia testnet: tokens have no value">

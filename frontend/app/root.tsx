@@ -13,6 +13,7 @@ import { Toaster } from "sonner";
 import { TopBar } from "./components/TopBar";
 import { WalletProviders } from "./components/wallet/Providers";
 import { ChainBar } from "./components/wallet/AccountButton";
+import { NotFound } from "./components/NotFound";
 import { CommandProvider } from "./components/CommandMenu";
 import { MobileTabBar } from "./components/MobileTabBar";
 
@@ -85,11 +86,5 @@ function AppChrome() {
 
 export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
   const notFound = isRouteErrorResponse(error) && error.status === 404;
-  return (
-    <main className="error-page">
-      <h1>{notFound ? "Nothing measured here" : "Something broke"}</h1>
-      <p>{notFound ? "This page does not exist." : "Reload the page; if it keeps happening, the RPC may be down."}</p>
-      <a href="/">Back to the pool</a>
-    </main>
-  );
+  return <NotFound crashed={!notFound} />;
 }

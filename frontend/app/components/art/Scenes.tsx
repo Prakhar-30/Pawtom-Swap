@@ -41,7 +41,7 @@ export function PawtomEmpty({ size, state = "superposed", title, className }: { 
  * 480 × 240. The page is not here, and neither, quite, is the cat.
  */
 export function PawtomNotFound({ size, title, className }: { size: number } & A11y) {
-  // A geometric 4: a diagonal, a crossbar and a stem, one stroke weight, round joins.
+  // A geometric 4: a diagonal, a crossbar and a stem, one stroke weight, square ends to match the grotesk.
   const four = (x: number) => `M${x + 58} 196V44L${x} 152H${x + 84}`;
   return (
     <svg
@@ -53,7 +53,7 @@ export function PawtomNotFound({ size, title, className }: { size: number } & A1
       {...a11yOf(title)}
     >
       {title ? <title>{title}</title> : null}
-      <g fill="none" stroke="var(--ink, currentColor)" strokeWidth={20} strokeLinecap="round" strokeLinejoin="round">
+      <g fill="none" stroke="var(--ink, currentColor)" strokeWidth={20} strokeLinecap="butt" strokeLinejoin="miter">
         <path d={four(40)} />
         <path d={four(362)} />
       </g>

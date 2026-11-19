@@ -10,4 +10,5 @@ export default [
   route("dashboard/:address?", "routes/dashboard-redirect.tsx"),
   route("analytics", "routes/analytics.tsx"),
   route("docs/:slug?", "routes/docs.tsx"),
+  route("*", "routes/not-found.tsx"),
 ] satisfies RouteConfig;
