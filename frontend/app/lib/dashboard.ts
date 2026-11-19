@@ -62,7 +62,7 @@ export async function mySwaps(address: Address): Promise<MySwap[]> {
   await Promise.all(
     swaps.slice(0, 25).map(async (t) => {
       const { items: logs } = await bs<{ items: BsLog[] }>(`/transactions/${t.hash}/logs`);
-      let swap: MySwap | null = null;
+      let swap = null as MySwap | null;
       let c0 = 0n;
       let c1 = 0n;
       for (const l of logs) {
