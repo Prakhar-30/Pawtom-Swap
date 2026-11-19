@@ -99,33 +99,64 @@ function markLid([cx, cy]: readonly [number, number]) {
 
 /* ---------------------------------------------------------------------------------------------- figure */
 
-/** Union of the body and tail, stroked at `w` (both sides of the outline). */
-function Union({ w, paint }: { w: number; paint: string }) {
+type Parts = "both" | "body" | "tail";
+
+/** Union of the body and tail, stroked at `w` (both sides of the outline). `parts` draws one of them alone. */
+function Union({ w, paint, parts = "both" }: { w: number; paint: string; parts?: Parts }) {
   if (w <= 0) return null;
   return (
     <g fill="none" stroke={paint} strokeLinejoin="round" strokeLinecap="round">
-      <path d={FIG_BODY} strokeWidth={w} />
-      <path d={FIG_TAIL} strokeWidth={FIG_TAIL_W + w} />
+      {parts !== "tail" ? <path d={FIG_BODY} strokeWidth={w} /> : null}
+      {parts !== "body" ? <path d={FIG_TAIL} strokeWidth={FIG_TAIL_W + w} /> : null}
     </g>
   );
 }
-function UnionFill({ paint, opacity }: { paint: string; opacity?: number }) {
+function UnionFill({ paint, opacity, parts = "both" }: { paint: string; opacity?: number; parts?: Parts }) {
   return (
     <g fill={paint} stroke={paint} strokeLinecap="round" opacity={opacity}>
-      <path d={FIG_BODY} stroke="none" />
-      <path d={FIG_TAIL} fill="none" strokeWidth={FIG_TAIL_W} />
+      {parts !== "tail" ? <path d={FIG_BODY} stroke="none" /> : null}
+      {parts !== "body" ? <path d={FIG_TAIL} fill="none" strokeWidth={FIG_TAIL_W} /> : null}
     </g>
   );
 }
 
 /** A level set of the cat at distance d outside its outline, t thick. */
-function OuterRing({ id, d, t }: { id: string; d: number; t: number }) {
+function OuterRing({ id, d, t, parts = "both" }: { id: string; d: number; t: number; parts?: Parts }) {
   return (
     <mask id={id} maskUnits="userSpaceOnUse" x={0} y={0} width={240} height={240}>
-      <Union w={2 * d + t} paint="#fff" />
-      <Union w={2 * d - t} paint="#000" />
-      <UnionFill paint="#000" />
+      <Union w={2 * d + t} paint="#fff" parts={parts} />
+      <Union w={2 * d - t} paint="#000" parts={parts} />
+      <UnionFill paint="#000" parts={parts} />
     </mask>
+  );
+}
+
+/** The tail on its own, for the animated companion: drawn behind a tail-less figure so it can sway on its own pivot.
+    Same treatment as the figure's right half: level sets while superposed, solid ink once measured. */
+export function PawtomTail() {
+  const id = useId().replace(/[^a-zA-Z0-9_-]/g, "");
+  const rings = [
+    { d: 0, t: 5, o: 1 },
+    { d: 9, t: 1.6, o: 0.5 },
+    { d: 18, t: 1.2, o: 0.22 },
+  ];
+  return (
+    <g>
+      <defs>
+        {rings.map((r, i) => (
+          <OuterRing key={i} id={`${id}t${i}`} d={r.d} t={r.t} parts="tail" />
+        ))}
+      </defs>
+      <g className="pt-density">
+        {rings.map((r, i) => (
+          <rect key={i} className={`pt-ring pt-ring-${i}`} x={0} y={0} width={240} height={240} fill="var(--accent)" mask={`url(#${id}t${i})`} opacity={r.o} />
+        ))}
+        <UnionFill paint="var(--accent)" opacity={0.07} parts="tail" />
+      </g>
+      <g className="pt-collapse">
+        <UnionFill paint="var(--ink, currentColor)" parts="tail" />
+      </g>
+    </g>
   );
 }
 
@@ -133,13 +164,17 @@ export function PawtomFigure({
   detail = "full",
   mode = "split",
   asleep = false,
+  noTail = false,
 }: {
   detail?: "mid" | "full";
   /** split: half measured, half probability (the mascot). ghost: all probability, not here (404). */
   mode?: "split" | "ghost";
   /** Both eyes shut: the empty states, where nothing has happened yet. */
   asleep?: boolean;
+  /** Leave the tail out (the companion draws it separately, to animate it). */
+  noTail?: boolean;
 }) {
+  const parts: Parts = noTail ? "body" : "both";
   const id = useId().replace(/[^a-zA-Z0-9_-]/g, "");
   const ghost = mode === "ghost";
   const full = detail === "full";
@@ -176,7 +211,7 @@ export function PawtomFigure({
           <path d={FIG_BODY} fill="#000" transform="translate(5.5 -1)" />
         </mask>
         {rings.map((r, i) => (
-          <OuterRing key={i} id={`${id}ring${i}`} d={r.d} t={r.t} />
+          <OuterRing key={i} id={`${id}ring${i}`} d={r.d} t={r.t} parts={parts} />
         ))}
       </defs>
 
@@ -208,7 +243,7 @@ export function PawtomFigure({
             clipPath={`url(#${id}in)`}
             opacity={0}
           />
-          <UnionFill paint="var(--accent)" opacity={0.07} />
+          <UnionFill paint="var(--accent)" opacity={0.07} parts={parts} />
           {full ? (
             <g fill="none" stroke="var(--accent-text, var(--accent))" strokeWidth={1.6} strokeLinecap="round" opacity={0.6}>
               <path d={FIG_LEG_R} />
@@ -228,7 +263,7 @@ export function PawtomFigure({
         </g>
         {/* the measured right half, revealed on collapse */}
         <g className="pt-collapse" display={ghost ? "none" : undefined}>
-          <UnionFill paint={ink} />
+          <UnionFill paint={ink} parts={parts} />
           <path d={FIG_EAR_IN_R} fill="var(--bg)" opacity={0.2} />
           {full ? (
             <g fill="none" stroke="var(--bg)" strokeWidth={2.2} strokeLinecap="round" opacity={0.3}>

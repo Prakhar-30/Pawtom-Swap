@@ -11,6 +11,7 @@
 :root {
   /* Code blocks: one dark editor panel in both themes (darker than the dark page). Every token is 4.5:1 or more
      on --code-bg. Green is not used: it means value paid to LPs. */
+  --accent-raw: #3fcff2; /* the accent as a plain colour, for surfaces that re-declare --accent */
   --code-bg: #11151b;
   --code-head: #171c24;
   --code-line: rgb(240 242 245 / 0.09);
@@ -150,7 +151,8 @@
    A band re-declares the colour tokens, so everything inside it (text, cards, the live review sheet) adapts.
    Inverse: graphite in the light theme, paper in the dark theme, so it contrasts in both. Accent: Cherenkov cyan,
    used once, for the one statement. */
-.band-inverse {
+.band-inverse,
+.companion-on-inverse {
   --bg: #1b1f27;
   --surface: #232832;
   --raised: #2c323e;
@@ -167,7 +169,8 @@
   --shadow-3: 0 2px 2px rgb(0 0 0 / 0.26), 0 8px 18px rgb(0 0 0 / 0.32), 0 28px 56px rgb(0 0 0 / 0.38);
   color-scheme: dark;
 }
-:root[data-theme="dark"] .band-inverse {
+:root[data-theme="dark"] .band-inverse,
+:root[data-theme="dark"] .companion-on-inverse {
   --bg: #f0f2f5;
   --surface: #f7f8fa;
   --raised: #ffffff;
@@ -184,7 +187,8 @@
   --shadow-3: 0 2px 2px rgb(27 31 39 / 0.05), 0 8px 18px rgb(27 31 39 / 0.08), 0 28px 56px rgb(27 31 39 / 0.1);
   color-scheme: light;
 }
-.band-accent {
+.band-accent,
+.companion-on-accent {
   --bg: #3fcff2;
   --ink: #10151c;
   --ink-2: #10151c;

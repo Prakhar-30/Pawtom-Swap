@@ -14,6 +14,7 @@ import { TopBar } from "./components/TopBar";
 import { WalletProviders } from "./components/wallet/Providers";
 import { ChainBar } from "./components/wallet/AccountButton";
 import { NotFound } from "./components/NotFound";
+import { Companion } from "./components/companion/Companion";
 import { LandingHeader } from "./components/LandingHeader";
 import { CommandProvider } from "./components/CommandMenu";
 import { MobileTabBar } from "./components/MobileTabBar";
@@ -104,6 +105,8 @@ function AppChrome() {
       {app ? <ChainBar /> : null}
       <Outlet />
       {app ? <MobileTabBar /> : null}
+      {/* One companion for the landing and the app, kept mounted across both so it follows you between them. */}
+      {docs ? null : <Companion shell={landing ? "landing" : "app"} />}
     </>
   );
 }

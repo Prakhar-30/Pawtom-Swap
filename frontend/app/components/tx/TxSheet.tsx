@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from "react"
 import { Drawer } from "vaul";
 import { EXPLORER } from "../../lib/contracts";
 import { PawtomLive } from "../art/PawtomLive";
+import { catMood } from "../../lib/companion";
 import { publicClient } from "../../lib/chain";
 
 // One review-and-progress sheet for every transaction (swap, add, collect, remove). It shows what will happen, then
@@ -87,6 +88,7 @@ export function TxSheet({ open, onOpenChange, title, review, steps, confirmLabel
     running.current = true;
     setPhase("running");
     setError(null);
+    catMood("pending");
     try {
       for (const s of steps) {
         if (states[s.key] === "done") continue;
@@ -105,9 +107,11 @@ export function TxSheet({ open, onOpenChange, title, review, steps, confirmLabel
         setStates((x) => ({ ...x, [s.key]: "done" }));
       }
       setPhase("done");
+      catMood("happy");
       onDone?.();
     } catch (e) {
       setError(errorText(e));
+      catMood("error");
       setStates((x) => {
         const k = steps.find((s) => x[s.key] === "active" || x[s.key] === "waiting")?.key;
         return k ? { ...x, [k]: "error" } : x;

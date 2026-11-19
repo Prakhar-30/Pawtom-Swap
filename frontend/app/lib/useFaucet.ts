@@ -3,6 +3,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { useWriteContract } from "wagmi";
 import { publicClient } from "./chain";
+import { catMood } from "./companion";
 import { USDC, WETH, erc20Abi, unichainSepolia, type Token } from "./contracts";
 
 /**
@@ -25,7 +26,9 @@ export function useFaucet() {
       }
       await qc.invalidateQueries();
       toast.success(`Test ${names} added to your wallet`, { id });
+      catMood("happy");
     } catch (e) {
+      catMood("error");
       const msg = e instanceof Error ? e.message.split("\n")[0] : "";
       toast.error(
         /rejected|denied/i.test(msg) ? "You cancelled it in your wallet. Nothing was sent." : "The faucet refused. This address may have claimed recently; try again later.",

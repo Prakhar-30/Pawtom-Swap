@@ -88,7 +88,7 @@ function Hero() {
           </p>
         </div>
         {/* Where the companion cat starts: big, under the title. As the page scrolls it shrinks into its dock. */}
-        <div className="hero-cat-slot" aria-hidden />
+        <div className="hero-cat-slot" data-cat-slot="hero" aria-hidden />
       </div>
 
       <div className="hero-right">

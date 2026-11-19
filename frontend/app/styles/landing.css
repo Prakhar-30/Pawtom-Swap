@@ -623,10 +623,8 @@
 }
 .tg-cat {
   order: -1;
-}
-.tg-cat svg {
   width: 176px;
-  height: auto;
+  aspect-ratio: 1;
 }
 @media (min-width: 1180px) {
   .tg-cat {
@@ -635,16 +633,9 @@
     right: min(0px, calc((1180px - 100vw) / 2 + var(--gutter)));
     transform: translateY(-50%);
   }
-  .tg-cat svg {
-    width: clamp(300px, 25vw, 400px);
+  .tg-cat {
+    width: clamp(300px, 25vw, 380px);
   }
-}
-/* On the cyan band the uncertain half is drawn in ink: cyan contours would vanish into it. The eye shows the band
-   through it, so it still reads as an eye. */
-.band-accent .pawtom {
-  --accent: var(--ink);
-  --accent-text: var(--ink);
-  --pt-eye: var(--bg);
 }
 
 /* ===== Hero =====
@@ -741,7 +732,8 @@
 :root[data-motion="paused"] .landing > .hero::before {
   animation-play-state: paused;
 }
-@media (prefers-reduced-motion: reduce) {
+/* Phones: no ambient loops at all (nothing to pause, and no control over the page). */
+@media (prefers-reduced-motion: reduce), (max-width: 899px) {
   .float-card,
   .landing > .hero::before {
     animation: none;
