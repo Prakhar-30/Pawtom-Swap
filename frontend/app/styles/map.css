@@ -20,7 +20,6 @@
 }
 .survey-map text.sub {
   fill: var(--muted);
-  opacity: 0.8;
 }
 .graticule line {
   stroke: var(--grid);
