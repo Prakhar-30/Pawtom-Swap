@@ -259,7 +259,7 @@ export default function SwapPage() {
                 <div className="map-skeleton skeleton" />
               )}
             </div>
-            <p className="mech-note">Drag the paw to set the trade size. The path turns blue where it leaves the dead zone and starts paying LPs.</p>
+            <p className="mech-note">Drag the paw to set the trade size. The path turns green where it leaves the dead zone and starts paying LPs.</p>
           </Tabs.Content>
           <Tabs.Content value="curve" className="tab-panel">
             {pool ? <CurveTab quote={quote} w={pool.w} z={pool.z} cap={pool.cap} /> : <div className="map-skeleton skeleton" />}

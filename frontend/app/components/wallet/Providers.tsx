@@ -36,8 +36,8 @@ function ConnectState({ children }: { children: ReactNode }) {
 
 /* Theme: solariskit modals in the survey palette. */
 const solarisTheme = {
-  lightMode: lightTheme({ accentColor: "#1b2420", accentColorForeground: "#eef1ec", borderRadius: "medium", fontStack: "system" }),
-  darkMode: darkTheme({ accentColor: "#e3eae6", accentColorForeground: "#0d1412", borderRadius: "medium", fontStack: "system" }),
+  lightMode: lightTheme({ accentColor: "#3fcff2", accentColorForeground: "#10151c", borderRadius: "medium", fontStack: "system" }),
+  darkMode: darkTheme({ accentColor: "#3fcff2", accentColorForeground: "#10151c", borderRadius: "medium", fontStack: "system" }),
 };
 
 export function WalletProviders({ children }: { children: ReactNode }) {

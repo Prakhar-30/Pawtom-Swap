@@ -34,8 +34,8 @@ export function Layout({ children }: { children: ReactNode }) {
       <head>
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-        <meta name="theme-color" content="#eef1ec" media="(prefers-color-scheme: light)" />
-        <meta name="theme-color" content="#0d1412" media="(prefers-color-scheme: dark)" />
+        <meta name="theme-color" content="#f0f2f5" media="(prefers-color-scheme: light)" />
+        <meta name="theme-color" content="#1b1f27" media="(prefers-color-scheme: dark)" />
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
         <Meta />
         <Links />
