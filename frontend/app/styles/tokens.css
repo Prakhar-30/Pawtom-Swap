@@ -105,7 +105,7 @@
   --focus: #0a6d88;
   --selection: rgb(63 207 242 / 0.28);
   --glass: rgb(240 242 245 / 0.72); /* the landing header over the live map */
-  --glass-strong: rgb(247 248 250 / 0.84); /* the title block and legend on the map */
+  --glass-strong: rgb(247 248 250 / 0.66); /* the hero's title and readout cards, over the drifting light */
   --shadow-1: 0 1px 1px rgb(27 31 39 / 0.04), 0 2px 4px rgb(27 31 39 / 0.04);
   --shadow-2: 0 1px 1px rgb(27 31 39 / 0.04), 0 4px 10px rgb(27 31 39 / 0.06), 0 16px 32px rgb(27 31 39 / 0.06);
   --shadow-3: 0 2px 2px rgb(27 31 39 / 0.05), 0 8px 18px rgb(27 31 39 / 0.08), 0 28px 56px rgb(27 31 39 / 0.1);
@@ -140,7 +140,7 @@
   --focus: #5fd8f5;
   --selection: rgb(63 207 242 / 0.3);
   --glass: rgb(27 31 39 / 0.7);
-  --glass-strong: rgb(35 40 50 / 0.82);
+  --glass-strong: rgb(35 40 50 / 0.62);
   --shadow-1: 0 1px 1px rgb(0 0 0 / 0.22), 0 2px 4px rgb(0 0 0 / 0.22);
   --shadow-2: 0 1px 1px rgb(0 0 0 / 0.24), 0 4px 10px rgb(0 0 0 / 0.26), 0 16px 32px rgb(0 0 0 / 0.28);
   --shadow-3: 0 2px 2px rgb(0 0 0 / 0.26), 0 8px 18px rgb(0 0 0 / 0.32), 0 28px 56px rgb(0 0 0 / 0.38);

@@ -1,0 +1,108 @@
+/* The price valley. Ink for the terrain, the accent for μ and the free zone (measurement), LP green for what is paid
+   to LPs, and nothing else. */
+.valley {
+  display: block;
+  overflow: visible;
+  touch-action: pan-y; /* vertical scroll still works over it on phones; horizontal drags move the trade */
+  cursor: ew-resize;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.v-free {
+  fill: var(--accent-soft);
+}
+.v-ground {
+  fill: color-mix(in srgb, var(--ink) 3%, transparent);
+}
+.v-wall {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+.v-terrain {
+  transition: transform var(--d-slow) var(--ease-out);
+}
+.v-cap {
+  stroke: var(--muted);
+  stroke-width: 1;
+  stroke-dasharray: 4 5;
+}
+.v-axis {
+  stroke: var(--line-strong);
+  stroke-width: 1;
+}
+.v-label,
+.v-tick {
+  fill: var(--ink-2);
+  font-size: 12px;
+}
+.v-tick {
+  fill: var(--muted);
+}
+.v-free-label,
+.v-mu-label {
+  fill: var(--accent-text);
+  font-weight: 600;
+}
+.v-path {
+  fill: none;
+  stroke-width: 4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.v-path-paid {
+  stroke: var(--lp);
+}
+.v-path-free {
+  stroke: var(--accent-text);
+  stroke-dasharray: 2 7;
+}
+.v-now {
+  fill: var(--ink);
+  stroke: var(--bg);
+  stroke-width: 3;
+}
+.v-now-label {
+  font-weight: 600;
+  fill: var(--ink);
+}
+.v-drop {
+  stroke: var(--muted);
+  stroke-width: 1;
+  stroke-dasharray: 2 3;
+}
+.v-handle {
+  cursor: grab;
+  outline: none;
+}
+.v-handle:active {
+  cursor: grabbing;
+}
+.v-hit {
+  fill: transparent;
+}
+.v-knob {
+  fill: var(--accent);
+  stroke: var(--accent-ink);
+  stroke-width: 1.5;
+  transition: transform var(--d-fast) var(--ease-out);
+}
+.v-handle:hover .v-knob {
+  transform: scale(1.12);
+}
+.v-handle:focus-visible .v-knob {
+  stroke: var(--focus);
+  stroke-width: 3;
+}
+.v-knob-grip {
+  stroke: var(--accent-ink);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+}
+@media (prefers-reduced-motion: reduce) {
+  .v-terrain,
+  .v-knob {
+    transition: none;
+  }
+}
