@@ -1,20 +1,20 @@
 import * as Dropdown from "@radix-ui/react-dropdown-menu";
 import { Link } from "react-router";
 import { toast } from "sonner";
-import { useAccount } from "wagmi";
+import { useAccount, useDisconnect } from "wagmi";
 import { ADDR, EXPLORER } from "../../lib/contracts";
-import { useConnectSheet, useDisconnectAll } from "./Providers";
+import { useConnect } from "./Providers";
 
 const short = (a: string) => `${a.slice(0, 6)}…${a.slice(-4)}`;
 
 export function AccountButton() {
   const { address, isConnected, connector } = useAccount();
-  const { open } = useConnectSheet();
-  const disconnectAll = useDisconnectAll();
+  const { connect } = useConnect();
+  const { disconnect } = useDisconnect();
 
   if (!isConnected || !address)
     return (
-      <button type="button" className="btn btn-primary btn-sm" onClick={() => open()}>
+      <button type="button" className="btn btn-primary btn-sm" onClick={() => connect()}>
         Connect
       </button>
     );
@@ -66,7 +66,7 @@ export function AccountButton() {
             </Dropdown.Portal>
           </Dropdown.Sub>
           <Dropdown.Separator className="menu-sep" />
-          <Dropdown.Item className="menu-item" onSelect={() => disconnectAll()}>
+          <Dropdown.Item className="menu-item" onSelect={() => disconnect()}>
             Disconnect
           </Dropdown.Item>
         </Dropdown.Content>

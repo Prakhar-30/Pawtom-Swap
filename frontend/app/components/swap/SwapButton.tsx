@@ -7,7 +7,7 @@ import { ADDR, EXPLORER, MAIN_POOL, erc20Abi, routerAbi, unichainSepolia } from 
 import { publicClient } from "../../lib/chain";
 import { formatAmount, getQuote, type Quote } from "../../lib/quote";
 import { readPool } from "../../lib/chain";
-import { useConnectSheet } from "../wallet/Providers";
+import { useConnect } from "../wallet/Providers";
 
 type Props = { quote: Quote | undefined; slippage: number; onSimulate: () => void; onSwapped: () => void };
 
@@ -16,7 +16,7 @@ const MIN_GAS = 20_000_000_000_000n; // 0.00002 ETH covers a swap on Unichain Se
 /** The primary button names the blocker, and performs it. One in-flight transaction per idempotency key. */
 export function SwapButton({ quote, slippage, onSimulate, onSwapped }: Props) {
   const { address, isConnected, chainId } = useAccount();
-  const { open } = useConnectSheet();
+  const { connect } = useConnect();
   const { switchChainAsync } = useSwitchChain();
   const { writeContractAsync } = useWriteContract();
   const qc = useQueryClient();
@@ -72,7 +72,7 @@ export function SwapButton({ quote, slippage, onSimulate, onSwapped }: Props) {
 
   const block = (() => {
     if (!quote || !tokenIn) return { label: "Enter an amount", act: undefined as undefined | (() => void) };
-    if (!isConnected) return { label: "Connect to swap", act: () => open() };
+    if (!isConnected) return { label: "Connect to swap", act: () => connect() };
     if (chainId !== unichainSepolia.id)
       return { label: "Switch to Unichain Sepolia", act: () => run("switch", "Switch network", async () => void (await switchChainAsync({ chainId: unichainSepolia.id }))) };
     if (eth.data && eth.data.value < MIN_GAS)
