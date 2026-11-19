@@ -24,7 +24,7 @@ function useWidth() {
 
 const PAD = { l: 56, r: 16, t: 16, b: 28 };
 const fmtP = (v: number) => v.toLocaleString("en-US", { maximumFractionDigits: v >= 1000 ? 0 : 2 });
-const when = (t: number) => new Date(t * 1000).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+const when = (t: number) => new Date(t * 1000).toLocaleString(undefined, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 
 function niceTicks(min: number, max: number, n = 4) {
   const span = max - min || 1;

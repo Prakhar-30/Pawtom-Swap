@@ -44,7 +44,7 @@ export function SwapButton({ quote, slippage, onSimulate, onSwapped, loading }: 
   });
 
   const block = (() => {
-    if (!quote || !tokenIn) return { label: loading ? "Getting a quote" : "Enter an amount", act: undefined };
+    if (!quote || !tokenIn) return { label: loading ? "Getting a quote…" : "Enter an amount", act: undefined };
     if (!isConnected) return { label: "Connect to swap", act: () => connect() };
     if (chainId !== unichainSepolia.id) return { label: "Switch to Unichain Sepolia", act: () => switchChain({ chainId: unichainSepolia.id }) };
     if (eth.data && eth.data.value < MIN_GAS)
@@ -197,7 +197,7 @@ export function SwapButton({ quote, slippage, onSimulate, onSwapped, loading }: 
               <p className="tx-done-sub num">
                 {formatAmount(q.amountIn, q.tokenIn.decimals)} {q.tokenIn.symbol} for about {formatAmount(q.amountOut, q.tokenOut.decimals)} {q.tokenOut.symbol}.
               </p>
-              <p className="tx-done-sub">{paid ?? "Reading the charge from the receipt."}</p>
+              <p className="tx-done-sub">{paid ?? "Reading the charge from the receipt…"}</p>
             </>
           }
         />

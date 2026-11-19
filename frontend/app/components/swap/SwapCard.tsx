@@ -62,7 +62,7 @@ function useHotkeys(map: Record<string, () => void>) {
 
 function TokenChip({ token }: { token: Token }) {
   return (
-    <span className="token-chip static" style={{ viewTransitionName: `chip-${token.symbol}` }}>
+    <span className="token-chip static" translate="no" style={{ viewTransitionName: `chip-${token.symbol}` }}>
       <span className={`token-mark token-${token.symbol.toLowerCase()}`} aria-hidden>
         {token.symbol[0]}
       </span>
@@ -153,7 +153,7 @@ export function SwapCard(props: Props) {
       <header className="swap-head">
         <h1 id="swap-title">Swap</h1>
         <span className="quote-age num" aria-live="polite">
-          {quoting && !quote ? "Quoting" : quoteAge !== null ? `Quote ${quoteAge} s old` : ""}
+          {quoting && !quote ? "Quoting…" : quoteAge !== null ? `Quote ${quoteAge} s old` : ""}
         </span>
         <SettingsPopover slippage={slippage} onSlippage={props.onSlippage} />
       </header>
@@ -165,6 +165,7 @@ export function SwapCard(props: Props) {
         <div className="field-row">
           <input
             id="pay"
+            name="pay"
             className="amount tnum"
             inputMode="decimal"
             autoComplete="off"
@@ -207,6 +208,7 @@ export function SwapCard(props: Props) {
         <div className="field-row">
           <input
             id="get"
+            name="receive"
             className="amount tnum"
             inputMode="decimal"
             autoComplete="off"
@@ -304,7 +306,7 @@ export function SwapCard(props: Props) {
 
       <p className="window-line" data-due={due || undefined}>
         {!pool
-          ? "Reading the window"
+          ? "Reading the window…"
           : due
             ? "Window due: your swap re-measures the price first. The charge is re-quoted when you submit."
             : `Window open ${Math.floor(elapsed)} s of ${pool.interval} s. The price was last measured ${Math.floor(elapsed)} s ago.`}

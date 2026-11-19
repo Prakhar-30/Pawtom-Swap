@@ -67,7 +67,7 @@ export default function NewPosition() {
 
   if (!pool || !range)
     return (
-      <main className="pool-new">
+      <main id="main" className="pool-new">
         <div className="skeleton" style={{ height: 360, width: "100%" }} />
       </main>
     );
@@ -83,12 +83,13 @@ export default function NewPosition() {
   const hint = PRESETS.find((p) => p.key === preset)?.hint ?? "A custom range: earns while the price is inside it.";
 
   return (
-    <main className="pool-new">
+    <main id="main" className="pool-new">
       <nav className="crumbs" aria-label="Breadcrumb">
         <Link to="/pool">Pool</Link>
         <span aria-hidden>/</span>
-        <span>New position</span>
+        <span aria-current="page">New position</span>
       </nav>
+      <h1 className="visually-hidden">New position</h1>
       <div className="pn-grid">
         <section className="panel pn-chart" aria-labelledby="pn-chart-title">
           <header className="panel-head">

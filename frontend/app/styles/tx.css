@@ -212,3 +212,7 @@
   color: var(--ink-2);
   font-size: var(--t-sm);
 }
+.tx-sheet,
+.tx-body {
+  overscroll-behavior: contain; /* scrolling inside the sheet never scrolls the page behind it */
+}

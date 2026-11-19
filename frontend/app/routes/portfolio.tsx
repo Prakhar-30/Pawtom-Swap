@@ -31,6 +31,11 @@ function AddressForm({ initial = "" }: { initial?: string }) {
         setError(null);
         try {
           const t = text.trim();
+          if (!t) {
+            setError("Enter a 0x address or an ENS name ending in .eth.");
+            setBusy(false);
+            return;
+          }
           const a = await resolveAddress(t);
           if (a) nav(`/portfolio/${a}`, { viewTransition: true });
           else if (/\.eth$/i.test(t)) setError(`${t} has no Ethereum address set. Try its 0x address.`);
@@ -47,6 +52,7 @@ function AddressForm({ initial = "" }: { initial?: string }) {
       </label>
       <input
         id="addr"
+        name="address"
         className="text-input mono"
         placeholder="0x… or name.eth"
         value={text}
@@ -54,10 +60,14 @@ function AddressForm({ initial = "" }: { initial?: string }) {
         autoComplete="off"
         spellCheck={false}
       />
-      <button type="submit" className="btn" disabled={busy || !text.trim()}>
-        {busy ? "Looking up" : "View"}
+      <button type="submit" className="btn" disabled={busy}>
+        {busy ? "Looking up…" : "View"}
       </button>
-      {error ? <p className="form-error">{error}</p> : null}
+      {error ? (
+        <p className="form-error" role="alert">
+          {error}
+        </p>
+      ) : null}
     </form>
   );
 }
@@ -70,7 +80,7 @@ function Empty() {
     if (isConnected && address) nav(`/portfolio/${address}`, { replace: true });
   }, [isConnected, address, nav]);
   return (
-    <main className="dash">
+    <main id="main" className="dash">
       <section className="panel portfolio-gate" aria-labelledby="gate-title">
         <PawtomEmpty size={160} />
         <h1 id="gate-title">Your swaps and positions, in one place</h1>
@@ -97,7 +107,7 @@ function SwapRow({ s }: { s: MySwap }) {
   const charged = s.charge0 > 0n || s.charge1 > 0n;
   return (
     <tr data-charged={charged || undefined}>
-      <td className="num">{new Date(s.time * 1000).toLocaleString("en-GB", { dateStyle: "short", timeStyle: "short" })}</td>
+      <td className="num">{new Date(s.time * 1000).toLocaleString(undefined, { dateStyle: "short", timeStyle: "short" })}</td>
       <td className="num">
         {usdcPaid ? `${formatAmount(abs(s.usdc), 6, 2)} USDC` : `${formatAmount(abs(s.weth), 18, 5)} WETH`}
       </td>
@@ -133,7 +143,7 @@ export default function Portfolio() {
   if (!raw) return <Empty />;
   if (!address)
     return (
-      <main className="dash dash-empty">
+      <main id="main" className="dash dash-empty">
         <h1>That is not an address</h1>
         <AddressForm initial={raw} />
       </main>
@@ -159,7 +169,7 @@ export default function Portfolio() {
   ];
 
   return (
-    <main className="dash">
+    <main id="main" className="dash">
       <section className="pool-card" aria-labelledby="pf-title">
         <div className="pf-head">
           <div>

@@ -179,7 +179,7 @@ export default function SwapPage() {
   const slip = effectiveSlippage(slippage, quote, pool, now);
 
   return (
-    <main className="swap-page">
+    <main id="main" className="swap-page">
       <div className="swap-col">
         <SwapCard
           pool={pool}

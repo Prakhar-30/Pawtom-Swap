@@ -67,7 +67,7 @@ export function TopBar() {
     <header className="topbar">
       <Link to="/" className="brand" aria-label="Pawtom home">
         <Pawtom size={24} />
-        <span className="wordmark">Pawtom</span>
+        <span className="wordmark" translate="no">Pawtom</span>
       </Link>
       <span className="testnet-tag" title="Unichain Sepolia testnet: tokens have no value">
         Testnet

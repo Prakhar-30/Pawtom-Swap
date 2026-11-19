@@ -118,7 +118,7 @@ export function RangeChart({ bands, currentTick, muTick, deadZoneTicks, lower, u
         {handle("lower", xr, "Maximum price handle")}
         {status !== "ready" ? (
           <text x={W / 2} y={plotH / 2 + 8} textAnchor="middle" className="rc-status">
-            {status === "loading" ? "Reading the pool's liquidity" : "Liquidity data unavailable right now; retrying"}
+            {status === "loading" ? "Reading the pool's liquidity…" : "Liquidity data unavailable right now; retrying"}
           </text>
         ) : null}
         <text x={x(currentTick)} y={H - 4} textAnchor="middle" className="rc-label-now">

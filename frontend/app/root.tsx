@@ -76,6 +76,9 @@ function AppChrome() {
   const docs = pathname === "/docs" || pathname.startsWith("/docs/");
   return (
     <>
+      <a href="#main" className="skip-link">
+        Skip to content
+      </a>
       {docs ? null : <TopBar />}
       {docs ? null : <ChainBar />}
       <Outlet />

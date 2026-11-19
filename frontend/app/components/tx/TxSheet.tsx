@@ -154,7 +154,7 @@ export function TxSheet({ open, onOpenChange, title, review, steps, confirmLabel
             </p>
           ) : null}
           <button type="button" className="btn btn-primary tx-confirm" disabled={phase === "running"} onClick={go}>
-            {phase === "running" ? "Working" : error ? "Try again" : confirmLabel}
+            {phase === "running" ? "Working…" : error ? "Try again" : confirmLabel}
           </button>
         </>
       ) : (

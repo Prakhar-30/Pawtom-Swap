@@ -14,7 +14,7 @@ export const meta = () => [{ title: "Analytics on Pawtom" }];
 const fmt = (v: number, d = 2) => v.toLocaleString("en-US", { minimumFractionDigits: d, maximumFractionDigits: d });
 const short = (a: string) => `${a.slice(0, 6)}…${a.slice(-4)}`;
 const when = (t: number) =>
-  new Date(t * 1000).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+  new Date(t * 1000).toLocaleString(undefined, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 const usdc = (v: number) => (v > 0 && v < 0.0001 ? "under 0.0001 USDC" : `${fmt(v, 4)} USDC`);
 
 function DirectionChart({ byDirection }: { byDirection: ReturnType<typeof summarize>["byDirection"] }) {
@@ -144,7 +144,7 @@ export default function AnalyticsPage() {
   ];
 
   return (
-    <main className="dash analytics">
+    <main id="main" className="dash analytics">
       <div className="filter-row">
         <div className="seg seg-compact seg-3" role="radiogroup" aria-label="Time range">
           {RANGES.map(([k]) => (
@@ -154,7 +154,7 @@ export default function AnalyticsPage() {
           ))}
         </div>
         <span className="filter-age num" aria-live="polite">
-          {isFetching && a ? "Refreshing" : age !== null ? `Updated ${age} s ago` : ""}
+          {isFetching && a ? "Refreshing…" : age !== null ? `Updated ${age} s ago` : ""}
         </span>
       </div>
 

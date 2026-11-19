@@ -242,7 +242,7 @@ function DocsHeader() {
     <header className="docs-header">
       <Link to="/docs" className="brand" aria-label="Pawtom docs home">
         <Pawtom size={24} />
-        <span className="wordmark">Pawtom</span>
+        <span className="wordmark" translate="no">Pawtom</span>
         <span className="docs-badge">Docs</span>
       </Link>
       <div className="docs-header-right">

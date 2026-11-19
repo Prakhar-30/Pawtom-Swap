@@ -107,7 +107,7 @@ function Positions() {
 
 export default function PoolPage() {
   return (
-    <main className="pool-page">
+    <main id="main" className="pool-page">
       <PoolHeader />
       <section className="panel" aria-labelledby="yours-title">
         <header className="panel-head">

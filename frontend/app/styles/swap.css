@@ -676,3 +676,14 @@
 .meter {
   grid-template-columns: minmax(0, 1fr);
 }
+.popover {
+  overscroll-behavior: contain;
+}
+/* Fields show focus in the focus colour, not only a faint border, and the custom slippage input gets one at all. */
+.field:focus-within,
+.price-input:focus-within {
+  border-color: var(--focus);
+}
+.seg-input:focus-within {
+  box-shadow: 0 0 0 2px var(--focus);
+}

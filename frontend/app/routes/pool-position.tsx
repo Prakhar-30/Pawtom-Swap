@@ -36,7 +36,7 @@ export default function PositionPage() {
 
   if (tokenId === null || (!isLoading && !pos))
     return (
-      <main className="pool-page">
+      <main id="main" className="pool-page">
         <section className="positions-empty">
           <PawtomEmpty size={160} />
           <h2>No such position</h2>
@@ -49,7 +49,7 @@ export default function PositionPage() {
     );
   if (!pos || !pool)
     return (
-      <main className="pool-page">
+      <main id="main" className="pool-page">
         <div className="skeleton" style={{ height: 320, width: "100%" }} />
       </main>
     );
@@ -70,7 +70,7 @@ export default function PositionPage() {
   const send = (data: `0x${string}`) => sendTransactionAsync({ to: POSITION_MANAGER, data, chainId: unichainSepolia.id, gas: 1_200_000n });
 
   return (
-    <main className="pool-page">
+    <main id="main" className="pool-page">
       <nav className="crumbs" aria-label="Breadcrumb">
         <Link to="/pool">Pool</Link>
         <span aria-hidden>/</span>

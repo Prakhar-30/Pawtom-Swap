@@ -233,7 +233,7 @@ function Footer() {
 
 export default function Home() {
   return (
-    <main className="landing">
+    <main id="main" className="landing">
       <Hero />
       <LiveStrip />
       <HowItWorks />
