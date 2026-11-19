@@ -1,10 +1,13 @@
-import "../styles/dashboard.css";
+import "../styles/pool.css";
 import "../styles/analytics.css";
 
+import * as Tabs from "@radix-ui/react-tabs";
+import { useState } from "react";
+import { PriceChart, SigmaChart } from "../components/analytics/PriceChart";
 import { EXPLORER } from "../lib/contracts";
 import { displayPrice } from "../lib/chain";
-import { useAnalytics, type Analytics } from "../lib/analytics";
-import { useNow } from "../lib/usePool";
+import { summarize, useAnalytics, type PoolSwap, type Remeasure } from "../lib/analytics";
+import { useNow, usePool } from "../lib/usePool";
 
 export const meta = () => [{ title: "Analytics on Pawtom" }];
 
@@ -14,36 +17,16 @@ const when = (t: number) =>
   new Date(t * 1000).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 const usdc = (v: number) => (v > 0 && v < 0.0001 ? "under 0.0001 USDC" : `${fmt(v, 4)} USDC`);
 
-function Tiles({ a }: { a: Analytics }) {
-  const avgBps = a.totals.volumeUsdc > 0 ? (a.totals.chargeUsdc / a.totals.volumeUsdc) * 1e4 : 0;
-  const tiles = [
-    { label: "Swaps through the pool", value: a.totals.swaps.toLocaleString("en-US") },
-    { label: "Charged", value: `${a.totals.charged} of ${a.totals.swaps}` },
-    { label: "Charges paid to LPs", value: `${fmt(a.totals.chargeUsdc)} test USDC` },
-    { label: "Average charge", value: `${fmt(avgBps, 1)} bps of volume` },
-  ];
-  return (
-    <section className="tiles" aria-label="Totals">
-      {tiles.map((t) => (
-        <div key={t.label} className="tile">
-          <p className="tile-label">{t.label}</p>
-          <p className="tile-value num">{t.value}</p>
-        </div>
-      ))}
-    </section>
-  );
-}
-
-function DirectionChart({ a }: { a: Analytics }) {
+function DirectionChart({ byDirection }: { byDirection: ReturnType<typeof summarize>["byDirection"] }) {
   // Charge per 1,000 test USDC traded, for swaps moving the price away from μ vs back toward it.
   const rows = (["away", "toward"] as const).map((k) => {
-    const d = a.byDirection[k];
+    const d = byDirection[k];
     return { k, per: d.volumeUsdc > 0 ? (d.chargeUsdc / d.volumeUsdc) * 1000 : 0, count: d.count, vol: d.volumeUsdc };
   });
   const max = Math.max(0.0001, ...rows.map((r) => r.per));
   return (
-    <section className="panel chart-panel" aria-labelledby="dir-title">
-      <h2 id="dir-title">Who pays: moves away from the measured price, or back toward it</h2>
+    <div className="chart-panel">
+      <h2 className="tab-title">Moves away from the measured price pay; moves back toward it do not</h2>
       <div className="bars">
         {rows.map((r) => (
           <div key={r.k} className="bar-row" data-kind={r.k}>
@@ -69,150 +52,178 @@ function DirectionChart({ a }: { a: Analytics }) {
           definition (against the exchange price, not μ), shown because it is the result that goes against the design.
         </p>
       </div>
-    </section>
+    </div>
   );
 }
 
-function MuSigmaChart({ a }: { a: Analytics }) {
-  const pts = [...a.remeasures].reverse();
-  if (pts.length < 2) return null;
-  const W = 1040;
-  const H = 240;
-  const t0 = pts[0].time;
-  const t1 = pts[pts.length - 1].time;
-  const prices = pts.map((p) => displayPrice(p.mu));
-  const sig = pts.map((p) => p.sigma * Math.sqrt(60) * 1e4); // bps per minute
-  const pMin = Math.min(...prices);
-  const pMax = Math.max(...prices);
-  const sMax = Math.max(...sig) * 1.15;
-  // Re-measures are evenly spaced (they cluster in time on a quiet testnet); dates label the ends.
-  const idx = new Map(pts.map((p, i) => [p.time, i]));
-  const x = (t: number) => 64 + ((idx.get(t) ?? 0) / Math.max(1, pts.length - 1)) * (W - 128);
-  const yP = (v: number) => 20 + (1 - (v - pMin) / Math.max(1e-9, pMax - pMin)) * (H - 70);
-  const yS = (v: number) => 20 + (1 - v / sMax) * (H - 70);
-  const step = (ys: number[]) =>
-    pts.map((p, i) => `${i ? `H${x(p.time).toFixed(1)}V` : `M${x(p.time).toFixed(1)} `}${ys[i].toFixed(1)}`).join("");
+const RANGES = [
+  ["24h", 86_400],
+  ["7d", 7 * 86_400],
+  ["All", Infinity],
+] as const;
+
+function LargestCharges({ swaps }: { swaps: PoolSwap[] }) {
+  const rows = swaps.filter((s) => s.chargeUsdc > 0).sort((x, y) => y.chargeUsdc - x.chargeUsdc).slice(0, 10);
+  if (!rows.length) return <p className="panel-empty">No charged swaps in this range: every swap stayed inside the dead zone.</p>;
   return (
-    <section className="panel chart-panel" aria-labelledby="mu-title">
-      <h2 id="mu-title">Every re-measure: the measured price μ and the volatility σ</h2>
-      <svg viewBox={`0 0 ${W} ${H}`} className="musig" role="img" aria-label="Measured price and volatility at each re-measure over time">
-        <path d={step(prices.map(yP))} className="mu-line" />
-        <path d={step(sig.map(yS))} className="sig-line" />
-        {pts.map((p, i) => (
-          <circle key={p.tx + i} cx={x(p.time)} cy={yP(prices[i])} r={3} className="mu-dot" />
-        ))}
-        <text x={48} y={H - 24}>{new Date(t0 * 1000).toLocaleDateString("en-GB")}</text>
-        <text x={W - 48} y={H - 24} textAnchor="end">{new Date(t1 * 1000).toLocaleDateString("en-GB")}</text>
-        <text x={8} y={yP(pMax) + 4}>{fmt(pMax, 0)}</text>
-        <text x={8} y={yP(pMin) + 4}>{fmt(pMin, 0)}</text>
-      </svg>
-      <p className="legend-row">
-        <span><i className="k-mu" /> μ, USDC per WETH</span>
-        <span><i className="k-sig" /> σ, bps per minute (max {fmt(sMax / 1.15, 2)})</span>
-      </p>
-    </section>
+    <div className="table-wrap scroll-mask-x">
+      <table className="table">
+        <thead>
+          <tr>
+            <th>Time</th>
+            <th className="n">Charge to LPs</th>
+            <th className="n">Swap size</th>
+            <th>Tx</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((s) => (
+            <tr key={s.tx} data-charged>
+              <td className="num">{when(s.time)}</td>
+              <td className="num charge-cell">{usdc(s.chargeUsdc)}</td>
+              <td className="num">{fmt(s.volumeUsdc, 2)} USDC</td>
+              <td>
+                <a href={`${EXPLORER}/tx/${s.tx}`} target="_blank" rel="noreferrer" className="mono tx-link">
+                  {short(s.tx)}
+                </a>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+function RemeasureTable({ remeasures }: { remeasures: Remeasure[] }) {
+  if (!remeasures.length) return <p className="panel-empty">No re-measures in this range.</p>;
+  return (
+    <div className="table-wrap scroll-mask-x">
+      <table className="table">
+        <thead>
+          <tr>
+            <th>Time</th>
+            <th className="n">μ, USDC per WETH</th>
+            <th className="n">σ per minute</th>
+            <th className="n">Window</th>
+          </tr>
+        </thead>
+        <tbody>
+          {remeasures.slice(0, 20).map((r, i) => (
+            <tr key={r.tx + i}>
+              <td className="num">{when(r.time)}</td>
+              <td className="num">{fmt(displayPrice(r.mu), 2)}</td>
+              <td className="num">{fmt(r.sigma * Math.sqrt(60) * 1e4, 2)} bps</td>
+              <td className="num">{r.interval} s</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
   );
 }
 
 export default function AnalyticsPage() {
-  const { data: a, isLoading, isError, dataUpdatedAt } = useAnalytics();
+  const { data: a, isLoading, isError, isFetching, dataUpdatedAt } = useAnalytics();
+  const { data: pool } = usePool();
   const now = useNow();
+  const [range, setRange] = useState<(typeof RANGES)[number][0]>("All");
   const age = dataUpdatedAt ? Math.max(0, now - Math.floor(dataUpdatedAt / 1000)) : null;
+  const span = RANGES.find((r) => r[0] === range)![1];
+  const from = now - span;
+  const swaps = a ? a.swaps.filter((s) => s.time >= from) : [];
+  const remeasures = a ? a.remeasures.filter((r) => r.time >= from) : [];
+  const sum = summarize(swaps);
+  const avgBps = sum.totals.volumeUsdc > 0 ? (sum.totals.chargeUsdc / sum.totals.volumeUsdc) * 1e4 : 0;
+  const facts: [string, string][] = [
+    ["Swaps", sum.totals.swaps.toLocaleString("en-US")],
+    ["Charged", `${sum.totals.charged} of ${sum.totals.swaps}`],
+    ["Paid to LPs", `${fmt(sum.totals.chargeUsdc)} USDC`],
+    ["Volume", `${fmt(sum.totals.volumeUsdc, 0)} USDC`],
+    ["Average charge", `${fmt(avgBps, 1)} bps`],
+  ];
 
   return (
     <main className="dash analytics">
-      <header className="dash-head">
-        <div>
-          <h1 className="page-title">Analytics</h1>
-          <p className="dash-sub">
-            The USDC/WETH Pawtom pool on Unichain Sepolia, from its full on-chain history.{" "}
-            {age !== null ? <span className="num">Data {age} s old.</span> : null}
-          </p>
-        </div>
-      </header>
-
-      {isLoading ? (
-        <section className="tiles">
-          {Array.from({ length: 4 }, (_, i) => (
-            <div key={i} className="tile">
-              <span className="skeleton" />
-              <span className="skeleton" />
-            </div>
+      <div className="filter-row">
+        <div className="seg seg-compact seg-3" role="radiogroup" aria-label="Time range">
+          {RANGES.map(([k]) => (
+            <button key={k} type="button" role="radio" aria-checked={range === k} className="seg-btn" data-on={range === k || undefined} onClick={() => setRange(k)}>
+              {k}
+            </button>
           ))}
-        </section>
-      ) : isError || !a ? (
+        </div>
+        <span className="filter-age num" aria-live="polite">
+          {isFetching && a ? "Refreshing" : age !== null ? `Updated ${age} s ago` : ""}
+        </span>
+      </div>
+
+      <section className="pool-card" aria-labelledby="an-title">
+        <div className="pf-head">
+          <div className="pool-line">
+            <span className="pair-marks" aria-hidden>
+              <span className="token-mark token-usdc">U</span>
+              <span className="token-mark token-weth">W</span>
+            </span>
+            <div>
+              <h1 id="an-title">USDC / WETH</h1>
+              <p className="pool-sub">Pool analytics from the full on-chain history, on Unichain Sepolia. Test tokens, no market value.</p>
+            </div>
+          </div>
+        </div>
+        {isLoading ? (
+          <div className="pool-facts">
+            {Array.from({ length: 5 }, (_, i) => (
+              <span key={i} className="skeleton" />
+            ))}
+          </div>
+        ) : a ? (
+          <dl className="pool-facts" data-stale={(isFetching && !!a) || undefined}>
+            {facts.map(([k, v]) => (
+              <div key={k}>
+                <dt>{k}</dt>
+                <dd className="num">{v}</dd>
+              </div>
+            ))}
+          </dl>
+        ) : null}
+      </section>
+
+      {isError && !a ? (
         <p className="panel-empty">Could not read the pool's history from Blockscout. It retries on its own.</p>
       ) : (
         <>
-          <Tiles a={a} />
-          <DirectionChart a={a} />
-          <MuSigmaChart a={a} />
-          <div className="two-col">
-            <section className="panel" aria-labelledby="big-title">
-              <h2 id="big-title">Largest charges</h2>
-              <div className="table-wrap scroll-mask">
-                <table className="table">
-                  <thead>
-                    <tr>
-                      <th>Time</th>
-                      <th className="n">Charge</th>
-                      <th className="n">Swap size</th>
-                      <th>Tx</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {[...a.swaps]
-                      .filter((s) => s.chargeUsdc > 0)
-                      .sort((x, y) => y.chargeUsdc - x.chargeUsdc)
-                      .slice(0, 10)
-                      .map((s) => (
-                        <tr key={s.tx}>
-                          <td className="num">{when(s.time)}</td>
-                          <td className="num charge-cell" style={{ color: "var(--lp)", fontWeight: 600 }}>
-                            {usdc(s.chargeUsdc)}
-                          </td>
-                          <td className="num">{fmt(s.volumeUsdc, 2)} USDC</td>
-                          <td>
-                            <a href={`${EXPLORER}/tx/${s.tx}`} target="_blank" rel="noreferrer" className="mono tx-link">
-                              {short(s.tx)}
-                            </a>
-                          </td>
-                        </tr>
-                      ))}
-                  </tbody>
-                </table>
-              </div>
+          <section className="panel chart-panel" aria-labelledby="price-title" data-stale={(isFetching && !!a) || undefined}>
+            <h2 id="price-title">Price after every swap, against the measured price μ</h2>
+            {a ? <PriceChart swaps={swaps} remeasures={a.remeasures} z={pool?.z ?? 0.00045} /> : <div className="map-skeleton skeleton" />}
+          </section>
+
+          {a ? (
+            <section className="panel" aria-label="Details">
+              <Tabs.Root defaultValue="who" className="an-tabs">
+                <Tabs.List className="tabs-list" aria-label="Detail views">
+                  <Tabs.Trigger value="who" className="tab">Who pays</Tabs.Trigger>
+                  <Tabs.Trigger value="sigma" className="tab">Volatility</Tabs.Trigger>
+                  <Tabs.Trigger value="big" className="tab">Largest charges</Tabs.Trigger>
+                  <Tabs.Trigger value="log" className="tab">Re-measures</Tabs.Trigger>
+                </Tabs.List>
+                <Tabs.Content value="who" className="tab-panel">
+                  <DirectionChart byDirection={sum.byDirection} />
+                </Tabs.Content>
+                <Tabs.Content value="sigma" className="tab-panel">
+                  <h2 className="tab-title">Volatility σ, measured at each re-measure</h2>
+                  <SigmaChart remeasures={remeasures} />
+                  <p className="panel-foot">σ sets the width of the charge curve: w = σ√T. Calmer markets mean a narrower curve, so smaller moves start paying.</p>
+                </Tabs.Content>
+                <Tabs.Content value="big" className="tab-panel">
+                  <LargestCharges swaps={swaps} />
+                </Tabs.Content>
+                <Tabs.Content value="log" className="tab-panel">
+                  <RemeasureTable remeasures={remeasures} />
+                </Tabs.Content>
+              </Tabs.Root>
             </section>
-            <section className="panel" aria-labelledby="re-title">
-              <h2 id="re-title">Recent re-measures</h2>
-              <div className="table-wrap scroll-mask">
-                <table className="table">
-                  <thead>
-                    <tr>
-                      <th>Time</th>
-                      <th className="n">μ</th>
-                      <th className="n">σ per min</th>
-                      <th className="n">Window</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {a.remeasures.slice(0, 12).map((r, i) => (
-                      <tr key={r.tx + i}>
-                        <td className="num">{when(r.time)}</td>
-                        <td className="num">{fmt(displayPrice(r.mu), 2)}</td>
-                        <td className="num">{fmt(r.sigma * Math.sqrt(60) * 1e4, 2)} bps</td>
-                        <td className="num">{r.interval} s</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </section>
-          </div>
-          <p className="panel-foot">
-            Values are in test tokens, which have no market value. Read from Blockscout until the indexer ships. Your own
-            swaps and positions are on your dashboard.
-          </p>
+          ) : null}
         </>
       )}
     </main>

@@ -164,3 +164,26 @@ export function useAnalytics() {
     retryDelay: (n) => Math.min(30_000, 1500 * 2 ** n),
   });
 }
+
+/** Totals and the away/toward split for any slice of swaps, so a time range re-scopes every number together. */
+export function summarize(swaps: PoolSwap[]) {
+  const byDirection = {
+    away: { volumeUsdc: 0, chargeUsdc: 0, count: 0 },
+    toward: { volumeUsdc: 0, chargeUsdc: 0, count: 0 },
+  };
+  for (const s of swaps) {
+    if (s.direction === "unknown") continue;
+    byDirection[s.direction].volumeUsdc += s.volumeUsdc;
+    byDirection[s.direction].chargeUsdc += s.chargeUsdc;
+    byDirection[s.direction].count += 1;
+  }
+  return {
+    totals: {
+      swaps: swaps.length,
+      charged: swaps.filter((s) => s.chargeUsdc > 0).length,
+      chargeUsdc: swaps.reduce((a, s) => a + s.chargeUsdc, 0),
+      volumeUsdc: swaps.reduce((a, s) => a + s.volumeUsdc, 0),
+    },
+    byDirection,
+  };
+}

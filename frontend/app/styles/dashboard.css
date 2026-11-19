@@ -65,6 +65,7 @@
   border: 1px solid var(--line);
   box-shadow: var(--shadow-1);
   display: grid;
+  grid-template-columns: minmax(0, 1fr); /* contents scroll inside; a panel never widens the page */
   gap: var(--s-3);
   min-width: 0;
 }
