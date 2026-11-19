@@ -3,6 +3,7 @@ import "../styles/swap.css";
 import * as Tabs from "@radix-ui/react-tabs";
 import { useQuery } from "@tanstack/react-query";
 import { useDeferredValue, useEffect, useRef, useState } from "react";
+import { useSearchParams } from "react-router";
 import { SurveyMap } from "../components/SurveyMap";
 import { SwapButton } from "../components/swap/SwapButton";
 import { SwapCard, effectiveSlippage, type Slippage } from "../components/swap/SwapCard";
@@ -131,6 +132,17 @@ export default function SwapPage() {
   const [slippage, setSlippage] = useState<Slippage>({ mode: "auto" });
   const [simulated, setSimulated] = useState<Quote | null>(null);
   const deferred = useDeferredValue(text);
+  // Pre-fill from the URL (the command menu's swap presets): /swap?in=USDC&amount=100
+  const [search] = useSearchParams();
+  useEffect(() => {
+    const sym = search.get("in");
+    const amt = search.get("amount");
+    if (sym && amt && /^\d*\.?\d+$/.test(amt)) {
+      setTokenIn(sym.toUpperCase() === WETH.symbol ? WETH : USDC);
+      setExactIn(true);
+      setText(amt);
+    }
+  }, [search]);
   const amount = parseAmount(deferred, exactIn ? tokenIn.decimals : tokenOut.decimals);
 
   const q = useQuery({

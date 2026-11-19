@@ -11,6 +11,7 @@ import type { Route } from "./+types/root";
 import { Toaster } from "sonner";
 import { TopBar } from "./components/TopBar";
 import { WalletProviders } from "./components/wallet/Providers";
+import { CommandProvider } from "./components/CommandMenu";
 
 // Applied before first paint, in the pre-rendered HTML: stored choice, else the OS preference. No flash.
 const THEME_SCRIPT = `try{var t=localStorage.getItem("pawtom-theme");if(t!=="light"&&t!=="dark")t=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";document.documentElement.dataset.theme=t}catch(e){}`;
@@ -54,8 +55,10 @@ export default function App() {
   return (
     <QueryClientProvider client={client}>
       <WalletProviders>
-        <TopBar />
-        <Outlet />
+        <CommandProvider>
+          <TopBar />
+          <Outlet />
+        </CommandProvider>
         <Toaster position="bottom-center" toastOptions={{ className: "toast" }} />
       </WalletProviders>
     </QueryClientProvider>
