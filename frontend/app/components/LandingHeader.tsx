@@ -1,5 +1,5 @@
 import { Link } from "react-router";
-import { Pawtom } from "./art/Pawtom";
+import { CatO, Wordmark } from "./art/Logo";
 import { ThemeToggle } from "./ThemeToggle";
 
 /**
@@ -11,9 +11,9 @@ export function LandingHeader() {
   return (
     <header className="landing-header">
       <Link to="/" className="brand" aria-label="Pawtom home">
-        <Pawtom size={28} />
-        <span className="wordmark" translate="no">
-          Pawtom
+        <Wordmark />
+        <span className="brand-icon">
+          <CatO size={32} />
         </span>
       </Link>
       <nav className="landing-header-right" aria-label="Site">

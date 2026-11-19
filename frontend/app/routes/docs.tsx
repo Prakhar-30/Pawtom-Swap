@@ -8,7 +8,7 @@ import { FAQ, faqId } from "../lib/faq";
 import { BPS, avgK, kernel } from "../lib/pawtom-math";
 import { POSITION_MANAGER } from "../lib/dashboard";
 import { ThemeToggle } from "../components/ThemeToggle";
-import { Pawtom } from "../components/art/Pawtom";
+import { CatO, Wordmark } from "../components/art/Logo";
 import { SwapSequence } from "../components/art/SwapSequence";
 
 export const meta = ({ params }: { params: { slug?: string } }) => {
@@ -240,8 +240,10 @@ function DocsHeader() {
   return (
     <header className="docs-header">
       <Link to="/docs" className="brand" aria-label="Pawtom docs home">
-        <Pawtom size={24} />
-        <span className="wordmark" translate="no">Pawtom</span>
+        <Wordmark className="wordmark-sm" />
+        <span className="brand-icon">
+          <CatO size={28} />
+        </span>
         <span className="docs-label">Docs</span>
       </Link>
       <div className="docs-header-right">
