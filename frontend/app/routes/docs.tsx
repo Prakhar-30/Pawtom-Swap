@@ -187,7 +187,9 @@ function Contracts() {
             <tr>
               <th>Contract</th>
               <th>Address</th>
-              <th />
+              <th>
+                <span className="visually-hidden">Copy</span>
+              </th>
             </tr>
           </thead>
           <tbody>
