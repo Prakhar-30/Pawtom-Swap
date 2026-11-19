@@ -1,0 +1,205 @@
+.tx-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  background: rgb(16 21 28 / 0.4);
+}
+.tx-sheet {
+  position: fixed;
+  z-index: 71;
+  display: flex;
+  flex-direction: column;
+  background: var(--raised);
+  box-shadow: var(--shadow-3);
+  outline: none;
+}
+.tx-sheet-right {
+  top: 8px;
+  right: 8px;
+  bottom: 8px;
+  width: min(440px, calc(100vw - 16px));
+  border-radius: var(--r-card);
+  border: 1px solid var(--line);
+}
+.tx-sheet-bottom {
+  left: 0;
+  right: 0;
+  bottom: 0;
+  max-height: 92dvh;
+  border-radius: var(--r-card) var(--r-card) 0 0;
+  border-top: 1px solid var(--line);
+  padding-bottom: env(safe-area-inset-bottom);
+}
+.tx-grip {
+  width: 40px;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--line-strong);
+  margin: var(--s-3) auto 0;
+}
+.tx-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--s-4) var(--s-5) var(--s-2);
+}
+.tx-title {
+  font-size: var(--t-lg);
+  font-weight: 650;
+  letter-spacing: -0.02em;
+}
+.tx-body {
+  flex: 1;
+  overflow: auto;
+  padding: var(--s-2) var(--s-5) var(--s-5);
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-4);
+}
+.tx-review {
+  display: grid;
+  gap: var(--s-2);
+}
+.review-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--s-4);
+  font-size: var(--t-sm);
+  color: var(--muted);
+}
+.review-row span:last-child {
+  color: var(--ink);
+  text-align: right;
+}
+.review-row[data-strong] {
+  padding: var(--s-3);
+  margin: 2px calc(var(--s-3) * -1);
+  border-radius: var(--r-control);
+  background: var(--lp-soft);
+  color: var(--ink-2);
+}
+.review-row[data-strong] span:last-child {
+  color: var(--lp);
+  font-weight: 650;
+}
+.review-big {
+  display: grid;
+  gap: 2px;
+  padding: var(--s-4);
+  border-radius: var(--r-control);
+  background: var(--bg);
+}
+.review-big .rb-label {
+  font-size: var(--t-xs);
+  color: var(--muted);
+}
+.review-big .rb-value {
+  font-size: var(--t-xl);
+  font-weight: 650;
+  letter-spacing: -0.02em;
+}
+.tx-warning {
+  padding: var(--s-3) var(--s-4);
+  border-radius: var(--r-control);
+  background: var(--accent-soft);
+  font-size: var(--t-sm);
+  color: var(--ink-2);
+}
+.tx-steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--s-2);
+}
+.tx-steps li {
+  display: grid;
+  grid-template-columns: 28px 1fr auto;
+  align-items: center;
+  gap: var(--s-3);
+  min-height: 44px;
+  font-size: var(--t-sm);
+  color: var(--muted);
+}
+.tx-step-mark {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 1.5px solid var(--line-strong);
+  font-size: var(--t-xs);
+  font-weight: 700;
+}
+.tx-step-label {
+  display: grid;
+  color: var(--ink-2);
+}
+.tx-step-sub {
+  font-size: var(--t-xs);
+  color: var(--muted);
+}
+.tx-steps li[data-state="active"] .tx-step-mark,
+.tx-steps li[data-state="waiting"] .tx-step-mark {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--ink);
+  animation: tx-pulse 1.4s var(--ease-in-out) infinite;
+}
+.tx-steps li[data-state="done"] .tx-step-mark {
+  border-color: var(--lp);
+  background: var(--lp);
+  color: var(--raised);
+}
+.tx-steps li[data-state="error"] .tx-step-mark {
+  border-color: var(--danger);
+  color: var(--danger);
+}
+@keyframes tx-pulse {
+  50% {
+    box-shadow: 0 0 0 5px var(--accent-soft);
+  }
+}
+.tx-step-link {
+  font-size: var(--t-xs);
+  color: var(--accent-text);
+}
+.tx-error {
+  padding: var(--s-3) var(--s-4);
+  border-radius: var(--r-control);
+  background: var(--danger-soft);
+  color: var(--danger);
+  font-size: var(--t-sm);
+}
+.tx-confirm {
+  width: 100%;
+  min-height: 52px;
+  font-size: var(--t-lg);
+  margin-top: auto;
+}
+.tx-done {
+  display: grid;
+  gap: var(--s-4);
+  justify-items: center;
+  text-align: center;
+  padding-top: var(--s-6);
+}
+.tx-done-mark {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: var(--lp);
+  color: var(--raised);
+  font-size: 26px;
+  font-weight: 700;
+  animation: tx-pop var(--d-slow) var(--ease-out);
+}
+@keyframes tx-pop {
+  from {
+    transform: scale(0.6);
+    opacity: 0;
+  }
+}
