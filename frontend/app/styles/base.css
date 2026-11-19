@@ -55,7 +55,7 @@ a {
 :focus-visible {
   outline: 2px solid var(--focus);
   outline-offset: 2px;
-  border-radius: 6px;
+  border-radius: var(--r-tight);
 }
 
 /* Numbers. Schibsted's tabular digits are wide around "." and ",", so tabular figures are used where columns must
@@ -75,7 +75,7 @@ a {
 /* Masked scroll edges for any scroller. */
 .scroll-mask {
   overflow: auto;
-  mask-image: linear-gradient(to bottom, transparent, #000 var(--s-4), #000 calc(100% - var(--s-4)), transparent);
+  mask-image: linear-gradient(to bottom, transparent, var(--ink) var(--s-4), var(--ink) calc(100% - var(--s-4)), transparent);
   scrollbar-width: thin;
   scrollbar-color: var(--line-strong) transparent;
 }
@@ -116,7 +116,7 @@ a {
 /* Sideways scrollers (tables, strips): the right edge fades, so content past it reads as "more this way". */
 .scroll-mask-x {
   overflow-x: auto;
-  mask-image: linear-gradient(to right, #000 calc(100% - var(--s-6)), transparent);
+  mask-image: linear-gradient(to right, var(--ink) calc(100% - var(--s-6)), transparent);
   scrollbar-width: thin;
   scrollbar-color: var(--line-strong) transparent;
 }

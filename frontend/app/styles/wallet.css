@@ -36,7 +36,7 @@
   justify-content: space-between;
   min-height: 36px;
   padding: 0 10px;
-  border-radius: 6px;
+  border-radius: var(--r-tight);
   font-size: var(--t-sm);
   color: var(--ink);
   text-decoration: none;

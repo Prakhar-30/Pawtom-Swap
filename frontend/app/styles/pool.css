@@ -333,7 +333,7 @@ a.pos-row:hover {
   display: inline-block;
   width: 12px;
   height: 10px;
-  border-radius: 2px;
+  border-radius: var(--r-mark);
 }
 .k-range {
   background: var(--accent-soft);
@@ -372,14 +372,14 @@ a.pos-row:hover {
 }
 .ratio-bar {
   height: 6px;
-  border-radius: 3px;
-  background: #4d5566;
+  border-radius: var(--r-chip);
+  background: var(--token-weth);
   overflow: hidden;
 }
 .ratio-bar span {
   display: block;
   height: 100%;
-  background: #2775ca;
+  background: var(--token-usdc);
 }
 .ratio-label {
   font-size: var(--t-xs);

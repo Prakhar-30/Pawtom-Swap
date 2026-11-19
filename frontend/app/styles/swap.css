@@ -122,11 +122,11 @@
   color: var(--bg);
 }
 .token-usdc {
-  background: #2775ca; /* USDC's own brand blue: token marks never borrow the app's meaning colours */
+  background: var(--token-usdc); /* USDC's own brand blue: token marks never borrow the app's meaning colours */
   color: #ffffff;
 }
 .token-weth {
-  background: #4d5566;
+  background: var(--token-weth);
   color: #ffffff;
 }
 
@@ -142,7 +142,7 @@
   width: 44px;
   height: 44px;
   margin: -22px 0;
-  border-radius: 12px;
+  border-radius: var(--r-control);
   border: 4px solid var(--surface);
   background: var(--raised);
   color: var(--ink);
@@ -226,14 +226,14 @@
 .meter-track {
   position: relative;
   height: 8px;
-  border-radius: 4px;
+  border-radius: var(--r-chip);
   background: var(--line);
   overflow: visible;
 }
 .meter-fill {
   position: absolute;
   inset: 0 auto 0 0;
-  border-radius: 4px;
+  border-radius: var(--r-chip);
   background: var(--lp);
   transition: width var(--d-mid) var(--ease-out);
 }
@@ -244,7 +244,7 @@
   height: 16px;
   margin-left: -1px;
   background: var(--ink);
-  border-radius: 1px;
+  border-radius: var(--r-mark);
   transition: left var(--d-mid) var(--ease-out);
 }
 .meter-scale {
@@ -306,12 +306,6 @@
   width: 100%;
   min-height: 52px;
   font-size: var(--t-lg);
-}
-.btn:disabled {
-  cursor: not-allowed;
-  opacity: 0.55;
-  box-shadow: none;
-  transform: none;
 }
 .swap-actions-note {
   font-size: var(--t-xs);

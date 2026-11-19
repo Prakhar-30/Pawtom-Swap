@@ -1,40 +1,49 @@
 ---
 name: Pawtom
-description: A Uniswap v4 hook drawn as a survey sheet; the price is terrain, swaps pay for how far they move it.
+description: A Uniswap v4 hook whose swaps pay for how far they move the price; graphite and soft grey with one Cherenkov cyan.
 colors:
-  survey-paper: "#eef1ec"
-  paper-surface: "#f6f8f4"
-  paper-raised: "#fcfdfb"
-  ink: "#1b2420"
-  ink-secondary: "#3b4641"
-  ink-muted: "#5b6660"
-  hairline: "rgb(27 36 32 / 0.1)"
-  hairline-strong: "rgb(27 36 32 / 0.18)"
-  graticule: "rgb(27 36 32 / 0.055)"
-  contour-ink: "#9a7652"
-  contour-index: "#6e5136"
-  contour-faint: "rgb(154 118 82 / 0.38)"
-  survey-blue: "#1f6a86"
-  survey-blue-wash: "rgb(31 106 134 / 0.12)"
-  benchmark-amber: "#d39628"
-  benchmark-amber-text: "#855600"
-  danger: "#ad3a2e"
-  night-paper: "#0d1412"
-  night-surface: "#131c19"
-  night-raised: "#1a2420"
-  night-ink: "#e3eae6"
-  night-ink-secondary: "#c3cdc8"
-  night-ink-muted: "#8e9a95"
-  night-hairline: "rgb(227 234 230 / 0.09)"
-  night-hairline-strong: "rgb(227 234 230 / 0.16)"
-  night-graticule: "rgb(227 234 230 / 0.045)"
-  night-contour-ink: "#b98f68"
-  night-contour-index: "#d9b48f"
-  night-contour-faint: "rgb(185 143 104 / 0.34)"
-  night-survey-blue: "#62b6d6"
-  night-survey-blue-wash: "rgb(98 182 214 / 0.14)"
-  night-benchmark-amber: "#f2b544"
-  night-danger: "#ee7064"
+  bg: "#f0f2f5"
+  surface: "#f7f8fa"
+  raised: "#ffffff"
+  ink: "#1b1f27"
+  ink-2: "#434a56"
+  muted: "#626a77"
+  line: "rgb(27 31 39 / 0.13)"
+  line-strong: "rgb(27 31 39 / 0.22)"
+  grid: "rgb(27 31 39 / 0.05)"
+  accent: "#3fcff2"
+  accent-ink: "#10151c"
+  accent-text: "#0a6d88"
+  accent-soft: "rgb(63 207 242 / 0.16)"
+  accent-edge: "rgb(16 21 28 / 0.18)"
+  contour: "#9aa1ad"
+  contour-index: "#434a56"
+  contour-faint: "rgb(98 106 119 / 0.3)"
+  lp: "#1f7a52"
+  lp-soft: "rgb(31 122 82 / 0.1)"
+  danger: "#b3322c"
+  danger-soft: "rgb(179 50 44 / 0.08)"
+  focus: "#0a6d88"
+  scrim: "rgb(16 21 28 / 0.4)"
+  token-usdc: "#2775ca"
+  token-weth: "#4d5566"
+  night-bg: "#1b1f27"
+  night-surface: "#232832"
+  night-raised: "#2c323e"
+  night-ink: "#f0f2f5"
+  night-ink-2: "#c4c9d2"
+  night-muted: "#959caa"
+  night-line: "rgb(240 242 245 / 0.11)"
+  night-line-strong: "rgb(240 242 245 / 0.2)"
+  night-grid: "rgb(240 242 245 / 0.04)"
+  night-accent-text: "#5fd8f5"
+  night-accent-soft: "rgb(63 207 242 / 0.14)"
+  night-contour: "#6e7686"
+  night-contour-index: "#c4c9d2"
+  night-lp: "#62d59c"
+  night-lp-soft: "rgb(98 213 156 / 0.12)"
+  night-danger: "#ff7d70"
+  night-focus: "#5fd8f5"
 typography:
   display:
     fontFamily: "Schibsted Grotesk Variable, Pawtom Math, ui-sans-serif, system-ui, sans-serif"
@@ -74,6 +83,11 @@ typography:
     fontSize: "0.875rem"
     fontWeight: 550
     lineHeight: 1.5
+  tab-label:
+    fontFamily: "Schibsted Grotesk Variable, Pawtom Math, ui-sans-serif, system-ui, sans-serif"
+    fontSize: "0.6875rem"
+    fontWeight: 600
+    lineHeight: 1.2
   caption:
     fontFamily: "Schibsted Grotesk Variable, Pawtom Math, ui-sans-serif, system-ui, sans-serif"
     fontSize: "0.8125rem"
@@ -91,6 +105,10 @@ rounded:
   card: "16px"
   control: "10px"
   inset: "8px"
+  tight: "6px"
+  sm: "4px"
+  mark: "2px"
+  chip: "999px"
   round: "50%"
 spacing:
   s-1: "4px"
@@ -104,390 +122,302 @@ spacing:
   s-9: "112px"
 components:
   button-primary:
-    backgroundColor: "{colors.ink}"
-    textColor: "{colors.survey-paper}"
+    backgroundColor: "{colors.accent}"
+    textColor: "{colors.accent-ink}"
     typography: "{typography.button}"
     rounded: "{rounded.control}"
     padding: "0 20px"
     height: "44px"
-  button-primary-hover:
-    backgroundColor: "color-mix(in oklab, #1b2420 88%, #1f6a86)"
-    textColor: "{colors.survey-paper}"
   button-secondary:
-    backgroundColor: "{colors.paper-raised}"
+    backgroundColor: "{colors.raised}"
     textColor: "{colors.ink}"
     typography: "{typography.button}"
     rounded: "{rounded.control}"
     padding: "0 20px"
     height: "44px"
-  button-small:
-    typography: "{typography.label}"
-    rounded: "{rounded.control}"
-    padding: "0 14px"
-    height: "36px"
-  text-link:
-    textColor: "{colors.ink-secondary}"
-    typography: "{typography.label}"
-  nav-link:
-    textColor: "{colors.ink-muted}"
-    typography: "{typography.label}"
-    rounded: "{rounded.control}"
-    padding: "8px 12px"
-  nav-link-hover:
-    backgroundColor: "{colors.hairline}"
-    textColor: "{colors.ink}"
-  network-pill:
-    backgroundColor: "{colors.paper-surface}"
-    textColor: "{colors.ink}"
-    typography: "{typography.caption}"
-    rounded: "{rounded.control}"
-    padding: "4px 12px 4px 10px"
   icon-button:
-    backgroundColor: "{colors.paper-surface}"
-    textColor: "{colors.ink-secondary}"
+    backgroundColor: "{colors.surface}"
+    textColor: "{colors.ink-2}"
     rounded: "{rounded.control}"
     size: "36px"
   top-bar:
-    backgroundColor: "{colors.survey-paper}"
+    backgroundColor: "{colors.bg}"
     textColor: "{colors.ink}"
     height: "56px"
-    padding: "0 24px"
-  title-block:
-    backgroundColor: "{colors.paper-surface}"
-    textColor: "{colors.ink}"
-    rounded: "{rounded.card}"
-    padding: "{spacing.s-6}"
-    width: "min(520px, calc(100% - 48px))"
-  legend:
-    backgroundColor: "{colors.paper-surface}"
-    textColor: "{colors.ink}"
-    typography: "{typography.label}"
+  tab-bar:
+    backgroundColor: "{colors.bg}"
+    textColor: "{colors.muted}"
+    typography: "{typography.tab-label}"
+    height: "64px"
+  panel:
+    backgroundColor: "{colors.surface}"
     rounded: "{rounded.card}"
     padding: "{spacing.s-5}"
-    width: "320px"
-  legend-result:
-    backgroundColor: "{colors.survey-paper}"
-    textColor: "{colors.ink-secondary}"
+  swap-field:
+    backgroundColor: "{colors.bg}"
     rounded: "{rounded.inset}"
-    padding: "12px 16px"
-  legend-result-charged:
-    backgroundColor: "{colors.survey-blue-wash}"
-    textColor: "{colors.survey-blue}"
-  trade-handle:
-    backgroundColor: "{colors.paper-raised}"
-    textColor: "{colors.ink}"
-    rounded: "{rounded.round}"
-    size: "56px"
-  beats-figure:
-    backgroundColor: "{colors.paper-surface}"
+    padding: "{spacing.s-4}"
+  review-sheet:
+    backgroundColor: "{colors.surface}"
     rounded: "{rounded.card}"
+    width: "440px"
+  menu-item:
+    rounded: "{rounded.tight}"
+    height: "36px"
+  status-pill:
+    backgroundColor: "{colors.surface}"
+    textColor: "{colors.ink-2}"
+    typography: "{typography.caption}"
+    rounded: "{rounded.chip}"
   skeleton:
-    backgroundColor: "{colors.hairline}"
-    rounded: "4px"
+    backgroundColor: "{colors.line}"
+    rounded: "{rounded.sm}"
     width: "9ch"
     height: "0.9em"
 ---
 
 # Design System: Pawtom
 
-> **Build status (2026-11-19).** This file merges the v3 pre-build layout and UX spec with the visual system as built.
-> **Built:** the landing page (`/`), with the shared shell (top bar, theme, network pill, buttons, footer). The eight
-> canonical sections below (Overview to Do's and Don'ts) are written from that built code (`app/styles/tokens.css`,
-> `base.css`, `shell.css`, `landing.css`, `app/components/SurveyMap.tsx`, `Beats.tsx`, `PawGlyph.tsx`, `TopBar.tsx`,
-> `app/lib/contours.ts`). They are **normative for every page**, built or not; where the v3 spec disagrees on a visual
-> matter, the built system wins and the spec carries a "Built" note. **Spec only (not built yet):** Swap, Dashboard,
-> Analytics, Docs, the command menu, the mobile tab bar and sheets. Their layout and
-> UX decisions are preserved unchanged in sections 0 to 8 after the canonical sections.
-> Direction contract: `.impeccable/surfaces/app-routes-home-tsx.md`, visual world "Survey contours" (seed:570a580f46bc6cf5).
+> **Build status (2026-11-19).** Every page is built: Home, Swap, Pool (list, new position, position), Portfolio,
+> Analytics, Docs, the 404, the command menu, the account popover, the phone tab bar and the review sheet. The canonical
+> sections below (Overview to Do's and Don'ts) are written from that code (`app/styles/tokens.css` and the per-surface
+> stylesheets, `app/components/**`). They are **normative for every page**. The v3 spec after them is kept as the record
+> of layout and UX decisions; where it disagrees with this half (it predates the Cherenkov palette, names Dashboard where
+> the page is now Portfolio, and puts Docs in the nav), this half wins.
 
 ## Overview
 
-**Creative North Star: "The Survey Sheet"**
+**Creative North Star: "The Measured Price"**
 
-The price is terrain, not a ticker. Every Pawtom surface is a sheet from a field survey: soft sage-grey paper by day,
-deep slate-green paper under a field lamp by night, with sepia contour ink describing where the price can drift, survey
-blue marking value paid to liquidity providers, and a single amber benchmark marking the price the hook last measured.
-The geometry is real: the contours on the landing map are the hook's own Gaussian band, computed in the browser by
-marching squares from live σ, and the mascot is drawn with the same machinery. Nothing on the sheet is ornament that does
-not also measure something.
+Pawtom's idea is a measurement: the hook records the pool price once per window, and a swap pays for how far it moves
+the price away from that record. The system is built around making that one value, μ, and the distance from it,
+visible and calm. Graphite ink on soft grey paper carries everything structural; a single Cherenkov cyan (the blue light
+of a particle outrunning light in water) marks the act of measuring and the one thing to do on each screen; a green
+marks value paid to liquidity providers; red marks errors and nothing else.
 
-The component language is cartographic: a title block (cartouche) set into the map at upper left, a legend box at lower
-right that reads the live numbers, a two-tone scale bar, a triangle benchmark, dashed boundary lines, hachures where a
-move starts to pay, and a hairline graticule that exists only as the map's measuring grid. Panels are paper laid on paper:
-a hairline border and one low shadow. Type is a single sharp grotesk (Schibsted Grotesk) with STIX supplying the Greek and
-maths it lacks, so σ, μ and √ read as notation, not as fallback glyphs.
-
-Density is calm on the marketing surface and is expected to tighten on Operate surfaces (Swap, Dashboard, Analytics),
-where the same tokens apply and the mascot steps back. The system rejects the category's split hero (headline + swap
-widget + badge row), Uniswap pink and glass.
+The landing page draws the live pool as a contour map whose geometry is the hook's own Gaussian band, computed in the
+browser from live σ. The app surfaces (Swap, Pool, Portfolio, Analytics) are Operate mode: dense, scannable, familiar
+trading patterns (order entry on the right, review before signing), with the brand in precise details rather than
+decoration. Docs are Read mode and live apart from the app, reached only through explicit links.
 
 **Key Characteristics:**
-- Survey-sheet paper in two themes; colour carries meaning, not mood.
-- Three semantic inks: sepia contour (probability terrain), survey blue (value to LPs), benchmark amber (the measured price).
-- Cartographic components: title block, legend box, scale bar, benchmark, graticule, hachures.
-- One sharp grotesk for everything, STIX for maths, JetBrains Mono only for addresses, hashes and code.
-- Flat paper with one low elevation per panel; no decorative blur.
-- Geometry computed, not drawn: contours, mascot and cat are level sets of Gaussian fields.
-- Strong ease-out motion, interruptible, fully disabled under reduced motion.
+- One base pair (graphite and soft grey) and one contrast accent (cyan), in two themes; colour carries meaning.
+- The accent is "act here" and "the measurement": primary buttons, μ, focus. Green is "paid to LPs". Red is "error".
+- One sharp grotesk (Schibsted Grotesk) for everything, STIX for maths, JetBrains Mono only for addresses and hashes.
+- Panels are flat sheets: tone, a hairline border and one low layered shadow.
+- Radii are a concentric ladder: 16 panel, 10 control, 8 inset, 6 menu item, 4 skeleton, 2 mark, pill.
+- Strong ease-out motion, 120 to 420 ms, interruptible, collapsed under reduced motion.
+- A custom mascot, Pawtom: a cat split down its axis, measured half in ink, uncertain half in contour rings of the accent.
 
 ## Colors
 
-A muted survey palette: near-neutral sage paper and slate ink, with three saturated inks reserved for the three things
-the mechanism is about. The light theme is the token default; the night theme redefines every role under
-`:root[data-theme="dark"]` (frontmatter keys prefixed `night-`).
+The light theme is the token default; the night theme redefines every role under `:root[data-theme="dark"]` (front
+matter keys prefixed `night-`). Every text pairing meets WCAG 2.2 AA in both themes; chart series were checked with the
+dataviz palette validator (separation and contrast pass in light and dark).
 
 ### Primary
-- **Survey Blue** (`survey-blue`; night `night-survey-blue`): value to LPs. The charged part of a trade's path on the map,
-  the hachures beyond the dead zone, the charged legend reading, the "in-range liquidity" band and donation arrow in the
-  how-it-works figure, and the Pawtom series in evidence charts. Also used, as the system's interaction colour, for the
-  focus ring, text selection and the live dot in the network pill. **Survey Blue Wash** (`survey-blue-wash`) is its
-  tinted ground: the charged legend result and the LP band fill.
+- **Cherenkov Cyan** (`accent`, both themes `#3fcff2`): the fill of the primary button (one per view), the measured-price
+  marker μ, the selected range on the LP chart, the uncertain half of the mascot. Text on it is `accent-ink` (`#10151c`).
+  When the accent sets text or a thin stroke on paper it uses **Accent Text** (`accent-text`: `#0a6d88` light, `#5fd8f5`
+  night), which is also the focus colour. **Accent Soft** is its wash: the selected range, the dead-zone band in charts,
+  the window-due notice.
 
 ### Secondary
-- **Benchmark Amber** (`benchmark-amber`; night `night-benchmark-amber`): the measured price μ and nothing else. The
-  triangle benchmark on the map, the μ marks in the beats figure and the legend key's benchmark swatch. When amber sets
-  text (the "μ, the measured price" label) it uses **Benchmark Amber Text** (`benchmark-amber-text`, light theme) for
-  contrast; at night the fill and text values are the same.
-
-### Tertiary
-- **Contour Ink** (`contour-ink`): ordinary contour lines (0.9 px at 75% opacity) of the probability terrain, and the
-  inner contours of the cat.
-- **Index Contour** (`contour-index`): every fourth contour, drawn heavier (1.6 px, full opacity), as on a topographic
-  sheet; also the cat's fill and outline and the band's bell curve.
-- **Faint Contour** (`contour-faint`): the filled area under the bell of normal moves (at a further 35% opacity).
+- **LP Green** (`lp`: `#1f7a52` light, `#62d59c` night): value that reaches liquidity providers. The charged part of a
+  trade's path, the charge meter fill, "In range" status, share-of-charges figures, charge cells in tables, charged-swap
+  dots in charts. **LP Soft** is its ground (the deposit estimate, the charged charge block).
 
 ### Neutral
-- **Survey Paper** (`survey-paper` / `night-paper`): the page and top bar ground, the inset ground of the legend result,
-  the label halo on the map, and the text colour of primary buttons.
-- **Paper Surface** (`paper-surface` / `night-surface`): panels laid on the sheet: title block, legend, beats figure,
-  network pill, icon buttons.
-- **Paper Raised** (`paper-raised` / `night-raised`): the highest paper: secondary buttons and the trade handle disc.
-- **Ink** (`ink` / `night-ink`): headings, primary text, primary button ground, the uncharged trade path.
-- **Ink Secondary** (`ink-secondary` / `night-ink-secondary`): ledes, body copy in panels, dead-zone lines, the w bar,
-  scale bar, axes.
-- **Ink Muted** (`ink-muted` / `night-ink-muted`): map labels, legend terms, captions, inactive nav, footer.
-- **Hairline / Hairline Strong** (`hairline`, `hairline-strong`): alpha borders and dividers; strong for button borders,
-  the window line and underline colours.
-- **Graticule** (`graticule`): the 1 bp map grid; every fifth line uses Hairline.
-- **Danger** (`danger` / `night-danger`): errors only (route error page). Never a charge.
+- **Background / Surface / Raised** (`bg`, `surface`, `raised`): the page, panels on it, and the highest paper (secondary
+  buttons, the review sheet's large values, tooltips).
+- **Ink / Ink 2 / Muted** (`ink`, `ink-2`, `muted`): primary text and the measured-price line in charts; secondary copy;
+  labels, captions and chart context (the pool price line is muted gray context).
+- **Line / Line Strong** (`line`, `line-strong`): alpha borders and dividers; strong for control borders and crosshairs.
+- **Grid** (`grid`): the map graticule only.
+- **Contour / Contour Index / Contour Faint**: the landing map's probability terrain (every fourth line heavier).
+- **Danger** (`danger`, `danger-soft`): errors only (failed steps, "Not enough USDC", reverted transactions).
+- **Token marks** (`token-usdc`, `token-weth`): the two coins' circular marks and the deposit ratio bar, same in both themes.
+- **Scrim** (`scrim`): the dimming behind the review sheet. **Accent Edge** (`accent-edge`): the primary button's hairline.
 
 ### Named Rules
-**The Benchmark Rule.** Amber means the measured price μ. It never means stale, pending, warning or error; staleness is
-shown in muted ink.
+**The One Accent Rule.** Cyan means "act here" or "the measured price". It is never decoration, never a series colour for
+ordinary data, and never a status.
 
-**The Paid-Water Rule.** Survey blue marks value that reaches LPs. If a mark is blue on the map or in a chart, it is
-money paid to liquidity providers (interaction states borrow it, never data that is not LP value).
+**The Paid-to-LPs Rule.** Green marks value that reaches LPs, and nothing else; success ticks in the review sheet use ink.
 
-**The Never-Red Charge Rule.** A charge is a transfer to LPs, not a loss: it is drawn in survey blue, never in danger red.
+**The Never-Red Charge Rule.** A charge is a payment to LPs, not a loss: it is never drawn in danger red.
 
 ## Typography
 
 **Display Font:** Schibsted Grotesk Variable (with "Pawtom Math", then ui-sans-serif, system-ui)
 **Maths Font:** "Pawtom Math", a 32 KB subset of STIX Two Math (OFL) loaded by `unicode-range` for ±, Greek, primes,
 arrows, mathematical operators and ⌘
-**Mono Font:** JetBrains Mono Variable (0.92em), for addresses, hashes and code only
+**Mono Font:** JetBrains Mono Variable (0.92em), for addresses, transaction hashes and code only
 
-**Character:** A sharp, slightly condensed grotesk at semibold weights with tight tracking reads as an engineered map
-title, not a friendly app; STIX gives σ, μ, √ and ≥ the weight of notation. No rounded typefaces.
+**Character:** A sharp grotesk at semibold weights with tight tracking; STIX gives σ, μ, √ and ≥ the weight of notation.
+No rounded typefaces; numerals in display art (the 404) are square-ended to match.
 
 ### Hierarchy
-- **Display** (650, clamp(2rem, 1.2rem + 2.6vw, 3.8125rem), 1.02, -0.035em): the hero headline in the title block only.
-  2rem flat below 900 px.
-- **Headline** (650, 2.4375rem, 1.08, -0.03em): section headings (evidence, close; max 22ch) and the how-it-works beat
-  headings.
-- **Title** (700, 1.5625rem, -0.02em): single live readouts and facts: the legend charge reading, evidence figures, the
-  closing links (at 650).
-- **Lede** (400, 1.25rem, 1.4): the hero subhead and beat sentences (max 46ch), in Ink Secondary. 1rem below 900 px.
-- **Body** (400, 1rem, 1.5): default text; `text-wrap: pretty` on paragraphs, `balance` on headings.
-- **Label** (550, 0.875rem): nav links, legend body, figure captions, footer, small buttons.
-- **Caption** (400, 0.8125rem, 1.25): network pill, legend key.
-- **Map label** (400, 12px; 13px at 650 for the benchmark label): every label set on the map or in a chart, with a 4 px
-  paint-order halo in the paper colour so lines never run through text.
-
-The scale is a 1.25 ratio (0.8125, 0.875, 1, 1.25, 1.5625, 2.4375, 3.8125 rem). Headings h1 to h4 share 650 weight,
--0.025em base tracking and 1.08 line height; the wordmark is 700 at 1.25rem, -0.03em.
+- **Display** (650, clamp(2rem, 1.2rem + 2.6vw, 3.8125rem), 1.02): the landing headline only.
+- **Headline** (650, 2.4375rem): landing section headings and the 404.
+- **Title** (650 to 700, 1.5625rem): page titles in app headers (Swap, USDC / WETH, Your portfolio), large amounts.
+- **Lede** (400, 1.25rem): the landing subhead.
+- **Body** (400, 1rem, 1.5): default; `text-wrap: pretty` on paragraphs, `balance` on headings.
+- **Label** (550, 0.875rem): nav, buttons in dense rows, table cells, legends.
+- **Caption** (400, 0.8125rem): fact labels, field labels, footnotes, chart ticks (12 px in SVG).
+- **Tab label** (600, 0.6875rem): the phone tab bar only.
 
 ### Named Rules
-**The Two Figures Rule.** Single live readouts use lining proportional figures (`num`); tabular figures (`tnum`) are only
-for numbers that align in columns: tables, feeds and amounts in input fields. Schibsted's tabular digits are wide around
-"." and ",", so a lone tabular readout looks gappy.
+**The Figures Rule.** Schibsted's tabular set widens "." and "," to digit width, so tabular figures (`tnum`) are used only
+in the editable amount inputs, where they stop digits jittering while typing. Everything else uses lining proportional
+figures (`num`), and numeric table columns align by right alignment.
 
-**The Notation Rule.** Greek and maths always come from the STIX subset in the same font stack, never from a system face
-and never from a separate font switch in markup.
+**The Notation Rule.** Greek and maths come from the STIX subset in the same font stack, never from a system face.
+
+**The Sentence Case Rule.** Headings, buttons and labels are sentence case. Loading labels end in "…".
 
 ## Layout
 
-The landing hero is a full-bleed sheet: the map fills the viewport below the 56 px top bar (height
-max(620px, min(100dvh − 56px, 920px))), and the text panels are set into it like a survey sheet's cartouche and key: the
-title block at upper left (32 px from the top, on the page gutter, up to 520 px wide) and the legend box at lower right
-(320 px, 32 px from the bottom). The map's own coordinates are meaningful: across is price distance from μ in bps,
-centred on μ; down is seconds since the measurement (1.6 windows tall, 92 px top margin for the benchmark, 40 px bottom).
+App pages sit in a centred column (1120 to 1320 px) with a gutter of max(24 px, safe-area inset). Swap and New position
+use the trading layout: the context (mechanism map, range chart) on the left, the action column (440 px) on the right;
+below 1000 to 1100 px the action column comes first. Pool, Portfolio and Analytics share one header card (pair marks or
+title, then a five-fact strip divided by hairlines) followed by panels. A single filter row (Analytics' range) sits
+above everything it scopes. The landing is a full-bleed live map with the title block and legend set into it, then a
+live strip, three step cards, evidence, and three route cards.
 
-Below the hero, content sits in a 1180 px column with a gutter of max(24 px, safe-area inset) and 112 px vertical section
-padding, sections divided by a hairline rule rather than background bands. How it works is a two-column split (72 px gap)
-with a sticky square figure on the left and scroll-driven steps on the right (32vh between steps). Evidence is a
-1.1fr / 1fr grid: chart beside facts, so the caveat sits beside the claims.
+Spacing follows a 4 px base: 4, 8, 12, 16, 24, 32, 48, 72, 112 px (`s-1` to `s-9`).
 
-Spacing follows a 4 px base: 4, 8, 12, 16, 24, 32, 48, 72, 112 px (`s-1` to `s-9`). Panel padding is 32 px (title block)
-or 24 px (legend); stacks inside panels use 16 px.
-
-**Responsive.** Below 900 px the hero becomes a stack: title block, then the map at 380 px tall, then the legend, each
-inset 24 px; the title block's footnote and the legend's title and key are dropped; how-it-works becomes one column with a
-sticky 360 px figure; evidence becomes one column. Below 860 px the top nav hides and the network pill shows only its
-second line. Below 600 px secondary map labels (the now line, sub-labels) hide. Below 480 px the network pill collapses to
-a 36 px dot button and the top bar gutter drops to 16 px. Safe-area insets pad the top bar and footer.
+**Responsive.** Below 768 px the phone tab bar (Swap, Pool, Portfolio, Analytics) replaces the top nav and the page gains
+64 px plus the safe-area inset of bottom padding. The swap card's action bar is sticky at the bottom edge (above the tab
+bar on phones), so the primary button is never scrolled out of reach. Panels are `minmax(0, 1fr)` grids: tables and tab
+rows scroll inside them with a faded right edge (`scroll-mask-x`), and the page never widens. At 360 px and below the
+wordmark steps aside for the head mark alone. On coarse pointers every control is at least 44 px; inline links get an
+invisible hit area instead.
 
 ### Named Rules
-**The Cartouche Rule.** Text panels are set into the map; the map is never boxed beside the copy.
+**The Action Column Rule.** The primary action lives inside its card, on the right on desktop and first on phones.
 
-**The Graticule Rule.** A grid appears only as the map's measuring graticule (1 bp lines, every 5 bp stronger), never as
-a decorative background pattern.
+**The One Filter Row Rule.** Filters sit in one row above the content they scope, and live in the URL.
 
 ## Elevation & Depth
 
-Paper laid on paper. Depth comes first from tone (paper, surface, raised) and a hairline border; shadows are layered,
-low-alpha stacks that only say "this sheet sits on that one". Panels sit at one level; controls rise one step on hover and
-settle on press. The night theme uses the same three steps with black at higher alpha.
+Depth comes from tone (bg, surface, raised) and a hairline border; shadows are layered, low-alpha stacks. Panels sit at
+one level; buttons rise one step on hover and settle on press; the review sheet and popovers use the third step.
 
 ### Shadow Vocabulary
-- **Panel** (`shadow-1`: `0 1px 1px rgb(27 36 32 / 0.04), 0 2px 4px rgb(27 36 32 / 0.04)`): every panel at rest (title
-  block, legend, beats figure) and buttons at rest.
-- **Lift** (`shadow-2`: `0 1px 1px rgb(27 36 32 / 0.04), 0 4px 10px rgb(27 36 32 / 0.06), 0 16px 32px rgb(27 36 32 / 0.06)`):
-  buttons on hover; the trade handle at rest.
-- **Grab** (`shadow-3`: `0 2px 2px rgb(27 36 32 / 0.05), 0 8px 18px rgb(27 36 32 / 0.08), 0 28px 56px rgb(27 36 32 / 0.1)`):
-  the trade handle on hover only, the one object on the sheet you pick up.
+- **Panel** (`shadow-1`): every panel and card at rest; buttons at rest.
+- **Lift** (`shadow-2`): buttons and route cards on hover; tooltips; the trade handle.
+- **Float** (`shadow-3`): the review sheet, popovers, the command menu.
 
 ### Named Rules
-**The One Elevation Rule.** A panel has one elevation. Anything nested inside a panel (the legend result) is inset by tone
-(paper ground + hairline), never by a second shadow.
+**The One Elevation Rule.** A panel has one elevation. Anything nested in it (swap fields, review values, position rows)
+is inset by tone, never by a second shadow.
 
-**The No Decorative Blur Rule.** No backdrop-filter, glass or blurred glows. Softness is allowed only where it encodes
-uncertainty in data (the map's top and bottom fade of the hachures; the spec's soft band edge in the Window chart).
+**The No Decorative Blur Rule.** No backdrop blur, glass or glows. The scrim behind a sheet is a flat tint.
 
 ## Shapes
 
-Gently rounded rectangles with concentric radii: panels 16 px (`card`), controls 10 px (`control`), and anything inset
-in a panel is the outer radius minus the panel's inner gap (8 px, `inset`). Circles are reserved for the trade handle,
-the live dot and the "here" mark on the map. Borders are 1 px alpha hairlines. Continuous corners
-(`corner-shape: squircle`) are available as a progressive enhancement through the `squircle` utility; the fallback is a
-plain radius so borders and shadows are never clipped.
-
-The map has its own mark vocabulary: a triangle benchmark with a paper-coloured pip (μ), the dead zone as dotted
-verticals (2 / 5 dash), the window as a dashed horizontal (6 / 6), the w bar as a solid 2 px rule, the trade path as a
-round-capped 3 px ink line that becomes a 5 px survey-blue line where the move leaves the dead zone (marked by a 2 px
-edge tick), and a two-tone survey scale bar (0 to 5 bps). Skeletons are 4 px rounded; the focus ring is a 2 px survey-blue
-outline offset 2 px with a 6 px radius.
+A concentric radius ladder (inner radius = outer radius − padding): `card` 16 px for panels; `control` 10 px for buttons,
+inputs and menus; `inset` 8 px for a control inside a panel (swap fields, review values, position rows); `tight` 6 px
+for an item inside a menu, kbd keys and the focus ring; `sm` 4 px for skeletons and inline code; `mark` 2 px for legend
+keys, the nav underline, ticks and the sheet grip; `chip` for pills, tracks and bars. Circles are reserved for token
+marks, status dots, the trade handle and chart dots. Borders are 1 px alpha hairlines. Continuous corners are a
+progressive enhancement through the `squircle` utility.
 
 ### Named Rules
-**The Concentric Rule.** Inner radius = outer radius − padding. A 10 px control in a 16 px panel is wrong; a nested
-surface in a panel with an 8 px gap is 8 px.
+**The Concentric Rule.** A 10 px control inside a 16 px panel with an 8 px gap is wrong; it is 8 px.
 
 ## Components
 
 ### Buttons
-Tactile and quiet: paper or ink slabs with layered depth and a press you can feel.
-- **Shape:** gently rounded (10 px), 44 px minimum height (36 px small), 20 px side padding (14 px small), 1 px
-  hairline-strong border.
-- **Primary:** ink ground, paper text, no border (`button-primary`). One per view; on the landing it is "Try a swap, no
-  wallet needed", in the top bar the small "Launch app".
-- **Secondary:** raised paper ground, ink text, hairline-strong border (`button-secondary`).
-- **Hover / Focus / Active:** hover lifts to `shadow-2` (primary also mixes 12% survey blue into its ink); press scales to
-  0.97 and drops to `shadow-1`; focus is the global survey-blue ring. Transforms run at 120 ms, shadows at 220 ms, strong
-  ease-out.
-- **Icon button:** 36 px square, surface ground, hairline border, Ink Secondary glyph; press scales to 0.94.
-- **Text link:** Ink Secondary at 550 weight, underlined in hairline-strong that darkens to currentColor on hover.
+- **Primary:** accent ground, accent-ink text, accent-edge hairline (`button-primary`); one per view. It names the
+  blocker when there is one ("Connect to swap", "Switch to Unichain Sepolia", "Not enough USDC") and the action when
+  there is not ("Review swap").
+- **Secondary:** raised ground, ink text, line-strong border. **Danger** variant: secondary with danger text (Remove).
+- **States:** hover lifts to `shadow-2`; press scales to 0.97; focus is a 2 px focus-colour ring offset 2 px; disabled
+  drops to 55% opacity. 44 px tall (36 px small, 44 px on touch).
+- **Icon button:** 36 px square (44 px on touch), surface ground, hairline border.
+- **Text link:** underlined in line-strong, darkening to currentColor on hover.
 
-### Navigation
-- **Top bar:** 56 px, sticky, solid paper ground with a 1 px hairline below; Pawtom glyph (24 px) + wordmark, then nav
-  links, then (right) network pill, theme toggle, small primary button.
-- **Nav links:** Label type in Ink Muted, 8 / 12 px padding, 10 px radius; hover turns ink on a hairline wash; the active
-  link is ink with a 2 px ink underline bar inset 12 px.
-- **Network pill:** surface ground, hairline border, 10 px radius; a 7 px survey-blue live dot with a 3 px wash ring, then
-  two caption lines ("Unichain Sepolia" / "block N"). Stale data (older than 20 s or a read error) turns the dot muted,
-  drops the ring and reads "data N s old". Never amber.
-- **Footer:** hairline above, Label type in Ink Muted, plain links.
+### Navigation and shell
+- **Top bar:** 56 px, sticky; Pawtom head mark (24 px) and wordmark, a Testnet tag, nav (Swap, Pool, Portfolio,
+  Analytics; the active link carries a 2 px underline), then search (⌘K), a live status dot with a tooltip, the theme
+  toggle and the account button. Docs is not in the nav; it opens only from explicit links.
+- **Account popover:** address with copy, balances, "Get test USDC and WETH", Portfolio, explorer links, Disconnect.
+- **Wrong network:** a bar under the top bar with the fix in it (Switch).
+- **Phone tab bar:** four tabs, 24 px icons at 1.8 stroke, tab labels, safe-area padding.
+- **Skip link:** "Skip to content", visible on first Tab.
 
-### Cards / Containers (panels)
-- **Corner Style:** 16 px.
-- **Background:** Paper Surface on the Survey Paper sheet.
-- **Shadow Strategy:** Panel (`shadow-1`) only; see the One Elevation Rule.
-- **Border:** 1 px hairline.
-- **Internal Padding:** 32 px (title block) or 24 px (legend), 16 px between parts.
-- **Title block:** Display headline, Lede subhead, actions row (primary button + text link, 24 px apart), and a footnote
-  in Label / Ink Muted under a hairline rule.
+### Panels and header cards
+Surface ground, 16 px radius, hairline border, `shadow-1`, 24 px padding. Header cards add a fact strip: five
+`dt`/`dd` pairs divided by hairlines, each value a skeleton until read.
 
-### Legend box (signature)
-The survey key, made live. A small Label title ("Legend, live"), a definition list of terms (Ink Muted) and values
-(550, right-aligned, `num`), then the **result**: an inset 8 px tile on paper ground with the charge as a Title-size
-number. When the move pays, the tile washes survey blue and the number turns survey blue. Below, the key: 22 × 10 px
-swatches for contour (index line over ordinary line), hachure (1 px blue stripes every 4 px) and the amber benchmark
-triangle. Loading values are skeletons. It is an `aria-live` region.
+### Swap card (signature, Operate)
+Two fields on the bg ground (8 px inset), each with label, a large amount input (tabular), a static token chip and a
+balance line with Max; a flip button between them. Then the charge block (the Pawtom charge in bps and tokens, a meter
+from 0 to the cap with its zone label, and "How the charge works"), minimum received, network cost, a details
+disclosure, the sticky action bar (primary button and "Simulate instead, nothing is sent") and the window line.
 
-### Survey map (signature)
-The live pool as a survey sheet, drawn as SVG from live pool state:
-- **Graticule** at 1 bp, every 5 bp in Hairline.
-- **Terrain:** 18 geometric contour levels of the density p(x, t), hanging from μ like teardrops, every fourth an index
-  contour.
-- **Hachures:** survey-blue verticals beyond the dead zone, opacity proportional to the charge share a move to that point
-  would pay (capped by `hachure-max`: 0.38 light, 0.24 night), fading at the top and bottom of the sheet.
-- **Dead zone** dotted lines labelled "dead zone ±z bps / equal to the LP fee"; **window** dashed line and the w bar
-  "w = σ√T"; **benchmark** triangle and label at the top; **now** line at the time since measurement.
-- **The trade:** ink path from the current price, survey blue past the dead-zone edge, ending in the **trade handle**: a
-  56 px raised disc (`shadow-2`, hover scale 1.06 and `shadow-3`, grabbing 0.96) holding the 36 px Pawtom glyph. It is a
-  keyboard slider (arrows 0.5 bp, Shift 2 bp) with a value text that states the charge.
-- **Scale bar:** two-tone, 5 px tall, 0 to 5 bps.
+### Review sheet
+A drawer from the right on desktop (440 px) and from the bottom on phones, over the scrim. Large pay and receive values,
+then review rows; the charge row is highlighted. Steps (approve, then the action) show "Confirm in your wallet",
+"Waiting for the block", a check when done, and an explorer link; errors say what to do and the button becomes "Try
+again". Swipe or back dismisses it except while a step runs.
 
-### How-it-works figure
-A square Paper Surface panel, sticky beside three steps. One SVG re-composed per beat, cross-fading over 420 ms: the cat
-(Schrödinger), the band (Heisenberg: μ, dead zone, bell, w), the flow (v4: the charged part of a swap donated to the LP
-band). Inactive step headings are Ink Muted and turn Ink when active.
+### Liquidity
+The range chart: a liquidity histogram, the current price (dashed), μ (accent triangle) and its dead zone, and the
+selected range with two draggable, keyboard-movable handles (36 px invisible grab area). Presets (Narrow, Common, Wide,
+Full) and min/max price inputs with "% from now". Position rows show the range, amounts, a status pill (dot plus words)
+and the share of each charge.
 
-### Evidence chart and facts
-Inline SVG charts on the page's own tokens: hairline grid, map-label type, the Pawtom series as a 3 px survey-blue line
-with a survey-blue label, comparison series as a 2 px dashed Ink Secondary line. Facts are a Title-size number over Ink
-Secondary text, each under a hairline rule; the caveat is a fact like the others, same size, same ink.
+### Charts
+One y-axis per chart. Gray context series, ink for μ, LP green for value to LPs, accent wash for the dead zone. Solid
+hairline grid, clean ticks, 2 px lines, ≥ 8 px dots with a 2 px surface ring. A crosshair snaps to the nearest point; the
+tooltip lists every series, value first, keyed by a short line; arrow keys move it. Charts draw at their container's real
+width (220 px tall on phones, 300 px on desktop). Refetching dims the previous render instead of flashing skeletons.
+
+### Status pill
+A dot and words, never colour alone: "In range" (LP green dot), "Out of range" (outlined dot).
+
+### Empty states and the 404
+The empty-state scene (Pawtom on a floor of loosening rings) above a heading, one sentence and the next action. The 404
+is "4, an unmeasured cat, 4" with "Nothing measured here", then Go to Swap and Home.
 
 ### Skeleton
-Inline 9ch × 0.9em, 4 px radius, a hairline-to-hairline-strong shimmer (1.4 s, ease-in-out). Used for every async value.
+Inline 9ch × 0.9em, 4 px radius, a line-to-line-strong shimmer. Every async value has one.
 
-### Pawtom glyph and illustration (signature)
-Pawtom is never line art. The glyph is a level set of six anisotropic Gaussians (pad, a faint pad bridge, four toes)
-computed by marching squares and drawn in currentColor. **Size ladder:** up to 20 px, one filled level set; 21 to 32 px,
-the fill with one inner contour knocked out in `--glyph-inner` (set to the ground it sits on); larger, an outlined level
-set with four inner contours at rising opacity. A `spread` parameter loosens the contours (more uncertainty). The cat in
-How it works uses the same engine: two poses (curled, sitting) superposed as outlines, collapsing to the solid sitting
-pose when the "measured" beat is reached (a 900 ms interruptible quartic ease-out).
+### Pawtom (mascot and illustration)
+A cat split down its axis of symmetry: the left half measured (solid ink, eye open), the right half still a probability
+(contour rings in the accent, eye shut, tail curled like a question mark). Measuring fills the right half in. Size ladder:
+40 px and under, the head mark (the brand mark and favicon); up to 112 px, a simplified figure; larger, full detail. The
+three story beats (Measurement, Uncertainty, Payment) share one 480 × 320 sheet and play from idle to active as they
+scroll into view. The map's drag handle keeps the paw glyph, because it is the thing you drag.
 
 ### Motion
-Strong ease-out `cubic-bezier(0.23, 1, 0.32, 1)` for everything interactive; ease-in-out
-`cubic-bezier(0.77, 0, 0.175, 1)` only for the skeleton shimmer. Durations: 120 ms (press, colour), 220 ms (shadows,
-legend wash, view transitions), 420 ms (beat cross-fades, heading colour). Route changes and the theme toggle use view
-transitions. Under `prefers-reduced-motion` every animation and transition collapses to 1 ms and the cat blend jumps.
+Strong ease-out `cubic-bezier(0.23, 1, 0.32, 1)` for everything interactive; ease-in-out only for the skeleton
+shimmer. 120 ms (press, colour), 220 ms (shadows, dims, view transitions), 420 ms (story beats). Animations are
+interruptible. Under `prefers-reduced-motion` transitions collapse to 1 ms and the art renders its final state.
 
 ## Do's and Don'ts
 
 ### Do:
-- **Do** use benchmark amber only for the measured price μ and its label.
-- **Do** draw any value that reaches LPs (charges, donations, Pawtom's own series) in survey blue, with its wash for grounds.
-- **Do** show staleness in muted ink with text ("data 40 s old").
-- **Do** use `num` (lining, proportional) for single live readouts and `tnum` (tabular) only where numbers align in columns.
-- **Do** set panels into the map as title block and legend, with a 1 px hairline and the Panel shadow (`shadow-1`).
-- **Do** keep radii concentric: 16 px panels, 10 px controls, 8 px insets.
-- **Do** compute contour geometry (terrain, glyph, cat) from Gaussian fields so it stays live and themeable.
-- **Do** halo every map label in the paper colour so lines never cross text.
-- **Do** keep the caveat beside the claims, in the same type size and ink.
-- **Do** give every animation a reduced-motion path and every async value a skeleton.
+- **Do** show the charge before anyone signs, as its own highlighted row.
+- **Do** keep the primary action inside its card, named after the blocker when there is one.
+- **Do** use cyan only for the primary action, μ and focus; green only for value to LPs; red only for errors.
+- **Do** use `num` everywhere except the editable amount inputs, and right-align numeric columns.
+- **Do** keep radii on the concentric ladder and colours on tokens; add a token before adding a value.
+- **Do** give every async value a skeleton and every animation a reduced-motion path.
+- **Do** keep filters, tabs and presets in the URL.
 
 ### Don't:
-- **Don't** use amber for stale, warning, pending or error states.
 - **Don't** colour a charge red; it is a payment to LPs.
-- **Don't** use tabular figures for a lone readout.
-- **Don't** stack a second shadow inside an elevated panel; inset by tone instead.
-- **Don't** use backdrop blur, glass or blurred glows.
-- **Don't** draw a grid as decoration; the only grid is the map graticule.
-- **Don't** draw the mascot as line art or a static illustration; it is a level set.
-- **Don't** set Greek or maths in a system face; it comes from the STIX subset.
+- **Don't** put a second accent colour or a gradient on a button.
+- **Don't** stack a second shadow inside an elevated panel.
+- **Don't** use backdrop blur, glass or glows.
+- **Don't** put two y-scales on one chart.
+- **Don't** set Greek or maths in a system face.
 - **Don't** use rounded typefaces, Uniswap pink, or the split hero of headline + swap widget + badge row.
+- **Don't** put Docs in the app navigation.
 
 ## Spec v3: provenance, stack and chain
 

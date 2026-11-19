@@ -2,7 +2,7 @@
   position: fixed;
   inset: 0;
   z-index: 70;
-  background: rgb(16 21 28 / 0.4);
+  background: var(--scrim);
 }
 .tx-sheet {
   position: fixed;
@@ -33,7 +33,7 @@
 .tx-grip {
   width: 40px;
   height: 4px;
-  border-radius: 2px;
+  border-radius: var(--r-mark);
   background: var(--line-strong);
   margin: var(--s-3) auto 0;
 }
@@ -191,9 +191,9 @@
   width: 56px;
   height: 56px;
   border-radius: 50%;
-  background: var(--lp);
-  color: var(--raised);
-  font-size: 26px;
+  background: var(--ink); /* success is ink: green means value paid to LPs */
+  color: var(--bg);
+  font-size: var(--t-xl);
   font-weight: 700;
   animation: tx-pop var(--d-slow) var(--ease-out);
 }

@@ -13,6 +13,7 @@
   --font-mono: "JetBrains Mono Variable", ui-monospace, monospace;
 
   /* type scale (1.25) */
+  --t-2xs: 0.6875rem; /* tab bar labels only */
   --t-xs: 0.8125rem;
   --t-sm: 0.875rem;
   --t-md: 1rem;
@@ -33,9 +34,20 @@
   --s-9: 112px;
 
   /* radii: concentric. Inner radius = outer radius - padding. */
-  --r-card: 16px;
-  --r-control: 10px;
-  --r-chip: 999px;
+  --r-card: 16px; /* panels */
+  --r-control: 10px; /* buttons, inputs, menus */
+  --r-inset: 8px; /* a control inside a panel: 16 - 8 padding */
+  --r-tight: 6px; /* an item inside a menu: 10 - 4 padding; kbd keys; the focus ring */
+  --r-sm: 4px; /* skeletons, inline code */
+  --r-mark: 2px; /* legend keys, the nav underline, ticks, the sheet grip */
+  --r-chip: 999px; /* pills, tracks and bars */
+
+  /* the two test tokens' marks, the same in both themes */
+  --token-usdc: #2775ca;
+  --token-weth: #4d5566;
+  /* the dimming behind sheets, and the hairline edge of the accent button */
+  --scrim: rgb(16 21 28 / 0.4);
+  --accent-edge: rgb(16 21 28 / 0.18);
 
   /* motion: strong ease-out */
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
