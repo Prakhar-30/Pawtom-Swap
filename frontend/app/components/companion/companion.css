@@ -1,0 +1,125 @@
+/* The companion: a fixed box the size the cat is drawn at, moved and scaled by its follower (transform and opacity
+   only). It never takes clicks except on the cat's own outline and its two controls. */
+.companion {
+  position: fixed;
+  left: 0;
+  top: 0;
+  width: 320px;
+  height: 320px;
+  transform-origin: 0 0;
+  z-index: 30;
+  pointer-events: none;
+  opacity: 0;
+  will-change: transform, opacity;
+  view-transition-name: companion; /* page transitions leave the cat where it is */
+}
+.companion-body {
+  width: 100%;
+  height: 100%;
+  transform-origin: 50% 90%;
+}
+.companion-svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+  cursor: pointer;
+}
+.companion-svg * {
+  pointer-events: none;
+}
+.companion-svg .rig-hit,
+.companion-svg .rig-hit * {
+  pointer-events: all;
+  fill: transparent;
+  stroke: transparent;
+}
+.companion-svg .pt-pupil {
+  transform-box: fill-box;
+  transform: translate(var(--px, 0px), var(--py, 0px));
+  transition: transform 160ms ease-out;
+}
+/* pending: the outer level sets ripple outward until the transaction lands */
+.companion-svg[data-mood="pending"] .pt-ring-1 {
+  transform-box: view-box;
+  transform-origin: 52% 60%;
+  animation: pt-ripple 1.6s ease-out infinite;
+}
+.companion-svg[data-mood="pending"] .pt-ring-2 {
+  transform-box: view-box;
+  transform-origin: 52% 60%;
+  animation: pt-ripple 1.6s ease-out 0.4s infinite;
+}
+/* Over a band the cat takes that band's palette (the tone classes share the band token blocks in tokens.css). On
+   the cyan band the uncertain half is drawn in ink, and the eye shows the band through it. */
+.companion-on-accent {
+  --accent: var(--accent-ink);
+  --accent-text: var(--accent-ink);
+  --pt-eye: var(--accent-raw);
+}
+
+/* The two controls: pause every loop on the site, and hide the cat. Always on screen where something loops. */
+.companion-controls {
+  position: fixed;
+  bottom: 12px;
+  z-index: 31;
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-2);
+}
+.cc-btn {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border-radius: var(--r-chip);
+  border: 1px solid var(--line-strong);
+  background: var(--glass-strong);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  color: var(--ink-2);
+  cursor: pointer;
+  transition:
+    background-color var(--d-fast) var(--ease-out),
+    color var(--d-fast) var(--ease-out),
+    transform var(--d-fast) var(--ease-out);
+}
+.cc-btn:hover {
+  color: var(--ink);
+  background: var(--surface);
+}
+.cc-btn:active {
+  transform: scale(0.94);
+}
+.cc-btn:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.cc-btn[aria-pressed="true"] {
+  color: var(--accent-text);
+}
+@media (pointer: coarse) {
+  .cc-btn {
+    width: 44px;
+    height: 44px;
+  }
+}
+:root[data-motion="paused"] .companion-svg[data-mood="pending"] :is(.pt-ring-1, .pt-ring-2) {
+  animation-play-state: paused;
+}
+@media (prefers-reduced-motion: reduce) {
+  .companion-svg *,
+  .cc-btn {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .cc-btn {
+    background: var(--surface);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}

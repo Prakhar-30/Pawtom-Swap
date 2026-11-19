@@ -9,10 +9,10 @@ export function NotFound({ crashed = false }: { crashed?: boolean }) {
       <h1>{crashed ? "Something broke" : "Nothing measured here"}</h1>
       <p>{crashed ? "Reload the page. If it keeps happening, the network's RPC may be down." : "This page doesn’t exist, or it moved."}</p>
       <div className="empty-actions">
-        <Link to="/swap" className="btn btn-primary">
+        <Link viewTransition to="/swap" className="btn btn-primary">
           Go to Swap
         </Link>
-        <Link to="/" className="btn">
+        <Link viewTransition to="/" className="btn">
           Home
         </Link>
       </div>

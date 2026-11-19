@@ -37,7 +37,7 @@ function Frame({ size, state, title, className, children }: BeatProps & { childr
 /** μ marker: Pawtom's head, centred on x, its crown touching the axis from below. */
 function MuMark({ x, y, s = 26, state = "measured" }: { x: number; y: number; s?: number; state?: PawtomState }) {
   return (
-    <svg x={x - s / 2} y={y} width={s} height={s} viewBox="0 0 32 32" className="pawtom" data-state={state} overflow="visible">
+    <svg x={x - s / 2} y={y} width={s} height={s} viewBox="0 0 32 32" aria-hidden className="pawtom" data-state={state} overflow="visible">
       <PawtomMark />
     </svg>
   );
@@ -123,7 +123,7 @@ export function BeatMeasurement(props: BeatProps) {
 
       {/* the observer and the line of sight */}
       <line x1={xm} x2={xm} y1={yMu + 16} y2={floor - 66} stroke="var(--muted)" strokeWidth={1} strokeDasharray="2 4" />
-      <svg x={xm - 44} y={floor - 81} width={88} height={88} viewBox="0 0 240 240" overflow="visible" className="pawtom" data-state={state === "active" ? "measured" : "superposed"}>
+      <svg x={xm - 44} y={floor - 81} width={88} height={88} viewBox="0 0 240 240" overflow="visible" aria-hidden className="pawtom" data-state={state === "active" ? "measured" : "superposed"}>
         <PawtomFigure detail="mid" />
       </svg>
 

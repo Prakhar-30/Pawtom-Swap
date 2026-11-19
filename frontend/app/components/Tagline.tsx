@@ -1,15 +1,18 @@
 import { useEffect, useRef, useState } from "react";
-import { PawtomLive } from "./art/PawtomLive";
+import { catMood } from "../lib/companion";
 
 // The core idea as one large statement. Words start muted and turn to full ink one at a time, in reading order, as
-// they cross the middle of the screen. When the last word lights, the cat beside it is measured: the idea lands.
-// Under reduced motion every word is simply at full ink and the cat is shown measured.
+// they cross the middle of the screen. When the last word lights, the companion cat sitting beside it is measured:
+// the idea lands. Under reduced motion every word is simply at full ink.
 
 const LINES = ["Small moves pay the LP fee.", "Moves that drag the price away", "pay the LPs."];
 
 export function Tagline() {
   const ref = useRef<HTMLParagraphElement>(null);
   const [done, setDone] = useState(false);
+  useEffect(() => {
+    if (done) catMood("happy");
+  }, [done]);
   useEffect(() => {
     const root = ref.current;
     if (!root) return;
@@ -48,9 +51,8 @@ export function Tagline() {
           </span>
         ))}
       </p>
-      <div className="tg-cat">
-        <PawtomLive size={360} mood={done ? "happy" : "idle"} enterOnView />
-      </div>
+      {/* The companion cat comes here while the band is on screen, and is measured when the statement lands. */}
+      <div className="tg-cat" data-cat-slot="tagline" data-cat-tone="accent" aria-hidden />
     </section>
   );
 }

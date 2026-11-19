@@ -10,7 +10,7 @@ import { ThemeToggle } from "./ThemeToggle";
 export function LandingHeader() {
   return (
     <header className="landing-header">
-      <Link to="/" className="brand" aria-label="Pawtom home">
+      <Link viewTransition to="/" className="brand" aria-label="Pawtom home">
         <Wordmark />
         <span className="brand-icon">
           <CatO size={32} />

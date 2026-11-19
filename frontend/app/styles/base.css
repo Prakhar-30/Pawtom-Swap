@@ -107,10 +107,94 @@ a {
   }
 }
 
-::view-transition-old(root),
+/* Page transitions (transitions-dev "page side-by-side", as view transitions). The old page fades and slides out,
+   blurring; the new one slides in from the side you are going toward. html[data-nav-dir] (lib/navDirection) sets the
+   direction: forward and back slide, entering the app from the landing rises. The headers, the tab bar and the
+   companion cat have their own names, so they hold still while the page changes under them. */
+:root {
+  --page-slide-dur: 200ms;
+  --page-fade-dur: 200ms;
+  --page-slide-distance: 8px;
+  --page-blur: 3px;
+  --page-slide-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --page-fade-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --vt-x: var(--page-slide-distance);
+  --vt-y: 0px;
+}
+:root[data-nav-dir="back"] {
+  --vt-x: calc(var(--page-slide-distance) * -1);
+}
+:root[data-nav-dir="enter"] {
+  --vt-x: 0px;
+  --vt-y: calc(var(--page-slide-distance) * 2);
+}
+:root[data-nav-dir="leave"] {
+  --vt-x: 0px;
+  --vt-y: calc(var(--page-slide-distance) * -2);
+}
+::view-transition-old(root) {
+  animation: vt-page-out var(--page-fade-dur) var(--page-fade-ease) both;
+}
 ::view-transition-new(root) {
-  animation-duration: var(--d-mid);
-  animation-timing-function: var(--ease-out);
+  animation: vt-page-in calc(var(--page-slide-dur) + 60ms) var(--page-slide-ease) both;
+}
+@keyframes vt-page-out {
+  to {
+    opacity: 0;
+    transform: translate(calc(var(--vt-x) * -1), calc(var(--vt-y) * -1));
+    filter: blur(var(--page-blur));
+  }
+}
+@keyframes vt-page-in {
+  from {
+    opacity: 0;
+    transform: translate(var(--vt-x), var(--vt-y));
+    filter: blur(var(--page-blur));
+  }
+}
+.landing-header {
+  view-transition-name: landing-header;
+}
+.docs-header {
+  view-transition-name: docs-header;
+}
+.tabbar {
+  view-transition-name: tabbar;
+}
+.companion-controls {
+  view-transition-name: companion-controls;
+}
+/* Persistent pieces show only their live state: no cross-fade between an old and a new copy, no flicker. */
+::view-transition-group(topbar),
+::view-transition-group(landing-header),
+::view-transition-group(docs-header),
+::view-transition-group(tabbar),
+::view-transition-group(companion),
+::view-transition-group(companion-controls) {
+  animation: none;
+}
+::view-transition-old(topbar),
+::view-transition-old(landing-header),
+::view-transition-old(docs-header),
+::view-transition-old(tabbar),
+::view-transition-old(companion),
+::view-transition-old(companion-controls) {
+  display: none;
+}
+::view-transition-new(topbar),
+::view-transition-new(landing-header),
+::view-transition-new(docs-header),
+::view-transition-new(tabbar),
+::view-transition-new(companion),
+::view-transition-new(companion-controls) {
+  animation: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
 }
 
 /* Sideways scrollers (tables, strips): the right edge fades, so content past it reads as "more this way". */

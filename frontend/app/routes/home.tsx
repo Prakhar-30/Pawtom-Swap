@@ -2,10 +2,10 @@ import "../styles/landing.css";
 
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
-import { SurveyMap, type MapParams } from "../components/SurveyMap";
+import { gsap } from "gsap";
+import { PriceValley, type ValleyParams } from "../components/PriceValley";
 import { HowItWorks } from "../components/HowItWorks";
 import { Tagline } from "../components/Tagline";
-import { PawtomLive } from "../components/art/PawtomLive";
 import { ReviewPreview } from "../components/ReviewPreview";
 import { FAQ, faqId } from "../lib/faq";
 import { useAnalytics } from "../lib/analytics";
@@ -13,11 +13,10 @@ import { displayPrice } from "../lib/chain";
 import { BPS, chargeRate } from "../lib/pawtom-math";
 import { usePool, useNow } from "../lib/usePool";
 
-// The defaults the hook was deployed with, so the pre-rendered map is real geometry before the live read lands.
-const DEFAULTS: MapParams = {
+// The defaults the hook was deployed with, so the pre-rendered valley is real geometry before the live read lands.
+const DEFAULTS: ValleyParams = {
   u: 19.6240451,
   mu: 19.6240451,
-  sigma: 4.5e-5,
   w: 3.4875e-4,
   z: 4.5e-4,
   cap: 0.004,
@@ -41,75 +40,93 @@ function useSize<T extends HTMLElement>() {
 }
 
 const fmtPrice = (p: number) => p.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-const fmtBps = (b: number, sign = false) => `${sign && b > 0 ? "+" : ""}${b.toFixed(1)} bps`;
+const fmtPct = (bps: number, sign = false) => `${sign && bps > 0 ? "+" : ""}${(bps / 100).toFixed(2)}%`;
 
 function Hero() {
   const { data } = usePool();
   const now = useNow();
-  const params: MapParams = data ?? { ...DEFAULTS, lastCollapse: now - 20 };
-  const [move, setMove] = useState(12);
+  const params: ValleyParams = data ?? { ...DEFAULTS, lastCollapse: now - 20 };
+  const [move, setMove] = useState(10);
+  const [remeasure, setRemeasure] = useState(0);
+  const preview = useRef<gsap.core.Tween | null>(null);
   const { ref, width, height } = useSize<HTMLDivElement>();
 
   const due = now - params.lastCollapse >= params.interval;
-  const mu = due ? params.u : params.mu;
+  const mu = due ? params.u : params.mu + (params.u - params.mu) * remeasure;
   const rate = chargeRate(params.u, params.u + move * BPS, mu, params.w, params.z, params.cap);
-  const fromMu = (params.u - mu) / BPS;
+  const elapsed = Math.max(0, now - params.lastCollapse);
+
+  // The re-measure preview glides μ to the price (or back), so the valley visibly moves under the trade.
+  const togglePreview = () => {
+    preview.current?.kill();
+    const state = { v: remeasure };
+    const to = remeasure > 0.5 ? 0 : 1;
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return setRemeasure(to);
+    preview.current = gsap.to(state, { v: to, duration: 0.9, ease: "power3.out", onUpdate: () => setRemeasure(state.v) });
+  };
 
   return (
     <section className="hero" aria-labelledby="hero-title">
-      <div className="hero-map" ref={ref}>
-        <SurveyMap params={params} now={now} move={move} onMove={setMove} width={width} height={height} live={!!data} />
-      </div>
-
-      <div className="title-block">
-        <h1 id="hero-title">Swaps pay for how far they move the price.</h1>
-        <p className="lede">Swaps near the last measured price pay the LP fee. Moves away pay LPs.</p>
-        <div className="title-actions">
-          <Link to="/swap" className="btn btn-primary" viewTransition>
-            Try a swap, no wallet needed
-          </Link>
-          <Link to="/pool/new" className="btn" viewTransition>
-            Provide liquidity
-          </Link>
+      <div className="hero-left">
+        <div className="title-block float-card">
+          <h1 id="hero-title">Swaps pay for how far they move the price.</h1>
+          <p className="lede">Swaps near the last measured price pay the LP fee. Moves away pay LPs.</p>
+          <div className="title-actions">
+            <Link to="/swap" className="btn btn-primary" viewTransition>
+              Try a swap, no wallet needed
+            </Link>
+            <Link to="/pool/new" className="btn" viewTransition>
+              Provide liquidity
+            </Link>
+          </div>
+          <p className="title-foot">
+            <b className="num">2,190 of 2,190</b> replayed swaps matched the model, on the live hook. Drag your trade along the valley, or{" "}
+            <a href="#how" className="text-link">
+              see how it works
+            </a>
+            .
+          </p>
         </div>
-        <p className="title-foot">
-          <b className="num">2,190 of 2,190</b> replayed swaps matched the model, on the live hook. Drag the paw across the map, or{" "}
-          <a href="#how" className="text-link">
-            see how it works
-          </a>
-          .
-        </p>
+        {/* Where the companion cat starts: big, under the title. As the page scrolls it shrinks into its dock. */}
+        <div className="hero-cat-slot" data-cat-slot="hero" aria-hidden />
       </div>
 
-      {/* The mascot sits on the sheet's floor under the title: still unmeasured; pointing at it measures it. */}
-      <div className="hero-cat">
-        <PawtomLive size={300} track measureOnHover />
-      </div>
-
-      <div className="legend" role="group" aria-labelledby="legend-title" aria-live="polite">
-        <p className="legend-title" id="legend-title">Legend, live</p>
-        <dl>
-          <div>
-            <dt>Price</dt>
-            <dd className="num">{data ? `${fmtPrice(displayPrice(params.u))} USDC per WETH` : <span className="skeleton" />}</dd>
-          </div>
-          <div>
-            <dt>From μ</dt>
-            <dd className="num">{data ? (due ? "measured again at the next swap" : fmtBps(fromMu, true)) : <span className="skeleton" />}</dd>
-          </div>
-          <div>
-            <dt>Your move</dt>
-            <dd className="num">{fmtBps(move, true)}</dd>
-          </div>
-        </dl>
-        <div className="legend-result" data-charged={rate > 0 || undefined}>
-          <span className="num legend-big">{(rate / BPS).toFixed(1)} bps</span>
-          <span>{rate > 0 ? "of the output goes to LPs, on top of the 4.5 bps LP fee" : "extra: inside the dead zone, only the LP fee"}</span>
+      <div className="hero-right">
+        <div className="hero-valley" ref={ref}>
+          <PriceValley params={params} now={now} move={move} onMove={setMove} width={width} height={height} remeasure={remeasure} />
         </div>
-        <div className="legend-key" aria-hidden>
-          <span><i className="k-contour" /> where the price can drift</span>
-          <span><i className="k-hachure" /> where a move pays</span>
-          <span><i className="k-benchmark" /> μ, the measured price</span>
+
+        <div className="legend float-card" role="group" aria-labelledby="legend-title" aria-live="polite">
+          <div className="legend-result" data-charged={rate > 0 || undefined}>
+            <p className="legend-title" id="legend-title">
+              Your trade moves the price <span className="num">{fmtPct(move, true)}</span>
+            </p>
+            <span className="num legend-big">{rate > 0 ? `${fmtPct(rate / BPS)} extra` : "No extra charge"}</span>
+            <span>
+              {rate > 0
+                ? "paid to the pool's LPs, on top of the 0.045% LP fee"
+                : "inside the free zone, or back toward μ: only the 0.045% LP fee"}
+            </span>
+          </div>
+          <dl>
+            <div>
+              <dt>Price now</dt>
+              <dd className="num">{data ? `${fmtPrice(displayPrice(params.u))} USDC per WETH` : <span className="skeleton" />}</dd>
+            </div>
+            <div>
+              <dt>Measured price μ</dt>
+              <dd className="num">{data ? fmtPrice(displayPrice(mu)) : <span className="skeleton" />}</dd>
+            </div>
+            <div>
+              <dt>Re-measures</dt>
+              <dd className="num">{due ? "at the next swap" : `in ${Math.ceil(params.interval - elapsed)} s`}</dd>
+            </div>
+          </dl>
+          {due ? null : (
+            <button type="button" className="btn btn-sm legend-preview" onClick={togglePreview} aria-pressed={remeasure > 0.5}>
+              {remeasure > 0.5 ? "Back to the live price" : "Preview a re-measure"}
+            </button>
+          )}
         </div>
       </div>
     </section>
@@ -174,7 +191,7 @@ function Evidence() {
         </div>
       </div>
       <p className="evidence-more">
-        <Link to="/docs">Read the mechanism and the full evidence</Link>
+        <Link viewTransition to="/docs">Read the mechanism and the full evidence</Link>
       </p>
     </section>
   );
@@ -200,7 +217,7 @@ function LiveStrip() {
           </div>
         ))}
       </dl>
-      <Link to="/analytics" className="text-link">
+      <Link viewTransition to="/analytics" className="text-link">
         Pool analytics
       </Link>
     </section>
@@ -226,7 +243,7 @@ function LandingFaq() {
         ))}
       </dl>
       <p className="lfaq-more">
-        <Link to="/docs/faq" className="text-link">
+        <Link viewTransition to="/docs/faq" className="text-link">
           All questions
         </Link>
       </p>
@@ -267,7 +284,7 @@ function Footer() {
       <nav aria-label="Footer">
         <a href="https://github.com/Prakhar-30/Pawtom-Swap">GitHub</a>
         <a href="https://unichain-sepolia.blockscout.com/address/0x4c252FC4735909D935e1BdD29C82ab3E130510c4">Hook contract</a>
-        <Link to="/docs">Docs</Link>
+        <Link viewTransition to="/docs">Docs</Link>
       </nav>
     </footer>
   );

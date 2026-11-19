@@ -240,7 +240,7 @@ export function Deposit({ pool, lower, upper, tokenId }: Props) {
             <p className="tx-done-title">{tokenId ? "Liquidity added" : "Position created"}</p>
             <p className="tx-done-sub">It earns the LP fee and every Pawtom charge while the price is in range.</p>
             {minted ? (
-              <button type="button" className="btn btn-primary" onClick={() => nav(`/pool/${minted}`)}>
+              <button type="button" className="btn btn-primary" onClick={() => nav(`/pool/${minted}`, { viewTransition: true })}>
                 View position #{minted.toString()}
               </button>
             ) : null}

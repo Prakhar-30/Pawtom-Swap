@@ -5,7 +5,7 @@ import { useQuery } from "@tanstack/react-query";
 import { memo, useDeferredValue, useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { useSearchParams } from "react-router";
-import { SurveyMap } from "../components/SurveyMap";
+import { PriceValley } from "../components/PriceValley";
 import { SwapButton } from "../components/swap/SwapButton";
 import { SwapCard, effectiveSlippage, type Slippage } from "../components/swap/SwapCard";
 import { inputForMove } from "../lib/amounts";
@@ -269,19 +269,19 @@ export default function SwapPage() {
       <section className="mech" aria-label="The mechanism, live">
         <Tabs.Root defaultValue="window" className="mech-tabs">
           <Tabs.List className="tabs-list" aria-label="Mechanism views">
-            <Tabs.Trigger value="window" className="tab">Window</Tabs.Trigger>
+            <Tabs.Trigger value="window" className="tab">Charge</Tabs.Trigger>
             <Tabs.Trigger value="curve" className="tab">Curve</Tabs.Trigger>
             <Tabs.Trigger value="swaps" className="tab">Swaps</Tabs.Trigger>
           </Tabs.List>
           <Tabs.Content value="window" className="tab-panel">
             <div className="mech-map" ref={ref}>
               {pool ? (
-                <SurveyMap params={pool} now={now} move={moveBps || 0} onMove={onMove} width={width} height={height} live />
+                <PriceValley params={pool} now={now} move={moveBps || 0} onMove={onMove} width={width} height={height} />
               ) : (
                 <div className="map-skeleton skeleton" />
               )}
             </div>
-            <p className="mech-note">Drag the paw to set the trade size. The path turns green where it leaves the dead zone and starts paying LPs.</p>
+            <p className="mech-note">Drag along the valley to set how far the trade moves the price. Climbing the wall is charged (green, paid to LPs); the free zone and moves back toward μ are not.</p>
           </Tabs.Content>
           <Tabs.Content value="curve" className="tab-panel">
             {pool ? <CurveTab quote={quote} w={pool.w} z={pool.z} cap={pool.cap} /> : <div className="map-skeleton skeleton" />}

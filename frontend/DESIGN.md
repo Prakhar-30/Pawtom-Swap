@@ -386,6 +386,14 @@ hairline grid, clean ticks, 2 px lines, ≥ 8 px dots with a 2 px surface ring. 
 tooltip lists every series, value first, keyed by a short line; arrow keys move it. Charts draw at their container's real
 width (220 px tall on phones, 300 px on desktop). Refetching dims the previous render instead of flashing skeletons.
 
+**The price valley** (`PriceValley`, landing hero and the swap page's Charge tab). The charge drawn as a landscape a
+daily trader reads at a glance, from the hook's own kernel: the floor is μ with a flat free zone (accent wash, ±z), the
+walls are the extra charge, height(p) = cap · K(|p − μ| − z), rising to the cap (dashed). Your trade is a handle you drag
+either way (an ARIA slider; arrows ±1 bp, shift ±10). Climbing the wall is charged (LP green line and area: paid to
+LPs); walking back toward μ is free (dotted accent). The view spans the free zone plus about 4.5 widths, so the ramp is
+always visible; the x axis is in plain percent with ticks at the free zone's edges. "Preview a re-measure" glides μ to
+the price (GSAP), so the valley visibly moves under the trade.
+
 ### Status pill
 A dot and words, never colour alone: "In range" (LP green dot), "Out of range" (outlined dot).
 
@@ -410,7 +418,17 @@ A cat split down its axis of symmetry: the left half measured (solid ink, eye op
 (contour rings in the accent, eye shut, tail curled like a question mark). Measuring fills the right half in. Size ladder:
 40 px and under, the head mark; up to 112 px, a simplified figure; larger, full detail. The
 three story beats (Measurement, Uncertainty, Payment) share one 480 × 320 sheet and play from idle to active as they
-scroll into view. The map's drag handle keeps the paw glyph, because it is the thing you drag.
+scroll into view.
+
+**Pawtom the companion** (`components/companion`, GSAP). One live cat for the landing and the app, mounted once so it
+follows you between pages. Any `data-cat-slot` on screen (the hero, under the title; the cyan band) draws it there at
+that size; otherwise a spring follower walks it to a dock in the bottom-left gutter (88 to 160 px, peeking from the edge,
+rising and measured on hover). Over a band it takes that band's palette. Rig: the mascot's own drawing as one body plus
+the tail drawn behind it, so nothing can come apart. Life: breathing, tail sway, random blinks, a lean from the feet and
+pupils toward the pointer, sleep after 45 s idle, a hop on page change. Moods through `catMood()`: pending (rings
+ripple), happy (measured, hop), error (shake). Desktop loops run under one remembered **Pause motion** control (it sets
+`html[data-motion="paused"]`, which every CSS loop honours too) beside **Hide the cat**; on phones every loop is finite
+(over within five seconds) and there is no dock or control over the page. Reduced motion: still poses.
 
 **Pawtom in motion** (`PawtomLive`, `art/motion.css`). The cat is a figure, not an icon: about 300 px on the hero's
 floor under the title, up to 400 px in the cyan tagline band. Its moods, all transform and opacity:
@@ -428,8 +446,16 @@ every animation off and shows each mood as a still pose.
 
 ### Motion
 Strong ease-out `cubic-bezier(0.23, 1, 0.32, 1)` for everything interactive; ease-in-out only for the skeleton
-shimmer. 120 ms (press, colour), 220 ms (shadows, dims, view transitions), 420 ms (story beats). Animations are
-interruptible. Under `prefers-reduced-motion` transitions collapse to 1 ms and the art renders its final state.
+shimmer. 120 ms (press, colour), 220 ms (shadows, dims), 420 ms (story beats). Animations are interruptible. Under
+`prefers-reduced-motion` transitions collapse to 1 ms and the art renders its final state.
+
+**Page transitions** (view transitions, tuned from transitions-dev's page slide: 200 ms, 8 px, 3 px blur). The page
+fades and slides out while the next slides in from the direction you are going, in the app's order (Swap, Pool,
+Portfolio, Analytics; back reverses); landing to app rises. Headers, tab bar, the companion and its controls are named
+and hold still. Every internal link and navigation uses one.
+
+**Ambient loops** (the companion, the landing's floating glass cards and its drifting light) run only on larger screens
+and stop with the one Pause motion control.
 
 ## Do's and Don'ts
 

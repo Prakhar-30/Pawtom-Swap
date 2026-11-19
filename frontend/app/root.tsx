@@ -14,6 +14,8 @@ import { TopBar } from "./components/TopBar";
 import { WalletProviders } from "./components/wallet/Providers";
 import { ChainBar } from "./components/wallet/AccountButton";
 import { NotFound } from "./components/NotFound";
+import { Companion } from "./components/companion/Companion";
+import { useNavDirection } from "./lib/navDirection";
 import { LandingHeader } from "./components/LandingHeader";
 import { CommandProvider } from "./components/CommandMenu";
 import { MobileTabBar } from "./components/MobileTabBar";
@@ -89,6 +91,7 @@ export default function App() {
 /** Docs are a separate area with their own header; the app's top bar and tab bar stay out of it. */
 function AppChrome() {
   const { pathname } = useLocation();
+  useNavDirection();
   // Three areas, three shells: the landing (a front door with its own header), the docs (their own header), and
   // the app (top bar, network bar, phone tab bar).
   const docs = pathname === "/docs" || pathname.startsWith("/docs/");
@@ -104,6 +107,8 @@ function AppChrome() {
       {app ? <ChainBar /> : null}
       <Outlet />
       {app ? <MobileTabBar /> : null}
+      {/* One companion for the landing and the app, kept mounted across both so it follows you between them. */}
+      {docs ? null : <Companion shell={landing ? "landing" : "app"} />}
     </>
   );
 }

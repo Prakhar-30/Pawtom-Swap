@@ -2,22 +2,7 @@
   --gutter: max(var(--s-5), env(safe-area-inset-left));
 }
 
-/* Hero: the sheet itself. Title block and legend are set into the map like a survey sheet's cartouche and key. */
-.hero {
-  position: relative;
-  height: max(620px, min(calc(100dvh - var(--topbar-h)), 920px));
-  border-bottom: 1px solid var(--line);
-  overflow: hidden;
-}
-.hero-map {
-  position: absolute;
-  inset: 0;
-}
 .title-block {
-  position: absolute;
-  top: var(--s-6);
-  left: var(--gutter);
-  width: min(520px, calc(100% - 2 * var(--s-5)));
   padding: var(--s-6);
   background: var(--surface);
   border: 1px solid var(--line);
@@ -51,10 +36,6 @@
 }
 
 .legend {
-  position: absolute;
-  right: var(--gutter);
-  bottom: var(--s-6);
-  width: 320px;
   padding: var(--s-5);
   background: var(--surface);
   border: 1px solid var(--line);
@@ -108,37 +89,6 @@
   font-weight: 700;
   color: var(--ink);
   letter-spacing: -0.02em;
-}
-.legend-key {
-  display: grid;
-  gap: 8px;
-  color: var(--muted);
-  font-size: var(--t-xs);
-}
-.legend-key span {
-  display: flex;
-  align-items: center;
-  gap: var(--s-2);
-}
-.legend-key i {
-  display: inline-block;
-  width: 22px;
-  height: 10px;
-  flex: none;
-}
-.k-contour {
-  border-top: 1.5px solid var(--contour-index);
-  border-bottom: 1px solid var(--contour);
-}
-.k-hachure {
-  background: repeating-linear-gradient(90deg, var(--lp) 0 1px, transparent 1px 4px);
-  opacity: 0.6;
-}
-.k-benchmark {
-  width: 12px !important;
-  height: 11px !important;
-  background: var(--measure);
-  clip-path: polygon(50% 0, 100% 100%, 0 100%);
 }
 
 .beat-layer {
@@ -316,62 +266,11 @@
   gap: var(--s-5);
 }
 
+
+
 @media (max-width: 900px) {
-  .hero {
-    height: auto;
-    display: grid;
-  }
-  .hero-map {
-    position: relative;
-    height: 380px;
-    order: 2;
-  }
-  .title-block {
-    padding: var(--s-5);
-    gap: var(--s-3);
-  }
-  .title-block h1 {
-    font-size: 2rem;
-  }
-  .lede {
-    font-size: var(--t-md);
-  }
-  .legend-key,
-  .legend-title {
-    display: none;
-  }
-  .title-block {
-    position: relative;
-    top: auto;
-    left: auto;
-    margin: var(--s-5) var(--s-5) 0;
-    width: auto;
-    order: 1;
-  }
-  .legend {
-    position: relative;
-    right: auto;
-    bottom: auto;
-    margin: 0 var(--s-5) var(--s-5);
-    width: auto;
-    order: 3;
-  }
   .evidence-grid {
     grid-template-columns: 1fr;
-  }
-}
-
-
-/* Narrow screens: the stacked hero is one column that may shrink below the map's intrinsic width. */
-@media (max-width: 900px) {
-  .hero {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-@media (max-width: 400px) {
-  .title-block,
-  .legend {
-    margin-inline: var(--s-4);
   }
 }
 
@@ -697,43 +596,6 @@
   background: var(--line);
 }
 
-/* The map runs to the top of the screen, under the glass header. */
-.landing > .hero {
-  margin-top: calc(-1 * var(--topbar-h));
-  height: max(660px, min(100dvh, 960px));
-}
-.landing > .hero .title-block {
-  top: calc(var(--topbar-h) + var(--s-6));
-}
-/* The title block and the live legend sit on the map as glass, so its contours stay visible through them. */
-.landing .title-block,
-.landing .legend {
-  background: var(--glass-strong);
-  -webkit-backdrop-filter: blur(10px) saturate(1.3);
-  backdrop-filter: blur(10px) saturate(1.3);
-}
-@media (max-width: 900px) {
-  .landing > .hero {
-    height: auto;
-    padding-top: var(--topbar-h);
-  }
-  .landing > .hero .title-block {
-    top: auto; /* stacked on phones: the block flows, no desktop offset */
-  }
-}
-.legend dt {
-  white-space: nowrap; /* "From μ" stays one label */
-}
-@media (prefers-reduced-transparency: reduce) {
-  .landing-header,
-  .landing .title-block,
-  .landing .legend {
-    background: var(--surface);
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
-  }
-}
-
 /* A band is a full-width wrapper that paints the colour; the section inside keeps the page's column. */
 .band-inverse,
 .band-accent {
@@ -751,26 +613,6 @@
   color: var(--ink);
 }
 
-/* The mascot on the hero sheet: sitting on the floor under the title, the size of a figure, not an icon. Shown
-   where the sheet has room for it beside the title block; on phones and short screens the sheet keeps to the map. */
-.hero-cat {
-  display: none;
-}
-@media (min-width: 901px) and (min-height: 760px) {
-  .hero-cat {
-    display: block;
-    position: absolute;
-    left: calc(var(--gutter) + 232px); /* clear of the map's scale bar */
-    bottom: -6px;
-    width: clamp(220px, 20vw, 300px);
-    pointer-events: none;
-  }
-  .hero-cat svg {
-    width: 100%;
-    height: auto;
-    pointer-events: auto;
-  }
-}
 
 /* The tagline band: the statement, and the cat it lands on. The three lines are set by hand, so the cat never takes
    width from them: on wide screens it sits in the band's right margin, beyond the text column; narrower, above it. */
@@ -781,10 +623,8 @@
 }
 .tg-cat {
   order: -1;
-}
-.tg-cat svg {
   width: 176px;
-  height: auto;
+  aspect-ratio: 1;
 }
 @media (min-width: 1180px) {
   .tg-cat {
@@ -793,14 +633,158 @@
     right: min(0px, calc((1180px - 100vw) / 2 + var(--gutter)));
     transform: translateY(-50%);
   }
-  .tg-cat svg {
-    width: clamp(300px, 25vw, 400px);
+  .tg-cat {
+    width: clamp(300px, 25vw, 380px);
   }
 }
-/* On the cyan band the uncertain half is drawn in ink: cyan contours would vanish into it. The eye shows the band
-   through it, so it still reads as an eye. */
-.band-accent .pawtom {
-  --accent: var(--ink);
-  --accent-text: var(--ink);
-  --pt-eye: var(--bg);
+
+/* ===== Hero =====
+   Two columns: the title on the left (with the cat's starting place under it), the price valley and its live readout
+   on the right. Nothing sits on top of the valley, so the trade can be dragged across its whole width. The hero runs
+   up under the glass header, and a slow wash of light drifts behind it: the one thing the glass cards frost. */
+.landing > .hero {
+  position: relative;
+  isolation: isolate;
+  margin-top: calc(-1 * var(--topbar-h));
+  min-height: max(660px, min(100dvh, 960px));
+  padding: calc(var(--topbar-h) + var(--s-6)) var(--gutter) var(--s-6);
+  display: grid;
+  grid-template-columns: minmax(0, 520px) minmax(0, 1fr);
+  gap: var(--s-6);
+  border-bottom: 1px solid var(--line);
+  overflow: hidden;
+}
+.landing > .hero::before {
+  content: "";
+  position: absolute;
+  inset: -20%;
+  z-index: -1;
+  background:
+    radial-gradient(38% 34% at 22% 30%, var(--accent-soft), transparent 70%),
+    radial-gradient(30% 30% at 78% 74%, var(--lp-soft), transparent 70%),
+    radial-gradient(26% 28% at 64% 22%, var(--accent-soft), transparent 70%);
+  animation: hero-drift 22s ease-in-out infinite alternate;
+}
+@keyframes hero-drift {
+  to {
+    transform: translate3d(4%, -3%, 0) rotate(4deg);
+  }
+}
+.hero-left {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: var(--s-5);
+  min-width: 0;
+}
+.hero-cat-slot {
+  min-height: 0;
+}
+.hero-right {
+  display: grid;
+  grid-template-rows: minmax(280px, 1fr) auto;
+  gap: var(--s-5);
+  min-width: 0;
+}
+.hero-valley {
+  position: relative;
+  min-height: 280px;
+  min-width: 0;
+}
+.hero-valley > .valley {
+  position: absolute; /* sized by its slot, never the other way round */
+  inset: 0;
+}
+.landing .legend {
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--s-5);
+}
+.legend-preview {
+  justify-self: end;
+}
+.legend dt {
+  white-space: nowrap;
+}
+
+/* The two cards: frosted glass over the drifting light, each floating on its own slow breath. */
+.landing .title-block,
+.landing .legend {
+  background: var(--glass-strong);
+  -webkit-backdrop-filter: blur(14px) saturate(1.4);
+  backdrop-filter: blur(14px) saturate(1.4);
+  border: 1px solid var(--accent-edge);
+  box-shadow: var(--shadow-2);
+}
+.float-card {
+  animation: card-float 7s ease-in-out infinite alternate;
+}
+.legend.float-card {
+  animation-duration: 8.5s;
+  animation-delay: -3s;
+}
+@keyframes card-float {
+  to {
+    transform: translate3d(0, -8px, 0);
+  }
+}
+/* One switch stops every loop on the page (the cat's pause button sets it), and so does reduced motion. */
+:root[data-motion="paused"] .float-card,
+:root[data-motion="paused"] .landing > .hero::before {
+  animation-play-state: paused;
+}
+/* Phones: no ambient loops at all (nothing to pause, and no control over the page). */
+@media (prefers-reduced-motion: reduce), (max-width: 899px) {
+  .float-card,
+  .landing > .hero::before {
+    animation: none;
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .landing-header,
+  .landing .title-block,
+  .landing .legend {
+    background: var(--surface);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+@media (max-width: 1100px) {
+  .landing .legend {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .legend-preview {
+    justify-self: start;
+  }
+}
+@media (max-width: 900px) {
+  .landing > .hero {
+    min-height: 0;
+    grid-template-columns: minmax(0, 1fr);
+    padding-inline: var(--s-5);
+  }
+  .hero-left {
+    grid-template-rows: auto;
+  }
+  .hero-cat-slot {
+    display: none;
+  }
+  .hero-right {
+    grid-template-rows: 320px auto;
+  }
+  .title-block {
+    padding: var(--s-5);
+    gap: var(--s-3);
+  }
+  .title-block h1 {
+    font-size: 2rem;
+  }
+  .lede {
+    font-size: var(--t-md);
+  }
+}
+@media (max-width: 400px) {
+  .landing > .hero {
+    padding-inline: var(--s-4);
+  }
 }
