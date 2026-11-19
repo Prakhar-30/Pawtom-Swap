@@ -86,7 +86,7 @@ export function AccountButton() {
       <Popover.Trigger asChild>
         <button type="button" className="btn btn-sm account-btn">
           <span className="account-dot" aria-hidden />
-          <span className="tnum">{short(address)}</span>
+          <span className="num">{short(address)}</span>
         </button>
       </Popover.Trigger>
       <Popover.Portal>
@@ -108,15 +108,15 @@ export function AccountButton() {
           <dl className="acct-bal">
             <div>
               <dt>ETH</dt>
-              <dd className="tnum">{fmt(bal.eth, 18, 5)}</dd>
+              <dd className="num">{fmt(bal.eth, 18, 5)}</dd>
             </div>
             <div>
               <dt>USDC</dt>
-              <dd className="tnum">{fmt(bal.usdc, 6, 2)}</dd>
+              <dd className="num">{fmt(bal.usdc, 6, 2)}</dd>
             </div>
             <div>
               <dt>WETH</dt>
-              <dd className="tnum">{fmt(bal.weth, 18, 5)}</dd>
+              <dd className="num">{fmt(bal.weth, 18, 5)}</dd>
             </div>
           </dl>
           <button type="button" className="btn btn-sm acct-wide" disabled={busy} onClick={getTokens}>

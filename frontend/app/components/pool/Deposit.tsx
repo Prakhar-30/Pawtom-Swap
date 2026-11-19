@@ -164,7 +164,7 @@ export function Deposit({ pool, lower, upper, tokenId }: Props) {
           <span>Not needed: the range is entirely {side === 0 ? "below" : "above"} the price</span>
         ) : (
           <>
-            <span className="tnum">Balance {balance === undefined ? "–" : formatAmount(balance, tok.decimals, side === 0 ? 2 : 5)}</span>
+            <span className="num">Balance {balance === undefined ? "–" : formatAmount(balance, tok.decimals, side === 0 ? 2 : 5)}</span>
             {balance ? (
               <button type="button" className="max-btn" onClick={() => setFrom(side, formatAmount(balance, tok.decimals, tok.decimals).replace(/,/g, ""))}>
                 Max
@@ -186,7 +186,7 @@ export function Deposit({ pool, lower, upper, tokenId }: Props) {
           <span className="ratio-bar">
             <span style={{ width: `${(ratio0 * 100).toFixed(1)}%` }} />
           </span>
-          <span className="tnum ratio-label">
+          <span className="num ratio-label">
             {Math.round(ratio0 * 100)}% USDC, {100 - Math.round(ratio0 * 100)}% WETH by value
           </span>
         </div>

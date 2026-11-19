@@ -21,7 +21,7 @@ export function ChargeMeter({ rate, cap, startsOutside }: Props) {
       </div>
       <div className="meter-scale">
         <span className="meter-label">{label}</span>
-        <span className="tnum">cap {Math.round(cap / BPS)} bps</span>
+        <span className="num">cap {Math.round(cap / BPS)} bps</span>
       </div>
     </div>
   );

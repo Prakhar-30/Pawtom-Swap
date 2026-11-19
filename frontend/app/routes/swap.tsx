@@ -106,13 +106,13 @@ function SwapsTab() {
         const charged = r.donated0 > 0n || r.donated1 > 0n;
         return (
           <li key={r.tx + r.block} className="feed-row" data-charged={charged || undefined}>
-            <span className="tnum">
+            <span className="num">
               {usdcIn ? `${formatAmount(usdc, 6, 2)} USDC → ${formatAmount(weth, 18, 5)} WETH` : `${formatAmount(weth, 18, 5)} WETH → ${formatAmount(usdc, 6, 2)} USDC`}
             </span>
-            <span className="tnum feed-charge">
+            <span className="num feed-charge">
               {charged ? `${formatAmount(r.donated0, 6, 4)} USDC, ${formatAmount(r.donated1, 18, 6)} WETH to LPs` : "no charge"}
             </span>
-            <a href={`${EXPLORER}/tx/${r.tx}`} target="_blank" rel="noreferrer" className="feed-link tnum">
+            <a href={`${EXPLORER}/tx/${r.tx}`} target="_blank" rel="noreferrer" className="feed-link num">
               block {r.block.toString()}
             </a>
           </li>

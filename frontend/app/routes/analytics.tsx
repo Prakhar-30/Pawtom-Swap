@@ -155,8 +155,8 @@ export default function AnalyticsPage() {
                   <thead>
                     <tr>
                       <th>Time</th>
-                      <th>Charge</th>
-                      <th>Swap size</th>
+                      <th className="n">Charge</th>
+                      <th className="n">Swap size</th>
                       <th>Tx</th>
                     </tr>
                   </thead>
@@ -167,11 +167,11 @@ export default function AnalyticsPage() {
                       .slice(0, 10)
                       .map((s) => (
                         <tr key={s.tx}>
-                          <td className="tnum">{when(s.time)}</td>
-                          <td className="tnum charge-cell" style={{ color: "var(--lp)", fontWeight: 600 }}>
+                          <td className="num">{when(s.time)}</td>
+                          <td className="num charge-cell" style={{ color: "var(--lp)", fontWeight: 600 }}>
                             {usdc(s.chargeUsdc)}
                           </td>
-                          <td className="tnum">{fmt(s.volumeUsdc, 2)} USDC</td>
+                          <td className="num">{fmt(s.volumeUsdc, 2)} USDC</td>
                           <td>
                             <a href={`${EXPLORER}/tx/${s.tx}`} target="_blank" rel="noreferrer" className="mono tx-link">
                               {short(s.tx)}
@@ -190,18 +190,18 @@ export default function AnalyticsPage() {
                   <thead>
                     <tr>
                       <th>Time</th>
-                      <th>μ</th>
-                      <th>σ per min</th>
-                      <th>Window</th>
+                      <th className="n">μ</th>
+                      <th className="n">σ per min</th>
+                      <th className="n">Window</th>
                     </tr>
                   </thead>
                   <tbody>
                     {a.remeasures.slice(0, 12).map((r, i) => (
                       <tr key={r.tx + i}>
-                        <td className="tnum">{when(r.time)}</td>
-                        <td className="tnum">{fmt(displayPrice(r.mu), 2)}</td>
-                        <td className="tnum">{fmt(r.sigma * Math.sqrt(60) * 1e4, 2)} bps</td>
-                        <td className="tnum">{r.interval} s</td>
+                        <td className="num">{when(r.time)}</td>
+                        <td className="num">{fmt(displayPrice(r.mu), 2)}</td>
+                        <td className="num">{fmt(r.sigma * Math.sqrt(60) * 1e4, 2)} bps</td>
+                        <td className="num">{r.interval} s</td>
                       </tr>
                     ))}
                   </tbody>
