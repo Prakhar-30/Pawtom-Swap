@@ -1,4 +1,5 @@
 import { Marked, type Tokens } from "marked";
+import { codeBlockHtml } from "./highlight";
 
 import mechanismMd from "../../../MECHANISM.md?raw";
 import integratingMd from "../../../INTEGRATING.md?raw";
@@ -85,9 +86,8 @@ export function renderDoc(md: string, source: string): { html: string; toc: TocI
         return `<a href="${url}"${t}${ext ? ' target="_blank" rel="noreferrer"' : ""}>${this.parser.parseInline(tokens)}</a>`;
       },
       code({ text, lang }: Tokens.Code) {
-        // Code blocks can scroll sideways, so they are focusable for keyboard scrolling.
-        const esc = text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-        return `<pre tabindex="0"><code${lang ? ` class="language-${lang}"` : ""}>${esc}</code></pre>`;
+        // Editor-style block: language header, copy button, highlighted code (focusable, as it can scroll sideways).
+        return codeBlockHtml(text, lang ?? "");
       },
       table(this: { parser: unknown }, token: Tokens.Table) {
         // Wrap tables so wide ones scroll inside the column instead of the page.

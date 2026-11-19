@@ -1,10 +1,11 @@
 import "../styles/docs.css";
 
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type MouseEvent, type ReactNode } from "react";
 import { Link, NavLink, useParams } from "react-router";
 import { ADDR, EXPLORER, USDC, WETH } from "../lib/contracts";
 import { DOCS, REPO, renderDoc, type TocItem } from "../lib/docs";
 import { FAQ, faqId } from "../lib/faq";
+import { codeBlockHtml } from "../lib/highlight";
 import { BPS, avgK, kernel } from "../lib/pawtom-math";
 import { POSITION_MANAGER } from "../lib/dashboard";
 import { ThemeToggle } from "../components/ThemeToggle";
@@ -72,6 +73,25 @@ function CurveWidget() {
 }
 
 /* ---------- Pages written in TSX ---------- */
+
+/** An editor-style code block from TSX pages, the same markup the Markdown pages get. */
+function CodeBlock({ code, lang, file }: { code: string; lang: string; file?: string }) {
+  return <div dangerouslySetInnerHTML={{ __html: codeBlockHtml(code, lang, file) }} />;
+}
+
+/** Copy buttons inside code blocks: one listener for the page; the button says "Copied" for a moment. */
+function onCodeCopy(e: MouseEvent) {
+  const btn = (e.target as HTMLElement).closest<HTMLButtonElement>(".cb-copy");
+  if (!btn) return;
+  navigator.clipboard?.writeText(btn.dataset.code ?? "").then(() => {
+    btn.textContent = "Copied";
+    btn.dataset.done = "";
+    setTimeout(() => {
+      btn.textContent = "Copy";
+      delete btn.dataset.done;
+    }, 1600);
+  });
+}
 
 function Copy({ value }: { value: string }) {
   // Feedback at the point of action: the button itself says "Copied" for a moment.
@@ -187,8 +207,7 @@ function Contracts() {
       </div>
       <h2 id="quote-in-viem">Quote a swap in viem</h2>
       <p>The V4Quoter simulates the swap through the hook, so the amount it returns already includes the charge.</p>
-      <pre className="code">
-        <code>{`import { createPublicClient, http, parseAbi } from "viem";
+      <CodeBlock lang="ts" file="quote.ts" code={`import { createPublicClient, http, parseAbi } from "viem";
 
 const client = createPublicClient({ transport: http("https://sepolia.unichain.org") });
 const quoter = "${ADDR.quoter}";
@@ -207,8 +226,7 @@ const { result } = await client.simulateContract({
   functionName: "quoteExactInputSingle",
   args: [{ poolKey: key, zeroForOne: true, exactAmount: 1_000n * 10n ** 6n, hookData: "0x" }],
 });
-// result[0]: WETH out for 1,000 USDC in, after the Pawtom charge`}</code>
-      </pre>
+// result[0]: WETH out for 1,000 USDC in, after the Pawtom charge`} />
       <p>
         Source: <a href={REPO} target="_blank" rel="noreferrer">{REPO.replace("https://", "")}</a>
       </p>
@@ -296,7 +314,7 @@ export default function Docs() {
           </p>
         ) : null}
         {page.slug === "mechanism" ? <CurveWidget /> : null}
-        <div className="doc-body">
+        <div className="doc-body" onClick={onCodeCopy}>
           {rendered ? (
             <div dangerouslySetInnerHTML={{ __html: rendered.html }} />
           ) : page.slug === "faq" ? (

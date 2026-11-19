@@ -9,6 +9,17 @@
 }
 
 :root {
+  /* Code blocks: one dark editor panel in both themes (darker than the dark page). Every token is 4.5:1 or more
+     on --code-bg. Green is not used: it means value paid to LPs. */
+  --code-bg: #11151b;
+  --code-head: #171c24;
+  --code-line: rgb(240 242 245 / 0.09);
+  --code-ink: #e6e9ee;
+  --code-muted: #8b94a4;
+  --code-key: #5fd8f5;
+  --code-str: #e5c07b;
+  --code-num: #f2a679;
+  --code-fn: #ffffff;
   --font-text: "Schibsted Grotesk Variable", "Pawtom Math", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "JetBrains Mono Variable", ui-monospace, monospace;
 
