@@ -5,4 +5,5 @@ export default [
   route("swap", "routes/swap.tsx"),
   route("dashboard/:address?", "routes/dashboard.tsx"),
   route("analytics", "routes/analytics.tsx"),
+  route("docs/:slug?", "routes/docs.tsx"),
 ] satisfies RouteConfig;

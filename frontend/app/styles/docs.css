@@ -1,0 +1,317 @@
+.docs {
+  display: grid;
+  grid-template-columns: 220px minmax(0, 1fr) 220px;
+  gap: var(--s-7);
+  max-width: 1320px;
+  margin: 0 auto;
+  padding: var(--s-6) max(var(--s-5), env(safe-area-inset-right)) calc(var(--s-8) + env(safe-area-inset-bottom))
+    max(var(--s-5), env(safe-area-inset-left));
+}
+.docs-nav,
+.docs-toc {
+  position: sticky;
+  top: calc(var(--topbar-h) + var(--s-5));
+  align-self: start;
+  max-height: calc(100dvh - var(--topbar-h) - var(--s-7));
+  overflow: auto;
+}
+.nav-group {
+  display: grid;
+  gap: 2px;
+  margin-bottom: var(--s-5);
+}
+.nav-group-title {
+  font-size: var(--t-xs);
+  font-weight: 650;
+  color: var(--muted);
+  margin-bottom: var(--s-1);
+  padding-left: 10px;
+}
+.nav-link {
+  display: block;
+  padding: 7px 10px;
+  border-radius: 8px;
+  font-size: var(--t-sm);
+  color: var(--ink-2);
+  text-decoration: none;
+}
+.nav-link:hover {
+  background: var(--line);
+  color: var(--ink);
+}
+.nav-link.active {
+  background: var(--surface);
+  color: var(--ink);
+  font-weight: 600;
+  box-shadow: var(--shadow-1);
+}
+
+.doc {
+  min-width: 0;
+  max-width: 76ch;
+}
+.doc > h1 {
+  font-size: var(--t-2xl);
+  margin-bottom: var(--s-2);
+}
+.doc-source {
+  font-size: var(--t-xs);
+  color: var(--muted);
+  margin-bottom: var(--s-5);
+}
+.doc-source a {
+  color: var(--muted);
+}
+.doc-lede {
+  font-size: var(--t-lg);
+  color: var(--ink-2);
+  margin-bottom: var(--s-5);
+}
+.doc-body {
+  line-height: 1.65;
+  color: var(--ink-2);
+}
+.doc-body h2 {
+  font-size: var(--t-xl);
+  color: var(--ink);
+  margin: var(--s-7) 0 var(--s-3);
+  scroll-margin-top: calc(var(--topbar-h) + var(--s-5));
+}
+.doc-body h3 {
+  font-size: var(--t-lg);
+  color: var(--ink);
+  margin: var(--s-6) 0 var(--s-2);
+  scroll-margin-top: calc(var(--topbar-h) + var(--s-5));
+}
+.doc-body h2:first-child,
+.doc-body > div > h2:first-child {
+  margin-top: 0;
+}
+.doc-body p,
+.doc-body ul,
+.doc-body ol {
+  margin: 0 0 var(--s-4);
+}
+.doc-body li {
+  margin-bottom: var(--s-2);
+}
+.doc-body a {
+  color: var(--ink);
+  text-decoration-color: var(--line-strong);
+}
+.doc-body a:hover {
+  text-decoration-color: currentColor;
+}
+.doc-body code {
+  font-family: var(--font-mono);
+  font-size: 0.86em;
+  padding: 1px 5px;
+  border-radius: 5px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+}
+.doc-body pre,
+.code {
+  margin: 0 0 var(--s-4);
+  padding: var(--s-4);
+  border-radius: var(--r-control);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  overflow: auto;
+  font-size: var(--t-sm);
+  line-height: 1.55;
+}
+.doc-body pre code,
+.code code {
+  padding: 0;
+  border: 0;
+  background: none;
+  font-size: inherit;
+}
+.anchor {
+  float: left;
+  margin-left: -1em;
+  padding-right: 0.25em;
+  color: var(--muted);
+  opacity: 0;
+  text-decoration: none;
+  font-weight: 400;
+}
+h2:hover .anchor,
+h3:hover .anchor {
+  opacity: 1;
+}
+.doc-table {
+  margin: 0 0 var(--s-5);
+  overflow: auto;
+  max-height: none;
+  mask-image: none;
+}
+.doc-table table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--t-sm);
+}
+.doc-table th {
+  text-align: left;
+  color: var(--ink);
+  font-weight: 600;
+  padding: var(--s-2) var(--s-3);
+  border-bottom: 1px solid var(--line-strong);
+}
+.doc-table td {
+  padding: var(--s-2) var(--s-3);
+  border-bottom: 1px solid var(--line);
+  vertical-align: top;
+}
+.copy {
+  min-height: 32px;
+  padding: 0 10px;
+  border-radius: 8px;
+  border: 1px solid var(--line-strong);
+  background: var(--surface);
+  color: var(--ink-2);
+  font: inherit;
+  font-size: var(--t-xs);
+  cursor: pointer;
+}
+.copy:active {
+  transform: scale(0.96);
+}
+
+.faq {
+  margin: 0;
+  display: grid;
+  gap: var(--s-5);
+}
+.faq h2 {
+  font-size: var(--t-lg);
+  margin: 0 0 var(--s-1);
+}
+.faq dd {
+  margin: 0;
+}
+
+.docs-toc ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 2px;
+}
+.docs-toc li[data-depth="3"] {
+  padding-left: var(--s-3);
+}
+.docs-toc a {
+  display: block;
+  padding: 5px 10px;
+  border-left: 2px solid var(--line);
+  font-size: var(--t-xs);
+  color: var(--muted);
+  text-decoration: none;
+  transition: color var(--d-fast) var(--ease-out), border-color var(--d-fast) var(--ease-out);
+}
+.docs-toc a[data-active] {
+  color: var(--ink);
+  border-left-color: var(--ink);
+}
+
+/* live widget */
+.widget {
+  margin: 0 0 var(--s-6);
+  padding: var(--s-4);
+  border-radius: var(--r-card);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow-1);
+  display: grid;
+  gap: var(--s-3);
+}
+.widget svg {
+  width: 100%;
+  height: auto;
+}
+.widget text {
+  font-family: var(--font-text);
+  font-size: 12px;
+  fill: var(--muted);
+}
+.w-dz {
+  fill: var(--line);
+}
+.w-axis {
+  stroke: var(--ink-2);
+}
+.w-cap {
+  stroke: var(--line-strong);
+  stroke-dasharray: 4 4;
+}
+.w-k {
+  fill: none;
+  stroke: var(--contour-index);
+  stroke-width: 2.4;
+}
+.w-move {
+  stroke: var(--lp);
+  stroke-width: 2;
+}
+.w-out {
+  font-size: var(--t-sm);
+  color: var(--ink-2);
+}
+.w-rate {
+  color: var(--lp);
+}
+.w-sliders {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: var(--s-3) var(--s-5);
+}
+.w-slider {
+  display: grid;
+  gap: var(--s-1);
+  font-size: var(--t-xs);
+  color: var(--muted);
+}
+.w-slider b {
+  color: var(--ink);
+  font-weight: 600;
+}
+.w-slider input {
+  width: 100%;
+  accent-color: var(--ink);
+  min-height: 28px;
+}
+
+@media (max-width: 1100px) {
+  .docs {
+    grid-template-columns: 200px minmax(0, 1fr);
+  }
+  .docs-toc {
+    display: none;
+  }
+}
+@media (max-width: 760px) {
+  .docs {
+    grid-template-columns: 1fr;
+    gap: var(--s-4);
+  }
+  .docs-nav {
+    position: static;
+    max-height: none;
+    display: flex;
+    gap: var(--s-1);
+    overflow-x: auto;
+    padding-bottom: var(--s-2);
+    border-bottom: 1px solid var(--line);
+  }
+  .nav-group {
+    display: contents;
+  }
+  .nav-group-title {
+    display: none;
+  }
+  .nav-link {
+    white-space: nowrap;
+  }
+}
