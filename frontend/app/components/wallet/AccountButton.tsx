@@ -113,7 +113,7 @@ export function AccountButton() {
           </dl>
           <nav className="acct-links" aria-label="Account">
             <Popover.Close asChild>
-              <Link to={`/portfolio/${address}`}>Your portfolio</Link>
+              <Link viewTransition to={`/portfolio/${address}`}>Your portfolio</Link>
             </Popover.Close>
             <a href={`${EXPLORER}/address/${address}`} target="_blank" rel="noreferrer">
               View on the explorer

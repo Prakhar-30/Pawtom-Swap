@@ -80,7 +80,7 @@ function Empty() {
   const { connect } = useConnect();
   const nav = useNavigate();
   useEffect(() => {
-    if (isConnected && address) nav(`/portfolio/${address}`, { replace: true });
+    if (isConnected && address) nav(`/portfolio/${address}`, { replace: true, viewTransition: true });
   }, [isConnected, address, nav]);
   return (
     <main id="main" className="dash">
@@ -262,7 +262,7 @@ export default function Portfolio() {
           <div className="panel-empty">
             <p>{all.length === 0 ? "No swaps through the Pawtom pool from this address yet." : "None of these swaps paid a charge: each stayed inside the dead zone."}</p>
             {all.length === 0 ? (
-              <Link to="/swap" className="text-link">
+              <Link viewTransition to="/swap" className="text-link">
                 Make a swap
               </Link>
             ) : null}

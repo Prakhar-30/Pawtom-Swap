@@ -13,7 +13,7 @@ export const FAQ: { q: string; a: ReactNode; landing?: boolean }[] = [
     q: "Is this audited?",
     a: (
       <>
-        Internally, with 16 findings: 9 fixed, 7 acknowledged. See the <Link to="/docs/audit">internal review</Link>. There’s no external audit yet.
+        Internally, with 16 findings: 9 fixed, 7 acknowledged. See the <Link viewTransition to="/docs/audit">internal review</Link>. There’s no external audit yet.
       </>
     ),
     landing: true,

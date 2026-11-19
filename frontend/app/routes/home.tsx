@@ -191,7 +191,7 @@ function Evidence() {
         </div>
       </div>
       <p className="evidence-more">
-        <Link to="/docs">Read the mechanism and the full evidence</Link>
+        <Link viewTransition to="/docs">Read the mechanism and the full evidence</Link>
       </p>
     </section>
   );
@@ -217,7 +217,7 @@ function LiveStrip() {
           </div>
         ))}
       </dl>
-      <Link to="/analytics" className="text-link">
+      <Link viewTransition to="/analytics" className="text-link">
         Pool analytics
       </Link>
     </section>
@@ -243,7 +243,7 @@ function LandingFaq() {
         ))}
       </dl>
       <p className="lfaq-more">
-        <Link to="/docs/faq" className="text-link">
+        <Link viewTransition to="/docs/faq" className="text-link">
           All questions
         </Link>
       </p>
@@ -284,7 +284,7 @@ function Footer() {
       <nav aria-label="Footer">
         <a href="https://github.com/Prakhar-30/Pawtom-Swap">GitHub</a>
         <a href="https://unichain-sepolia.blockscout.com/address/0x4c252FC4735909D935e1BdD29C82ab3E130510c4">Hook contract</a>
-        <Link to="/docs">Docs</Link>
+        <Link viewTransition to="/docs">Docs</Link>
       </nav>
     </footer>
   );

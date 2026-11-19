@@ -343,9 +343,6 @@
 .topbar {
   view-transition-name: topbar;
 }
-::view-transition-group(topbar) {
-  animation: none;
-}
 
 /* Token marks, used across the app (swap, pool, portfolio, the account menu). */
 .token-mark {

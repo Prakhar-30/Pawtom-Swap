@@ -92,7 +92,7 @@ export default function NewPosition() {
   return (
     <main id="main" className="pool-new">
       <nav className="crumbs" aria-label="Breadcrumb">
-        <Link to="/pool">Pool</Link>
+        <Link viewTransition to="/pool">Pool</Link>
         <span aria-hidden>/</span>
         <span aria-current="page">New position</span>
       </nav>

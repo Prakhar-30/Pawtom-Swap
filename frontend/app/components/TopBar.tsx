@@ -65,7 +65,7 @@ export function TopBar() {
   const { theme, toggle } = useTheme();
   return (
     <header className="topbar">
-      <Link to="/" className="brand" aria-label="Pawtom home">
+      <Link viewTransition to="/" className="brand" aria-label="Pawtom home">
         <Wordmark className="wordmark-sm" />
         <span className="brand-icon">
           <CatO size={28} />

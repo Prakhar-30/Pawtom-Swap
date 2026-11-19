@@ -249,7 +249,7 @@ export function SwapCard(props: Props) {
         <ChargeMeter rate={quote?.rate ?? 0} cap={pool?.cap ?? 0.004} startsOutside={startsOutside} />
         <p className="charge-note">
           {quote ? (exactIn ? "Taken from what you receive." : "Added to what you pay.") : "Enter an amount to see the charge before you sign."}{" "}
-          <Link to="/docs/mechanism" className="text-link">
+          <Link viewTransition to="/docs/mechanism" className="text-link">
             How the charge works
           </Link>
         </p>

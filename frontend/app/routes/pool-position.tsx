@@ -41,7 +41,7 @@ export default function PositionPage() {
           <PawtomEmpty size={160} />
           <h2>No such position</h2>
           <p>It may have been closed, or the number is wrong.</p>
-          <Link to="/pool" className="btn btn-primary">
+          <Link viewTransition to="/pool" className="btn btn-primary">
             Back to Pool
           </Link>
         </section>
@@ -72,7 +72,7 @@ export default function PositionPage() {
   return (
     <main id="main" className="pool-page">
       <nav className="crumbs" aria-label="Breadcrumb">
-        <Link to="/pool">Pool</Link>
+        <Link viewTransition to="/pool">Pool</Link>
         <span aria-hidden>/</span>
         <span>Position #{pos.tokenId.toString()}</span>
       </nav>

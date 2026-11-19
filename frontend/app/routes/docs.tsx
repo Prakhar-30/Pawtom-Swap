@@ -136,11 +136,11 @@ function Introduction() {
       <SwapSequence />
       <h2 id="where-next">Where next</h2>
       <ul>
-        <li><Link to="/docs/mechanism">The mechanism</Link>: exact formulas, properties and the tests that check them, with a live widget.</li>
-        <li><Link to="/docs/integrating">Integrating</Link>: quoting, slippage, events and the allowlist checklist for routers and indexers.</li>
-        <li><Link to="/docs/contracts">Contracts</Link>: addresses on Unichain Sepolia, and a quote in a few lines of viem.</li>
-        <li><Link to="/docs/strategies">Strategy examples</Link>: a restoring-flow trader you can run, and patient execution across windows.</li>
-        <li><Link to="/docs/audit">Internal review</Link> and <Link to="/docs/deployments">deployments</Link>: what was found and what is live.</li>
+        <li><Link viewTransition to="/docs/mechanism">The mechanism</Link>: exact formulas, properties and the tests that check them, with a live widget.</li>
+        <li><Link viewTransition to="/docs/integrating">Integrating</Link>: quoting, slippage, events and the allowlist checklist for routers and indexers.</li>
+        <li><Link viewTransition to="/docs/contracts">Contracts</Link>: addresses on Unichain Sepolia, and a quote in a few lines of viem.</li>
+        <li><Link viewTransition to="/docs/strategies">Strategy examples</Link>: a restoring-flow trader you can run, and patient execution across windows.</li>
+        <li><Link viewTransition to="/docs/audit">Internal review</Link> and <Link viewTransition to="/docs/deployments">deployments</Link>: what was found and what is live.</li>
       </ul>
       <h2 id="honest-limits">Honest limits</h2>
       <p>
@@ -256,7 +256,7 @@ function Strategies() {
     <>
       <p className="doc-lede">
         Two strategies that follow from how the charge works, with code you can run against the testnet pool. Both use the properties in{" "}
-        <Link to="/docs/mechanism">the mechanism</Link>: only moves away from μc are charged, and only beyond the dead zone.
+        <Link viewTransition to="/docs/mechanism">the mechanism</Link>: only moves away from μc are charged, and only beyond the dead zone.
       </p>
 
       <h2 id="restoring-flow">Restoring flow: trade the pool back toward μc</h2>
@@ -334,7 +334,7 @@ function useActiveHeading(ids: string[]) {
 function DocsHeader() {
   return (
     <header className="docs-header">
-      <Link to="/docs" className="brand" aria-label="Pawtom docs home">
+      <Link viewTransition to="/docs" className="brand" aria-label="Pawtom docs home">
         <Wordmark className="wordmark-sm" />
         <span className="brand-icon">
           <CatO size={28} />
