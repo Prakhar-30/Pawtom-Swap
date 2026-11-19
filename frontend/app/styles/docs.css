@@ -1,3 +1,29 @@
+.docs-header {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  height: var(--topbar-h);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 max(var(--s-5), env(safe-area-inset-right)) 0 max(var(--s-5), env(safe-area-inset-left));
+  background: var(--bg);
+  border-bottom: 1px solid var(--line);
+}
+.docs-header-right {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+}
+.docs-badge {
+  margin-left: var(--s-1);
+  padding: 2px 8px;
+  border-radius: var(--r-chip);
+  border: 1px solid var(--line-strong);
+  font-size: var(--t-xs);
+  font-weight: 600;
+  color: var(--ink-2);
+}
 .docs {
   display: grid;
   grid-template-columns: 220px minmax(0, 1fr) 220px;

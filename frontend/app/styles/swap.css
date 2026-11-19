@@ -1,6 +1,8 @@
 .swap-page {
   display: grid;
-  grid-template-columns: 440px minmax(0, 1fr);
+  /* The mechanism on the left, the swap card on the right (where trading platforms put the order entry); the card
+     stays first in the DOM, so phones and keyboard users meet it first. */
+  grid-template-columns: minmax(0, 1fr) 440px;
   gap: var(--s-6);
   max-width: 1320px;
   margin: 0 auto;
@@ -9,6 +11,8 @@
   align-items: start;
 }
 .swap-col {
+  grid-column: 2;
+  grid-row: 1;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   min-width: 0;
@@ -406,6 +410,8 @@
 
 /* Mechanism panel */
 .mech {
+  grid-column: 1;
+  grid-row: 1;
   border-radius: var(--r-card);
   background: var(--surface);
   border: 1px solid var(--line);
@@ -539,6 +545,11 @@
   .swap-page {
     grid-template-columns: minmax(0, 1fr);
     max-width: 560px;
+  }
+  .swap-col,
+  .mech {
+    grid-column: 1;
+    grid-row: auto;
   }
   .swap-col {
     position: static;

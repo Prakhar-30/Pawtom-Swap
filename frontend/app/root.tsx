@@ -6,7 +6,7 @@ import "./styles/wallet.css";
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useState, type ReactNode } from "react";
-import { Links, Meta, Outlet, Scripts, ScrollRestoration, isRouteErrorResponse } from "react-router";
+import { Links, Meta, Outlet, Scripts, ScrollRestoration, isRouteErrorResponse, useLocation } from "react-router";
 import type { Route } from "./+types/root";
 import { Toaster } from "sonner";
 import { TopBar } from "./components/TopBar";
@@ -57,13 +57,24 @@ export default function App() {
     <QueryClientProvider client={client}>
       <WalletProviders>
         <CommandProvider>
-          <TopBar />
-          <Outlet />
-          <MobileTabBar />
+          <AppChrome />
         </CommandProvider>
         <Toaster position="bottom-center" toastOptions={{ className: "toast" }} />
       </WalletProviders>
     </QueryClientProvider>
+  );
+}
+
+/** Docs are a separate area with their own header; the app's top bar and tab bar stay out of it. */
+function AppChrome() {
+  const { pathname } = useLocation();
+  const docs = pathname === "/docs" || pathname.startsWith("/docs/");
+  return (
+    <>
+      {docs ? null : <TopBar />}
+      <Outlet />
+      {docs ? null : <MobileTabBar />}
+    </>
   );
 }
 

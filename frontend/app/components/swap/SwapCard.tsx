@@ -5,6 +5,7 @@ import type { Token } from "../../lib/contracts";
 import type { PoolSnapshot } from "../../lib/chain";
 import { BPS } from "../../lib/pawtom-math";
 import { formatAmount, rateBps, type Quote } from "../../lib/quote";
+import { Link } from "react-router";
 import { ChargeMeter } from "./ChargeMeter";
 
 export type Slippage = { mode: "auto" } | { mode: "custom"; pct: number };
@@ -212,7 +213,10 @@ export function SwapCard(props: Props) {
         </div>
         <ChargeMeter rate={quote?.rate ?? 0} cap={pool?.cap ?? 0.004} startsOutside={startsOutside} />
         <p className="charge-note">
-          {quote ? (exactIn ? "Taken from what you receive." : "Added to what you pay.") : "Enter an amount to see the charge before you sign."}
+          {quote ? (exactIn ? "Taken from what you receive." : "Added to what you pay.") : "Enter an amount to see the charge before you sign."}{" "}
+          <Link to="/docs/mechanism" className="text-link">
+            How the charge works
+          </Link>
         </p>
       </div>
 

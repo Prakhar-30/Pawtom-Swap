@@ -7,6 +7,8 @@ import { ADDR, EXPLORER, USDC, WETH } from "../lib/contracts";
 import { DOCS, REPO, renderDoc, type TocItem } from "../lib/docs";
 import { BPS, avgK, kernel } from "../lib/pawtom-math";
 import { POSITION_MANAGER } from "../lib/dashboard";
+import { useTheme } from "../lib/theme";
+import { PawGlyph } from "../components/PawGlyph";
 
 export const meta = ({ params }: { params: { slug?: string } }) => {
   const page = DOCS.find((d) => d.slug === (params.slug ?? ""));
@@ -233,6 +235,34 @@ function useActiveHeading(ids: string[]) {
   return active;
 }
 
+/** The docs' own header: the docs are a separate area, kept apart from the app's navigation. */
+function DocsHeader() {
+  const { theme, toggle } = useTheme();
+  return (
+    <header className="docs-header">
+      <Link to="/docs" className="brand" aria-label="Pawtom docs home">
+        <PawGlyph size={24} />
+        <span className="wordmark">Pawtom</span>
+        <span className="docs-badge">Docs</span>
+      </Link>
+      <div className="docs-header-right">
+        <button type="button" className="icon-btn" onClick={toggle} aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} theme`}>
+          <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden>
+            {theme === "dark" ? (
+              <path d="M12 4V2M12 22v-2M4 12H2m20 0h-2M6.3 6.3 4.9 4.9m14.2 14.2-1.4-1.4M6.3 17.7l-1.4 1.4M19.1 4.9l-1.4 1.4M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0Z" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" />
+            ) : (
+              <path d="M20.5 14.2A8.5 8.5 0 0 1 9.8 3.5a8.5 8.5 0 1 0 10.7 10.7Z" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round" />
+            )}
+          </svg>
+        </button>
+        <Link to="/swap" className="btn btn-primary btn-sm" viewTransition>
+          Open the app
+        </Link>
+      </div>
+    </header>
+  );
+}
+
 export default function Docs() {
   const { slug = "" } = useParams();
   const page = DOCS.find((d) => d.slug === slug) ?? DOCS[0];
@@ -250,6 +280,8 @@ export default function Docs() {
   const groups = ["Start", "Mechanism", "Build", "Trust"] as const;
 
   return (
+    <>
+    <DocsHeader />
     <div className="docs">
       <nav className="docs-nav" aria-label="Docs">
         {groups.map((g) => (
@@ -300,5 +332,6 @@ export default function Docs() {
         ) : null}
       </aside>
     </div>
+    </>
   );
 }

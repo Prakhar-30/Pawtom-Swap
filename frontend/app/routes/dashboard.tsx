@@ -2,8 +2,7 @@ import "../styles/dashboard.css";
 
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
-import { toast } from "sonner";
-import { getAddress, isAddress, type Address } from "viem";
+import { getAddress, isAddress } from "viem";
 import { useAccount } from "wagmi";
 import { EXPLORER, USDC, WETH } from "../lib/contracts";
 import { resolveAddress, useMyPositions, useMySwaps, type MySwap } from "../lib/dashboard";
@@ -16,26 +15,6 @@ export const meta = () => [{ title: "Dashboard on Pawtom" }];
 
 const short = (a: string) => `${a.slice(0, 6)}…${a.slice(-4)}`;
 const abs = (v: bigint) => (v < 0n ? -v : v);
-
-function useWatchlist() {
-  const [list, setList] = useState<Address[]>([]);
-  useEffect(() => {
-    try {
-      setList(JSON.parse(localStorage.getItem("pawtom-watch") ?? "[]"));
-    } catch {
-      /* storage unavailable */
-    }
-  }, []);
-  const save = (next: Address[]) => {
-    setList(next);
-    try {
-      localStorage.setItem("pawtom-watch", JSON.stringify(next));
-    } catch {
-      /* storage unavailable */
-    }
-  };
-  return { list, save };
-}
 
 function AddressForm({ initial = "" }: { initial?: string }) {
   const [text, setText] = useState(initial);
@@ -50,9 +29,11 @@ function AddressForm({ initial = "" }: { initial?: string }) {
         setBusy(true);
         setError(null);
         try {
-          const a = await resolveAddress(text);
-          if (!a) setError("Enter a 0x address or an ENS name.");
-          else nav(`/dashboard/${a}`, { viewTransition: true });
+          const t = text.trim();
+          const a = await resolveAddress(t);
+          if (a) nav(`/dashboard/${a}`, { viewTransition: true });
+          else if (/\.eth$/i.test(t)) setError(`${t} has no Ethereum address set. Try its 0x address.`);
+          else setError("Enter a 0x address or an ENS name ending in .eth.");
         } catch {
           setError("Could not resolve that ENS name. Try the 0x address.");
         } finally {
@@ -143,7 +124,6 @@ export default function Dashboard() {
   const swaps = useMySwaps(address);
   const positions = useMyPositions(address, pool?.tick, pool?.liquidity);
   const [chargedOnly, setChargedOnly] = useState(false);
-  const { list, save } = useWatchlist();
   const { address: me } = useAccount();
 
   if (!raw) return <Empty />;
@@ -163,16 +143,7 @@ export default function Dashboard() {
   const pos = positions.data ?? [];
   const inRange = pos.filter((p) => p.inRange);
   const share = inRange.reduce((a, p) => a + p.share, 0);
-  const watched = list.includes(address);
   const isMe = me?.toLowerCase() === address.toLowerCase();
-
-  const toggleWatch = () => {
-    if (watched) {
-      const prev = list;
-      save(list.filter((a) => a !== address));
-      toast("Removed from saved addresses", { action: { label: "Undo", onClick: () => save(prev) } });
-    } else save([address, ...list].slice(0, 12));
-  };
 
   return (
     <main className="dash">
@@ -184,12 +155,6 @@ export default function Dashboard() {
               {address}
             </a>
           </p>
-        </div>
-        <div className="dash-head-actions">
-          <button type="button" className="btn btn-sm" onClick={toggleWatch}>
-            {watched ? "Saved" : "Save address"}
-          </button>
-          <AddressForm />
         </div>
       </header>
 
@@ -332,22 +297,6 @@ export default function Dashboard() {
         </p>
       </section>
 
-      {list.length > 0 ? (
-        <section className="panel" aria-labelledby="watch-title">
-          <header className="panel-head">
-            <h2 id="watch-title">Saved addresses</h2>
-          </header>
-          <ul className="watch">
-            {list.map((a) => (
-              <li key={a}>
-                <Link to={`/dashboard/${a}`} className="mono" viewTransition>
-                  {short(a)}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </section>
-      ) : null}
     </main>
   );
 }

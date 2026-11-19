@@ -60,9 +60,6 @@ export function MobileTabBar() {
             <div className="tab-grip" aria-hidden />
             <Drawer.Title className="tab-sheet-title">More</Drawer.Title>
             <div className="tab-sheet-list">
-              <NavLink to="/docs" className="tab-sheet-item" onClick={close} viewTransition>
-                Docs
-              </NavLink>
               <button
                 type="button"
                 className="tab-sheet-item"

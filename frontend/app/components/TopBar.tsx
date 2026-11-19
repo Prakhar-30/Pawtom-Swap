@@ -10,7 +10,6 @@ const NAV = [
   { to: "/swap", label: "Swap" },
   { to: "/dashboard", label: "Dashboard" },
   { to: "/analytics", label: "Analytics" },
-  { to: "/docs", label: "Docs" },
 ];
 
 function SearchPill() {
