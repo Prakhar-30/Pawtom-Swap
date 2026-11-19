@@ -17,7 +17,7 @@ import {
   sqrtFromX96,
 } from "../../lib/liquidity";
 import { priceRangeForTicks, useLpApprovals } from "../../lib/pool";
-import { formatAmount, parseAmount } from "../../lib/quote";
+import { formatAmount, formatBalance, parseAmount } from "../../lib/quote";
 import { ReviewRow, TxSheet, type TxStep } from "../tx/TxSheet";
 import { useBalances } from "../wallet/AccountButton";
 import { useConnect } from "../wallet/Providers";
@@ -164,7 +164,7 @@ export function Deposit({ pool, lower, upper, tokenId }: Props) {
           <span>Not needed: the range is entirely {side === 0 ? "below" : "above"} the price</span>
         ) : (
           <>
-            <span className="num">Balance {balance === undefined ? "–" : formatAmount(balance, tok.decimals, side === 0 ? 2 : 5)}</span>
+            {balance !== undefined ? <span className="num">Balance {formatBalance(balance, tok.decimals)}</span> : <span />}
             {balance ? (
               <button type="button" className="max-btn" onClick={() => setFrom(side, formatAmount(balance, tok.decimals, tok.decimals).replace(/,/g, ""))}>
                 Max
@@ -194,16 +194,17 @@ export function Deposit({ pool, lower, upper, tokenId }: Props) {
       <div className="dep-estimate">
         {inRange ? (
           <p>
-            <b className="num">{(share * 100).toFixed(share < 0.01 ? 3 : 1)}%</b> of the in-range liquidity: you would receive that share of every LP
-            fee and every Pawtom charge while the price stays in your range. An estimate at today's liquidity.
+            <b className="num">{(share * 100).toFixed(share < 0.01 ? 3 : 1)}%</b> of in-range liquidity: your share of every fee and charge while the price is in your range (at today’s liquidity).
           </p>
         ) : (
           <p>Out of range now: this position earns nothing until the price moves into it.</p>
         )}
       </div>
+      <div className="dep-action">
       <button type="button" className="btn btn-primary btn-block" disabled={!button.act} onClick={button.act}>
         {button.label}
       </button>
+      </div>
 
       <TxSheet
         open={open}

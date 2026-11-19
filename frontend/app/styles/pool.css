@@ -561,3 +561,17 @@ a.pos-row:hover {
   stroke: none;
   cursor: ew-resize;
 }
+
+/* The deposit action stays in reach at the bottom edge while the form scrolls (as on Swap). */
+.dep-action {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  padding: var(--s-3) 0 var(--s-2);
+  background: linear-gradient(to bottom, transparent, var(--surface) var(--s-3));
+}
+@media (max-width: 768px) {
+  .dep-action {
+    bottom: calc(64px + env(safe-area-inset-bottom));
+  }
+}

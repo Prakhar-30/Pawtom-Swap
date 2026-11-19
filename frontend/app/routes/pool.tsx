@@ -22,7 +22,7 @@ function PoolHeader() {
         ["Price", `${fmtP(displayPrice(pool.u))} USDC per WETH`],
         ["Measured price μ", fmtP(displayPrice(pool.mu))],
         ["LP fee", "4.5 bps"],
-        ["Pawtom charge", "up to 40 bps, to in-range LPs"],
+        ["Pawtom charge", "up to 40 bps"],
         ["Charges paid to LPs", an ? `${an.totals.chargeUsdc.toFixed(2)} test USDC` : "…"],
       ]
     : [];
