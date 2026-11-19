@@ -11,6 +11,8 @@
 :root {
   /* Code blocks: one dark editor panel in both themes (darker than the dark page). Every token is 4.5:1 or more
      on --code-bg. Green is not used: it means value paid to LPs. */
+  --cat-tongue: #ff8fab; /* the cat's tongue and mouth: the only pink, and only on the cat */
+  --cat-mouth: #3a1f2a;
   --accent-raw: #3fcff2; /* the accent as a plain colour, for surfaces that re-declare --accent */
   --code-bg: #11151b;
   --code-head: #171c24;

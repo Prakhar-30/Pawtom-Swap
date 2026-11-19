@@ -1,0 +1,35 @@
+/* The acted cat. Pupils follow --px/--py; the hit area is the cat's own outline; sparkles only in the happy scene. */
+.cat-actor {
+  display: block;
+  overflow: visible;
+}
+.cat-actor .pt-pupil {
+  transform-box: fill-box;
+  transform: translate(var(--px, 0px), var(--py, 0px));
+  transition: transform 160ms ease-out;
+}
+.cat-actor .rig-hit,
+.cat-actor .rig-hit * {
+  fill: transparent;
+  stroke: transparent;
+  pointer-events: all;
+  cursor: pointer;
+}
+.cat-spark {
+  fill: var(--accent);
+  opacity: 0;
+}
+/* On the cyan band the uncertain half is drawn in ink (cyan contours would vanish); the eye shows the band. */
+.band-accent .pawtom {
+  --accent: var(--ink);
+  --accent-text: var(--ink);
+  --pt-eye: var(--bg);
+}
+.band-accent .cat-spark {
+  fill: var(--ink);
+}
+@media (prefers-reduced-motion: reduce) {
+  .cat-actor .pt-pupil {
+    transition: none;
+  }
+}

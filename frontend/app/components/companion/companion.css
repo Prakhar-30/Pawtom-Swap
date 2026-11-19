@@ -1,59 +1,23 @@
-/* The companion: a fixed box the size the cat is drawn at, moved and scaled by its follower (transform and opacity
-   only). It never takes clicks except on the cat's own outline and its two controls. */
+/* The corner cat: a box in the bottom-left gutter. At rest it peeks (head and shoulders above the edge); pointing at
+   it, it rises; when a page cat is on screen it ducks down out of sight. It only ever moves up and down in place. */
 .companion {
   position: fixed;
-  left: 0;
-  top: 0;
-  width: 320px;
-  height: 320px;
-  transform-origin: 0 0;
+  left: 12px;
+  bottom: 0;
   z-index: 30;
-  pointer-events: none;
-  opacity: 0;
-  will-change: transform, opacity;
+  transform: translateY(34%);
+  transition: transform 420ms var(--ease-out);
   view-transition-name: companion; /* page transitions leave the cat where it is */
 }
-.companion-body {
-  width: 100%;
-  height: 100%;
-  transform-origin: 50% 90%;
+.companion[data-lift] {
+  transform: translateY(2%);
 }
-.companion-svg {
-  display: block;
-  width: 100%;
-  height: 100%;
-  overflow: visible;
-  pointer-events: none;
-  cursor: pointer;
+.companion[data-down] {
+  transform: translateY(105%);
 }
-.companion-svg * {
-  pointer-events: none;
-}
-.companion-svg .rig-hit,
-.companion-svg .rig-hit * {
-  pointer-events: all;
-  fill: transparent;
-  stroke: transparent;
-}
-.companion-svg .pt-pupil {
-  transform-box: fill-box;
-  transform: translate(var(--px, 0px), var(--py, 0px));
-  transition: transform 160ms ease-out;
-}
-/* pending: the outer level sets ripple outward until the transaction lands */
-.companion-svg[data-mood="pending"] .pt-ring-1 {
-  transform-box: view-box;
-  transform-origin: 52% 60%;
-  animation: pt-ripple 1.6s ease-out infinite;
-}
-.companion-svg[data-mood="pending"] .pt-ring-2 {
-  transform-box: view-box;
-  transform-origin: 52% 60%;
-  animation: pt-ripple 1.6s ease-out 0.4s infinite;
-}
-/* Over a band the cat takes that band's palette (the tone classes share the band token blocks in tokens.css). On
-   the cyan band the uncertain half is drawn in ink, and the eye shows the band through it. */
-.companion-on-accent {
+/* Over a band the cat takes that band's palette (the tone classes share the band token blocks in tokens.css). On the
+   cyan band the uncertain half is drawn in ink, and the eye shows the band through it. */
+.companion-on-accent .pawtom {
   --accent: var(--accent-ink);
   --accent-text: var(--accent-ink);
   --pt-eye: var(--accent-raw);
@@ -106,13 +70,9 @@
     height: 44px;
   }
 }
-:root[data-motion="paused"] .companion-svg[data-mood="pending"] :is(.pt-ring-1, .pt-ring-2) {
-  animation-play-state: paused;
-}
 @media (prefers-reduced-motion: reduce) {
-  .companion-svg *,
+  .companion,
   .cc-btn {
-    animation: none !important;
     transition: none !important;
   }
 }

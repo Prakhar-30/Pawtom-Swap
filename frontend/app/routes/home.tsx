@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 import { gsap } from "gsap";
 import { PriceValley, type ValleyParams } from "../components/PriceValley";
+import { CatActor } from "../components/art/CatActor";
 import { HowItWorks } from "../components/HowItWorks";
 import { Tagline } from "../components/Tagline";
 import { ReviewPreview } from "../components/ReviewPreview";
@@ -87,8 +88,10 @@ function Hero() {
             .
           </p>
         </div>
-        {/* Where the companion cat starts: big, under the title. As the page scrolls it shrinks into its dock. */}
-        <div className="hero-cat-slot" data-cat-slot="hero" aria-hidden />
+        {/* The cat lives here on the landing, under the title: drawn in place, with life in the drawing. */}
+        <div className="hero-cat-slot" data-cat-slot="hero" aria-hidden>
+          <CatActor mode="live" size="fill" track interactive />
+        </div>
       </div>
 
       <div className="hero-right">
