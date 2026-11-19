@@ -107,15 +107,16 @@ a {
   }
 }
 
-/* Page transitions (transitions-dev "page side-by-side", as view transitions). The old page fades and slides out,
+/* Page transitions (transitions-dev "page side-by-side", as view transitions, tuned up so they read on a phone: a
+   28 px slide over 340 ms). The old page fades and slides out,
    blurring; the new one slides in from the side you are going toward. html[data-nav-dir] (lib/navDirection) sets the
    direction: forward and back slide, entering the app from the landing rises. The headers, the tab bar and the
    companion cat have their own names, so they hold still while the page changes under them. */
 :root {
-  --page-slide-dur: 200ms;
-  --page-fade-dur: 200ms;
-  --page-slide-distance: 8px;
-  --page-blur: 3px;
+  --page-slide-dur: 340ms;
+  --page-fade-dur: 220ms;
+  --page-slide-distance: 28px;
+  --page-blur: 4px;
   --page-slide-ease: cubic-bezier(0.22, 1, 0.36, 1);
   --page-fade-ease: cubic-bezier(0.22, 1, 0.36, 1);
   --vt-x: var(--page-slide-distance);
@@ -136,12 +137,12 @@ a {
   animation: vt-page-out var(--page-fade-dur) var(--page-fade-ease) both;
 }
 ::view-transition-new(root) {
-  animation: vt-page-in calc(var(--page-slide-dur) + 60ms) var(--page-slide-ease) both;
+  animation: vt-page-in var(--page-slide-dur) var(--page-slide-ease) both;
 }
 @keyframes vt-page-out {
   to {
     opacity: 0;
-    transform: translate(calc(var(--vt-x) * -1), calc(var(--vt-y) * -1));
+    transform: translate(calc(var(--vt-x) * -0.6), calc(var(--vt-y) * -0.6)) scale(0.985);
     filter: blur(var(--page-blur));
   }
 }
@@ -189,7 +190,26 @@ a {
 ::view-transition-new(companion-controls) {
   animation: none;
 }
+/* The active tab's underline (top bar) and pill (tab bar) glide from the old tab to the new one. */
+::view-transition-group(nav-indicator),
+::view-transition-group(tab-indicator) {
+  animation-duration: var(--page-slide-dur);
+  animation-timing-function: var(--page-slide-ease);
+}
+/* Browsers without view transitions still get a page entrance. */
+.no-vt main {
+  animation: page-fallback-in var(--page-slide-dur) var(--page-slide-ease) both;
+}
+@keyframes page-fallback-in {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
 @media (prefers-reduced-motion: reduce) {
+  .no-vt main {
+    animation: none;
+  }
   ::view-transition-group(*),
   ::view-transition-old(*),
   ::view-transition-new(*) {

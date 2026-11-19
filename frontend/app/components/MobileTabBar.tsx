@@ -22,8 +22,14 @@ export function MobileTabBar() {
     <nav className="tabbar" aria-label="Main">
       {TABS.map((t) => (
         <NavLink key={t.to} to={t.to} viewTransition className="tab-link">
-          <Icon d={t.d} />
-          <span>{t.label}</span>
+          {({ isActive }) => (
+            <>
+              {/* one pill behind the active icon, shared across pages: it glides to the new tab */}
+              {isActive ? <span className="tab-indicator" aria-hidden /> : null}
+              <Icon d={t.d} />
+              <span>{t.label}</span>
+            </>
+          )}
         </NavLink>
       ))}
     </nav>

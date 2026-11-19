@@ -41,8 +41,7 @@
 .topnav-link.active {
   color: var(--ink);
 }
-.topnav-link.active::after {
-  content: "";
+.nav-indicator {
   position: absolute;
   left: 12px;
   right: 12px;
@@ -50,6 +49,7 @@
   height: 2px;
   border-radius: var(--r-mark);
   background: var(--ink);
+  view-transition-name: nav-indicator;
 }
 
 .topbar-right {
