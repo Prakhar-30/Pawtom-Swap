@@ -64,7 +64,7 @@ export function Pawtom({ size, state = "superposed", title, className }: Props) 
 /* ------------------------------------------------------------------------------------------------ mark */
 
 export function PawtomMark() {
-  const id = useId().replace(/:/g, "");
+  const id = useId().replace(/[^a-zA-Z0-9_-]/g, "");
   const ink = "var(--ink, currentColor)";
   return (
     <g>
@@ -137,7 +137,7 @@ export function PawtomFigure({
   /** split: half measured, half probability (the mascot). ghost: all probability, not here (404). */
   mode?: "split" | "ghost";
 }) {
-  const id = useId().replace(/:/g, "");
+  const id = useId().replace(/[^a-zA-Z0-9_-]/g, "");
   const ghost = mode === "ghost";
   const full = detail === "full";
   const k = full ? 1 : 2; // stroke multiplier: the 64 px figure needs heavier lines to stay crisp
@@ -206,7 +206,7 @@ export function PawtomFigure({
           />
           <UnionFill paint="var(--accent)" opacity={0.07} />
           {full ? (
-            <g fill="none" stroke="var(--accent)" strokeWidth={1.6} strokeLinecap="round" opacity={0.75}>
+            <g fill="none" stroke="var(--accent-text, var(--accent))" strokeWidth={1.6} strokeLinecap="round" opacity={0.6}>
               <path d={FIG_LEG_R} />
               <path d={FIG_THIGH_R} />
               <path d={FIG_WHISKERS_R} />
@@ -215,7 +215,7 @@ export function PawtomFigure({
           <path d={FIG_EAR_IN_R} fill="var(--accent)" opacity={0.22} />
           {ghost ? <path d={FIG_EAR_IN_L} fill="var(--accent)" opacity={0.22} /> : null}
           {ghost && full ? (
-            <g fill="none" stroke="var(--accent)" strokeWidth={1.6} strokeLinecap="round" opacity={0.75}>
+            <g fill="none" stroke="var(--accent-text, var(--accent))" strokeWidth={1.6} strokeLinecap="round" opacity={0.6}>
               <path d={FIG_LEG_L} />
               <path d={FIG_THIGH_L} />
               <path d={FIG_WHISKERS_L} />
@@ -253,12 +253,12 @@ export function PawtomFigure({
 
       {/* ---- face, on top of both halves ---- */}
       {ghost ? (
-        <path d={lid(FIG_EYE_L, 15)} fill="none" stroke="var(--accent)" strokeWidth={2.6 * k} strokeLinecap="round" />
+        <path d={lid(FIG_EYE_L, 15)} fill="none" stroke="var(--accent-text, var(--accent))" strokeWidth={2.6 * k} strokeLinecap="round" />
       ) : (
         <Eye c={FIG_EYE_L} k={k} side="l" />
       )}
       <g className="pt-lid">
-        <path d={lid(FIG_EYE_R, 15)} fill="none" stroke="var(--accent)" strokeWidth={2.6 * k} strokeLinecap="round" />
+        <path d={lid(FIG_EYE_R, 15)} fill="none" stroke="var(--accent-text, var(--accent))" strokeWidth={2.6 * k} strokeLinecap="round" />
       </g>
       <g className="pt-eye-open">
         <Eye c={FIG_EYE_R} k={k} side="r" />
@@ -268,7 +268,7 @@ export function PawtomFigure({
         <>
           <path d={FIG_MOUTH} fill="none" stroke="var(--bg)" strokeWidth={1.6} strokeLinecap="round" clipPath={L} opacity={0.7} display={ghost ? "none" : undefined} />
           <g clipPath={R}>
-            <path d={FIG_MOUTH} fill="none" stroke="var(--accent)" strokeWidth={1.6} strokeLinecap="round" className="pt-density" />
+            <path d={FIG_MOUTH} fill="none" stroke="var(--accent-text, var(--accent))" strokeWidth={1.6} strokeLinecap="round" className="pt-density" />
             <path d={FIG_MOUTH} fill="none" stroke="var(--bg)" strokeWidth={1.6} strokeLinecap="round" className="pt-collapse" opacity={0.7} />
           </g>
         </>

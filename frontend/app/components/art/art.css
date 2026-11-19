@@ -88,6 +88,15 @@
   transition-delay: 420ms;
 }
 
+/* Uncertainty: the packet diffuses. A Gaussian's width grows as √t and its height falls as 1/√t, so the
+   idle state (half a window) is exactly scale(1/√2, √2) of the active one. */
+.pt-art .pt-spread {
+  transition: transform calc(var(--pt-dur) * 1.4) var(--pt-ease);
+}
+.pt-art[data-state="idle"] .pt-spread {
+  transform: scale(0.7071, 1.4142);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .pawtom *,
   .pt-art * {
