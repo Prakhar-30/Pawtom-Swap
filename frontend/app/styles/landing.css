@@ -672,6 +672,7 @@
 }
 .hero-left {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   grid-template-rows: auto minmax(0, 1fr);
   gap: var(--s-5);
   min-width: 0;
@@ -681,6 +682,7 @@
 }
 .hero-right {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   grid-template-rows: minmax(280px, 1fr) auto;
   gap: var(--s-5);
   min-width: 0;
@@ -786,5 +788,12 @@
 @media (max-width: 400px) {
   .landing > .hero {
     padding-inline: var(--s-4);
+  }
+}
+
+/* The narrowest phones: the hero's two actions stack at full width rather than pushing the card wider. */
+@media (max-width: 400px) {
+  .title-actions .btn {
+    flex: 1 1 100%;
   }
 }

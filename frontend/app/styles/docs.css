@@ -463,7 +463,14 @@ h3:hover .anchor {
   color: var(--code-muted);
 }
 .cb-lang {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   font-family: var(--font-mono);
+}
+.cb-copy {
+  flex: none;
 }
 .cb-copy {
   min-height: 28px;

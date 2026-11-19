@@ -448,7 +448,7 @@ a.pos-row:hover {
 
 @media (max-width: 1000px) {
   .pn-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
   .pn-form {
     position: static;
@@ -579,4 +579,19 @@ a.pos-row:hover {
   display: flex;
   flex-wrap: wrap;
   gap: var(--s-2);
+}
+
+/* Narrow-screen safety: every grid here sizes its one column to the card, never to its widest child (a typed amount,
+   a long button), so nothing can push past the card's edge. */
+.pn-form,
+.deposit,
+.positions-empty,
+.pool-card {
+  grid-template-columns: minmax(0, 1fr);
+}
+.deposit > *,
+.pn-form > *,
+.positions-empty > * {
+  min-width: 0;
+  max-width: 100%;
 }
