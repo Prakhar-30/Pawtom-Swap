@@ -555,3 +555,9 @@ a.pos-row:hover {
 .range-chart svg {
   max-height: max(200px, calc(100dvh - var(--topbar-h) - 96px));
 }
+/* A 36px-wide invisible grab area along each handle. */
+.rc-handle .rc-hit {
+  fill: transparent;
+  stroke: none;
+  cursor: ew-resize;
+}

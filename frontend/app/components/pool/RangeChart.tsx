@@ -90,6 +90,7 @@ export function RangeChart({ bands, currentTick, muTick, deadZoneTicks, lower, u
       }}
     >
       <line y1={8} y2={plotH + 16} />
+      {onChange ? <rect className="rc-hit" x={-18} y={8} width={36} height={plotH + 8} /> : null}
       {onChange ? <rect x={-7} y={plotH / 2 - 14} width={14} height={28} rx={5} /> : null}
     </g>
   );

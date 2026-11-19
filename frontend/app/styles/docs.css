@@ -349,3 +349,10 @@ h3:hover .anchor {
     gap: var(--s-2);
   }
 }
+@media (max-width: 760px) {
+  /* The strip scrolls sideways: fade the right edge so the hidden links read as "more this way". */
+  .docs-nav {
+    mask-image: linear-gradient(to right, #000 calc(100% - var(--s-7, 48px)), transparent);
+    scroll-padding-inline: var(--s-4);
+  }
+}

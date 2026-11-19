@@ -265,3 +265,46 @@
   font: inherit;
   cursor: pointer;
 }
+
+/* Touch: every control reaches 44px. Desktop keeps its density. */
+@media (pointer: coarse) {
+  .icon-btn,
+  .status-dot-btn {
+    min-width: 44px;
+    min-height: 44px;
+  }
+  .btn,
+  .search-pill,
+  .seg-btn,
+  .seg-input,
+  .max-btn,
+  .copy,
+  .nav-link {
+    min-height: 44px;
+  }
+  .price-input input,
+  .amount {
+    min-height: 44px;
+  }
+  /* Inline links keep their text layout and gain an invisible hit area instead (hit slop). */
+  .brand,
+  .footer a,
+  .crumbs a,
+  .title-actions a,
+  .close-links a,
+  .text-link,
+  .evidence a {
+    position: relative;
+  }
+  .brand::after,
+  .footer a::after,
+  .crumbs a::after,
+  .title-actions a::after,
+  .close-links a::after,
+  .text-link::after,
+  .evidence a::after {
+    content: "";
+    position: absolute;
+    inset: -10px -6px;
+  }
+}

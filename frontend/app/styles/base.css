@@ -112,3 +112,11 @@ a {
   animation-duration: var(--d-mid);
   animation-timing-function: var(--ease-out);
 }
+
+/* Sideways scrollers (tables, strips): the right edge fades, so content past it reads as "more this way". */
+.scroll-mask-x {
+  overflow-x: auto;
+  mask-image: linear-gradient(to right, #000 calc(100% - var(--s-6)), transparent);
+  scrollbar-width: thin;
+  scrollbar-color: var(--line-strong) transparent;
+}

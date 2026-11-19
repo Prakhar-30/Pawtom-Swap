@@ -247,7 +247,7 @@ export default function Portfolio() {
             ) : null}
           </div>
         ) : (
-          <div className="table-wrap scroll-mask">
+          <div className="table-wrap scroll-mask-x">
             <table className="table">
               <thead>
                 <tr>
