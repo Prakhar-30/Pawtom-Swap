@@ -8,6 +8,7 @@ import { toast } from "sonner";
 import { useAccount } from "wagmi";
 import { ADDR, USDC, WETH } from "../lib/contracts";
 import { useTheme } from "../lib/theme";
+import { useFaucet } from "../lib/useFaucet";
 import { useConnect } from "./wallet/Providers";
 
 type Ctx = { open: () => void; openShortcuts: () => void };
@@ -40,6 +41,7 @@ export function CommandProvider({ children }: { children: ReactNode }) {
   const pendingG = useRef(0);
   const { theme, toggle } = useTheme();
   const { address, isConnected } = useAccount();
+  const faucet = useFaucet();
   const { connect } = useConnect();
 
   useEffect(() => {
@@ -110,6 +112,11 @@ export function CommandProvider({ children }: { children: ReactNode }) {
           </Command.Group>
           <Command.Group heading="Actions">
             {!isConnected ? <Item onSelect={() => run(() => connect())}>Connect a wallet</Item> : null}
+            {isConnected ? (
+              <Item onSelect={() => run(() => void faucet.claim())} keywords={["faucet", "test", "tokens", "usdc", "weth"]}>
+                Get test USDC and WETH
+              </Item>
+            ) : null}
             <Item onSelect={() => run(toggle)} keywords={["dark", "light", "mode"]}>
               Switch to {theme === "dark" ? "light" : "dark"} theme
             </Item>

@@ -17,6 +17,7 @@ import {
   sqrtFromX96,
 } from "../../lib/liquidity";
 import { priceRangeForTicks, useLpApprovals } from "../../lib/pool";
+import { useFaucet } from "../../lib/useFaucet";
 import { formatAmount, formatBalance, parseAmount } from "../../lib/quote";
 import { ReviewRow, TxSheet, type TxStep } from "../tx/TxSheet";
 import { useBalances } from "../wallet/AccountButton";
@@ -85,12 +86,17 @@ export function Deposit({ pool, lower, upper, tokenId }: Props) {
   const short0 = bal.usdc !== undefined && a0 > bal.usdc;
   const short1 = bal.weth !== undefined && a1 > bal.weth;
 
+  const faucet = useFaucet();
   const button = (() => {
     if (!isConnected) return { label: "Connect to add liquidity", act: () => connect() };
     if (chainId !== unichainSepolia.id) return { label: "Switch to Unichain Sepolia", act: () => switchChainAsync({ chainId: unichainSepolia.id }) };
     if (L === 0n) return { label: "Enter an amount", act: undefined };
-    if (short0) return { label: "Not enough USDC", act: undefined };
-    if (short1) return { label: "Not enough WETH", act: undefined };
+    // Short of a token: the button gets it from the test faucet instead of dead-ending.
+    if (short0 || short1) {
+      const need = [short0 && USDC, short1 && WETH].filter(Boolean) as Token[];
+      const names = need.map((t) => t.symbol).join(" and ");
+      return { label: faucet.busy ? `Getting test ${names}…` : `Get test ${names}`, act: faucet.busy ? undefined : () => void faucet.claim(need) };
+    }
     return { label: "Review", act: () => setOpen(true) };
   })();
 

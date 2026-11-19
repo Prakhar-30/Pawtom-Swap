@@ -358,3 +358,27 @@
 ::view-transition-group(topbar) {
   animation: none;
 }
+
+/* Token marks, used across the app (swap, pool, portfolio, the account menu). */
+.token-mark {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--bg);
+}
+.token-usdc {
+  background: var(--token-usdc); /* USDC's own brand blue: token marks never borrow the app's meaning colours */
+  color: var(--token-ink);
+}
+.token-weth {
+  background: var(--token-weth);
+  color: var(--token-ink);
+}
+.token-eth {
+  background: var(--token-eth);
+  color: var(--token-ink);
+}

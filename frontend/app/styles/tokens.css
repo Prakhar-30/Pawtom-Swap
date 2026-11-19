@@ -45,6 +45,7 @@
   /* the two test tokens' marks, the same in both themes */
   --token-usdc: #2775ca;
   --token-weth: #4d5566;
+  --token-eth: #627eea; /* ETH, the gas token */
   --token-ink: #ffffff; /* the letter on a token mark */
   /* the dimming behind sheets, and the hairline edge of the accent button */
   --scrim: rgb(16 21 28 / 0.4);
