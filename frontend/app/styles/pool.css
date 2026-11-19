@@ -40,12 +40,12 @@
 .pair-marks {
   display: inline-flex;
 }
-.pair-marks .token-mark {
+.pair-marks .token-icon {
   width: 32px;
   height: 32px;
-  border: 2px solid var(--surface);
+  box-shadow: 0 0 0 2px var(--surface); /* a ring of the card between the two coins */
 }
-.pair-marks .token-mark + .token-mark {
+.pair-marks .token-icon + .token-icon {
   margin-left: -8px;
 }
 .pool-facts {
@@ -205,7 +205,7 @@ a.pos-row:hover {
   gap: var(--s-3);
   font-size: var(--t-sm);
 }
-.pool-line .token-mark {
+.pool-line .token-icon {
   width: 24px;
   height: 24px;
 }

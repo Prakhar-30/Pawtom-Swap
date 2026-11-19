@@ -2,7 +2,7 @@ import "solariskit/styles.css";
 
 import { SolarisEthereumProvider, darkTheme, lightTheme, useConnectModal } from "solariskit";
 import { createContext, use, useCallback, useEffect, useMemo, useRef, type ReactNode } from "react";
-import { WagmiProvider, useAccount } from "wagmi";
+import { WagmiProvider, useAccount, useSwitchChain } from "wagmi";
 import { unichainSepolia } from "../../lib/contracts";
 import { wagmiConfig } from "../../lib/wallet";
 
@@ -32,7 +32,30 @@ function ConnectState({ children }: { children: ReactNode }) {
     }
   }, [isConnected]);
   const ctx = useMemo(() => ({ connect }), [connect]);
-  return <ConnectContext value={ctx}>{children}</ConnectContext>;
+  return (
+    <ConnectContext value={ctx}>
+      <AutoSwitchChain />
+      {children}
+    </ConnectContext>
+  );
+}
+
+/* Pawtom lives on Unichain Sepolia: a wallet that connects (or later switches) to any other network is asked to move
+   to it straight away (wagmi adds the network to the wallet first if it doesn't know it). Wallets always show their own
+   prompt for this; if it is declined, the wrong-network bar under the top bar keeps the same fix one tap away, and
+   we don't ask again until the account or network changes. */
+function AutoSwitchChain() {
+  const { isConnected, chainId, address } = useAccount();
+  const { switchChain } = useSwitchChain();
+  const asked = useRef<string | null>(null);
+  useEffect(() => {
+    if (!isConnected || !chainId || chainId === unichainSepolia.id) return;
+    const key = `${address}:${chainId}`;
+    if (asked.current === key) return;
+    asked.current = key;
+    switchChain({ chainId: unichainSepolia.id });
+  }, [isConnected, chainId, address, switchChain]);
+  return null;
 }
 
 /* Theme: solariskit modals in the survey palette. */

@@ -4,6 +4,8 @@ import { Link } from "react-router";
 import { useAccount, useBalance, useDisconnect, useReadContracts, useSwitchChain } from "wagmi";
 import { EXPLORER, USDC, WETH, erc20Abi, unichainSepolia, type Token } from "../../lib/contracts";
 import { formatBalance } from "../../lib/quote";
+import { TokenIcon } from "../TokenIcon";
+import { Avatar } from "./Avatar";
 import { useConnect } from "./Providers";
 
 const short = (a: string) => `${a.slice(0, 6)}…${a.slice(-4)}`;
@@ -67,14 +69,14 @@ export function AccountButton() {
   return (
     <Popover.Root onOpenChange={() => setCopied(false)}>
       <Popover.Trigger asChild>
-        <button type="button" className="btn btn-sm account-btn" aria-label={`Account ${short(address)}`}>
-          <span className="account-dot" aria-hidden />
-          <span className="mono">{short(address)}</span>
+        <button type="button" className="account-btn" aria-label={`Your account, ${short(address)}`}>
+          <Avatar address={address} size={36} />
         </button>
       </Popover.Trigger>
       <Popover.Portal>
         <Popover.Content className="account-pop" align="end" sideOffset={8} collisionPadding={12}>
           <div className="acct-head">
+            <Avatar address={address} size={44} />
             <div className="acct-id">
               <span className="acct-addr mono" translate="no">
                 {short(address)}
@@ -101,9 +103,7 @@ export function AccountButton() {
               return (
                 <div key={sym}>
                   <dt>
-                    <span className={`token-mark token-${sym.toLowerCase()}`} aria-hidden>
-                      {sym[0]}
-                    </span>
+                    <TokenIcon symbol={sym} size={20} />
                     {sym}
                   </dt>
                   <dd className="num">{v === undefined ? <span className="skeleton" /> : formatBalance(v, t === "ETH" ? 18 : t.decimals)}</dd>

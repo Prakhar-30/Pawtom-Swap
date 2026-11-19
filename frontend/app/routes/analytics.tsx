@@ -8,6 +8,7 @@ import { EXPLORER } from "../lib/contracts";
 import { displayPrice } from "../lib/chain";
 import { summarize, useAnalytics, type PoolSwap, type Remeasure } from "../lib/analytics";
 import { useNow, usePool } from "../lib/usePool";
+import { TokenIcon } from "../components/TokenIcon";
 import { useUrlState } from "../lib/urlState";
 
 export const meta = () => [{ title: "Analytics on Pawtom" }];
@@ -174,8 +175,8 @@ export default function AnalyticsPage() {
         <div className="pf-head">
           <div className="pool-line">
             <span className="pair-marks" aria-hidden>
-              <span className="token-mark token-usdc">U</span>
-              <span className="token-mark token-weth">W</span>
+              <TokenIcon symbol="USDC" />
+              <TokenIcon symbol="WETH" />
             </span>
             <div>
               <h1 id="an-title">USDC / WETH</h1>

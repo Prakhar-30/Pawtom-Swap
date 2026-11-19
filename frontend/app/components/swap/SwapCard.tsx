@@ -8,6 +8,7 @@ import { BPS } from "../../lib/pawtom-math";
 import { formatAmount, formatBalance, rateBps, type Quote } from "../../lib/quote";
 import { Link } from "react-router";
 import { ChargeMeter } from "./ChargeMeter";
+import { TokenIcon } from "../TokenIcon";
 import { useBalances } from "../wallet/AccountButton";
 
 export type Slippage = { mode: "auto" } | { mode: "custom"; pct: number };
@@ -63,9 +64,7 @@ function useHotkeys(map: Record<string, () => void>) {
 function TokenChip({ token }: { token: Token }) {
   return (
     <span className="token-chip static" translate="no" style={{ viewTransitionName: `chip-${token.symbol}` }}>
-      <span className={`token-mark token-${token.symbol.toLowerCase()}`} aria-hidden>
-        {token.symbol[0]}
-      </span>
+      <TokenIcon symbol={token.symbol} />
       {token.symbol}
     </span>
   );
