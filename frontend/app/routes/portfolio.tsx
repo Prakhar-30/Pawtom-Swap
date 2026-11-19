@@ -147,7 +147,7 @@ export default function Portfolio() {
   if (!address)
     return (
       <main id="main" className="dash dash-empty">
-        <h1>That is not an address</h1>
+        <h1>That’s not an address</h1>
         <AddressForm initial={raw} />
       </main>
     );
@@ -279,7 +279,7 @@ export default function Portfolio() {
             </table>
           </div>
         )}
-        <p className="panel-foot">The latest 200 transactions from this address are scanned for Pawtom swaps.</p>
+        <p className="panel-foot">This view checks the address’s latest 200 transactions for Pawtom swaps.</p>
       </section>
     </main>
   );

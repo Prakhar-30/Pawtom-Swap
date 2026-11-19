@@ -113,8 +113,7 @@ export default function NewPosition() {
             onChange={custom}
           />
           <p className="panel-foot">
-            Drag the handles or type prices. Prices snap to the pool's tick spacing. Swaps that move the price beyond the dead zone around μ pay
-            Pawtom charges to the liquidity in range at that moment.
+            Drag the handles or type prices. Prices snap to the pool's tick spacing. A swap past the dead zone around μ pays its charge to whatever liquidity is in range at that moment.
           </p>
         </section>
 

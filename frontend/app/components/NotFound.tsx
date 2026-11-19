@@ -7,7 +7,7 @@ export function NotFound({ crashed = false }: { crashed?: boolean }) {
     <main id="main" className="error-page">
       {crashed ? <PawtomEmpty size={160} /> : <PawtomNotFound size={320} title="404" />}
       <h1>{crashed ? "Something broke" : "Nothing measured here"}</h1>
-      <p>{crashed ? "Reload the page. If it keeps happening, the network's RPC may be down." : "This page does not exist, or it moved."}</p>
+      <p>{crashed ? "Reload the page. If it keeps happening, the network's RPC may be down." : "This page doesn’t exist, or it moved."}</p>
       <div className="empty-actions">
         <Link to="/swap" className="btn btn-primary">
           Go to Swap

@@ -101,7 +101,7 @@ function Introduction() {
         <li>Moves within the dead zone, equal to the LP fee, pay only the LP fee.</li>
         <li>Beyond it, each part of the path pays a share K = 1 − exp(−x²/2w²) of a 40 bps cap, with w = σ√T measured from the pool's own volatility.</li>
         <li>The charge is donated to in-range LPs before the swap ends. Moves back toward μ are free.</li>
-        <li>Splitting a move into many swaps does not lower the charge: the charge is an integral over the path.</li>
+        <li>Splitting a move into many swaps doesn’t lower the charge: the charge is an integral over the path.</li>
       </ul>
       <h2 id="where-next">Where next</h2>
       <ul>
@@ -125,10 +125,10 @@ function Faq() {
     ["Do I need a wallet to use the site?", "No. Every page reads the chain directly. You can simulate any swap. A wallet is only needed to send one."],
     ["Why did my small swap pay a charge?", "The charge depends on where the price is relative to μ, not on trade size. A small swap that starts beyond the dead zone and pushes further away pays."],
     ["Why did my big swap pay nothing?", "It either stayed within the dead zone of μ, or it moved the price back toward μ. Moves toward the measured price are free."],
-    ["When does μ change?", "At the first swap after the window has passed, and only while the pool has liquidity in range. There is no timer: a quiet pool keeps its μ until someone swaps."],
-    ["Where does the charge go?", "To the liquidity in range at that moment, in the same swap, through the PoolManager's donate. If no liquidity is in range it is held and donated at the next re-measure."],
+    ["When does μ change?", "At the first swap after the window has passed, and only while the pool has liquidity in range. There’s no timer: a quiet pool keeps its μ until someone swaps."],
+    ["Where does the charge go?", "To the liquidity in range at that moment, in the same swap, through the PoolManager's donate. If no liquidity is in range, the hook holds it and donates it at the next re-measure."],
     ["Can I avoid it by splitting my trade?", "No. The charge is an integral over the price path within a window, so one swap or twenty through the same prices pay the same total."],
-    ["Is this audited?", <>Internally, with 16 findings: 9 fixed, 7 acknowledged. See the <Link to="/docs/audit">internal review</Link>. There is no external audit yet.</>],
+    ["Is this audited?", <>Internally, with 16 findings: 9 fixed, 7 acknowledged. See the <Link to="/docs/audit">internal review</Link>. There’s no external audit yet.</>],
     ["Are these real tokens?", "No. Everything runs on the Unichain Sepolia testnet with test USDC and test WETH that have no value."],
   ];
   return (

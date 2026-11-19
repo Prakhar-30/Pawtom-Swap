@@ -217,7 +217,7 @@ export function Deposit({ pool, lower, upper, tokenId }: Props) {
           approvals.refetch();
           bal.refetch();
         }}
-        warning={!inRange ? "This range does not include the current price, so it will not earn until the price moves into it." : undefined}
+        warning={!inRange ? "This range doesn’t include the current price, so it won’t earn until the price moves into it." : undefined}
         review={
           <>
             <ReviewRow label="Pool" value="USDC/WETH, Pawtom, 4.5 bps" />

@@ -26,7 +26,7 @@ function DirectionChart({ byDirection }: { byDirection: ReturnType<typeof summar
   const max = Math.max(0.0001, ...rows.map((r) => r.per));
   return (
     <div className="chart-panel">
-      <h2 className="tab-title">Moves away from the measured price pay; moves back toward it do not</h2>
+      <h2 className="tab-title">Moves away from the measured price pay; moves back toward it don’t</h2>
       <div className="bars">
         {rows.map((r) => (
           <div key={r.k} className="bar-row" data-kind={r.k}>
@@ -41,15 +41,14 @@ function DirectionChart({ byDirection }: { byDirection: ReturnType<typeof summar
         ))}
       </div>
       <p className="panel-foot">
-        Testnet, live: each swap is classed by whether it ended farther from the measured price μ in force than it
-        started. By design only moves away from μ pay. A charge per 1,000 USDC traded, valued at each swap's price.
+        Testnet, live: a swap counts as “away” when it ends farther from the μ in force than it started. By design only moves away from μ pay. A charge per 1,000 USDC traded, valued at each swap's price.
       </p>
       <div className="reference">
         <h3>For comparison: real flow on Unichain mainnet</h3>
         <p>
-          Re-pricing three days of the live ETH/USDC pool with Pawtom, swaps that pushed the price away from Binance's
-          paid <b className="num">10.23 bps</b> per dollar; swaps that brought it back paid <b className="num">4.72 bps</b>. A different
-          definition (against the exchange price, not μ), shown because it is the result that goes against the design.
+          Over three days of the live ETH/USDC pool, re-priced with Pawtom, swaps that moved the price away from Binance’s paid{" "}
+          <b className="num">10.23 bps</b> per dollar; swaps that moved it back paid <b className="num">4.72 bps</b>. That uses a different
+          definition (distance from the exchange price, not from μ), and it’s here because it cuts against the design.
         </p>
       </div>
     </div>

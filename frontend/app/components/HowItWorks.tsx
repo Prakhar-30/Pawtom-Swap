@@ -8,7 +8,7 @@ const STEPS = [
   {
     Art: BeatMeasurement,
     kicker: "Schrödinger",
-    title: "The price is measured once per window",
+    title: "The hook measures the price once per window",
     body: "At the first swap after each window, the hook records the pool price as the reference μ. Until the next window, μ stays put, whatever trades do.",
   },
   {
