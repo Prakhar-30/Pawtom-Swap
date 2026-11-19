@@ -366,28 +366,6 @@ a.pos-row:hover {
 .dep-field .amount {
   font-size: var(--t-xl);
 }
-.field-foot {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  font-size: var(--t-xs);
-  color: var(--muted);
-}
-.max-btn {
-  min-height: 32px;
-  padding: 0 10px;
-  border-radius: 8px;
-  border: 1px solid var(--line-strong);
-  background: var(--surface);
-  color: var(--ink);
-  font: inherit;
-  font-size: var(--t-xs);
-  font-weight: 650;
-  cursor: pointer;
-}
-.token-chip.static {
-  cursor: default;
-}
 .dep-ratio {
   display: grid;
   gap: var(--s-1);
@@ -467,14 +445,6 @@ a.pos-row:hover {
 }
 .danger-btn {
   color: var(--danger);
-}
-.tx-done-title {
-  font-size: var(--t-lg);
-  font-weight: 650;
-}
-.tx-done-sub {
-  color: var(--ink-2);
-  font-size: var(--t-sm);
 }
 
 @media (max-width: 1000px) {

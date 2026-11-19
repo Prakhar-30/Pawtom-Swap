@@ -9,7 +9,7 @@ export function ChargeMeter({ rate, cap, startsOutside }: Props) {
     rate <= 0
       ? "Inside the dead zone: LP fee only"
       : startsOutside
-        ? "Starts beyond the dead zone: charged from the first unit"
+        ? "Charged from the first unit"
         : share > 0.95
           ? "At the cap"
           : "Beyond the dead zone: charged";
@@ -20,7 +20,6 @@ export function ChargeMeter({ rate, cap, startsOutside }: Props) {
         <span className="meter-tick" style={{ left: `${(share * 100).toFixed(2)}%` }} />
       </div>
       <div className="meter-scale">
-        <span>0</span>
         <span className="meter-label">{label}</span>
         <span className="tnum">cap {Math.round(cap / BPS)} bps</span>
       </div>

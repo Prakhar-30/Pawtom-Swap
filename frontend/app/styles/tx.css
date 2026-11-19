@@ -203,3 +203,12 @@
     opacity: 0;
   }
 }
+
+.tx-done-title {
+  font-size: var(--t-lg);
+  font-weight: 650;
+}
+.tx-done-sub {
+  color: var(--ink-2);
+  font-size: var(--t-sm);
+}

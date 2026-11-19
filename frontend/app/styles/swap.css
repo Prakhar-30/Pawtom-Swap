@@ -1,3 +1,5 @@
+@import "./tx.css";
+
 .swap-page {
   display: grid;
   /* The mechanism on the left, the swap card on the right (where trading platforms put the order entry); the card
@@ -255,7 +257,13 @@
 .meter-label {
   color: var(--ink-2);
   font-weight: 550;
-  text-align: center;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.meter-scale > span:last-child {
+  white-space: nowrap;
 }
 
 .details-toggle {
@@ -565,11 +573,89 @@
   width: 100%;
   min-height: 44px;
 }
-.approve-toggle {
+
+/* Balances, Max, the in-card actions and the swap review. */
+.field-foot {
   display: flex;
+  justify-content: space-between;
   align-items: center;
-  gap: var(--s-2);
   font-size: var(--t-xs);
   color: var(--muted);
-  justify-content: center;
+}
+.max-btn {
+  min-height: 32px;
+  padding: 0 10px;
+  border-radius: 8px;
+  border: 1px solid var(--line-strong);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--t-xs);
+  font-weight: 650;
+  cursor: pointer;
+}
+.token-chip.static {
+  cursor: default;
+}
+.field-foot [data-short] {
+  color: var(--danger);
+}
+.swap-actions {
+  display: grid;
+  gap: var(--s-2);
+  margin-top: var(--s-4);
+}
+.sim-link {
+  justify-self: center;
+  min-height: 40px;
+  font-size: var(--t-sm);
+}
+.sim-link:disabled {
+  color: var(--muted);
+  cursor: default;
+  text-decoration: none;
+}
+.review-big {
+  display: grid;
+  gap: 2px;
+  padding: var(--s-3) var(--s-4);
+  border-radius: var(--r-control);
+  background: var(--bg);
+}
+.rb-label {
+  font-size: var(--t-xs);
+  color: var(--muted);
+}
+.rb-value {
+  font-size: var(--t-xl);
+  font-weight: 650;
+}
+.approve-toggle {
+  display: flex;
+  gap: var(--s-2);
+  align-items: center;
+  font-size: var(--t-sm);
+  color: var(--ink-2);
+  min-height: 40px;
+}
+.charge-block .row > span:first-child {
+  white-space: nowrap;
+}
+.charge-block .row > span:last-child {
+  text-align: right;
+}
+
+/* Phones: the action bar sticks above the tab bar, so the primary button is never scrolled out of reach. */
+@media (max-width: 768px) {
+  .swap-actions {
+    position: sticky;
+    bottom: calc(64px + env(safe-area-inset-bottom));
+    z-index: 2;
+    margin-inline: calc(-1 * var(--s-2));
+    padding: var(--s-3) var(--s-2) var(--s-2);
+    background: linear-gradient(to bottom, transparent, var(--surface) var(--s-3));
+  }
+  .sim-link {
+    min-height: 32px;
+  }
 }

@@ -163,6 +163,11 @@ export function TxSheet({ open, onOpenChange, title, review, steps, confirmLabel
             ✓
           </div>
           {success}
+          {Object.values(hashes).length ? (
+            <a href={`${EXPLORER}/tx/${Object.values(hashes).at(-1)}`} target="_blank" rel="noreferrer" className="text-link">
+              View the transaction on the explorer
+            </a>
+          ) : null}
           <button type="button" className="btn tx-confirm" onClick={close}>
             Done
           </button>
@@ -199,7 +204,7 @@ export function ReviewRow({ label, value, strong }: { label: string; value: Reac
   return (
     <div className="review-row" data-strong={strong || undefined}>
       <span>{label}</span>
-      <span className="tnum">{value}</span>
+      <span className="num">{value}</span>
     </div>
   );
 }

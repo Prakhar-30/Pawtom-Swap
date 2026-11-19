@@ -1,12 +1,14 @@
 import * as Popover from "@radix-ui/react-popover";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useAccount } from "wagmi";
 import { toast } from "sonner";
 import type { Token } from "../../lib/contracts";
 import type { PoolSnapshot } from "../../lib/chain";
 import { BPS } from "../../lib/pawtom-math";
-import { formatAmount, rateBps, type Quote } from "../../lib/quote";
+import { formatAmount, formatBalance, rateBps, type Quote } from "../../lib/quote";
 import { Link } from "react-router";
 import { ChargeMeter } from "./ChargeMeter";
+import { useBalances } from "../wallet/AccountButton";
 
 export type Slippage = { mode: "auto" } | { mode: "custom"; pct: number };
 
@@ -25,6 +27,8 @@ type Props = {
   quoteAge: number | null;
   slippage: Slippage;
   onSlippage: (s: Slippage) => void;
+  /** The primary action, rendered inside the card so it is never below the fold. */
+  children?: ReactNode;
 };
 
 /** Auto slippage: a price-impact buffer, plus charge headroom when the window is due or closes within 5 s. */
@@ -58,7 +62,7 @@ function useHotkeys(map: Record<string, () => void>) {
 
 function TokenChip({ token }: { token: Token }) {
   return (
-    <span className="token-chip" style={{ viewTransitionName: `chip-${token.symbol}` }}>
+    <span className="token-chip static" style={{ viewTransitionName: `chip-${token.symbol}` }}>
       <span className={`token-mark token-${token.symbol.toLowerCase()}`} aria-hidden>
         {token.symbol[0]}
       </span>
@@ -137,6 +141,12 @@ export function SwapCard(props: Props) {
   const due = pool ? elapsed >= pool.interval : false;
   const fromMuBps = quote ? (quote.u0 - quote.mu) / BPS : 0;
   const startsOutside = !!pool && Math.abs(fromMuBps) > pool.z / BPS;
+  const { isConnected } = useAccount();
+  const balances = useBalances();
+  const balOf = (t: Token) => (t.symbol === "USDC" ? balances.usdc : balances.weth);
+  const balIn = balOf(tokenIn);
+  const balOut = balOf(tokenOut);
+  const short = quote && balIn !== undefined && quote.amountIn > balIn;
 
   return (
     <section className="swap-card" aria-labelledby="swap-title">
@@ -164,6 +174,22 @@ export function SwapCard(props: Props) {
           />
           <TokenChip token={tokenIn} />
         </div>
+        {isConnected && balIn !== undefined ? (
+          <div className="field-foot">
+            <span className="num" data-short={short || undefined}>
+              Balance {formatBalance(balIn, tokenIn.decimals)}
+            </span>
+            {balIn > 0n ? (
+              <button
+                type="button"
+                className="max-btn"
+                onClick={() => props.onText(formatAmount(balIn, tokenIn.decimals, tokenIn.decimals).replace(/,/g, ""), true)}
+              >
+                Max
+              </button>
+            ) : null}
+          </div>
+        ) : null}
       </div>
 
       <div className="flip-row">
@@ -190,6 +216,11 @@ export function SwapCard(props: Props) {
           />
           <TokenChip token={tokenOut} />
         </div>
+        {isConnected && balOut !== undefined ? (
+          <div className="field-foot">
+            <span className="num">Balance {formatBalance(balOut, tokenOut.decimals)}</span>
+          </div>
+        ) : null}
       </div>
 
       {quoteError ? <p className="swap-error">{quoteError}</p> : null}
@@ -268,6 +299,8 @@ export function SwapCard(props: Props) {
           </div>
         </dl>
       ) : null}
+
+      {props.children}
 
       <p className="window-line" data-due={due || undefined}>
         {!pool

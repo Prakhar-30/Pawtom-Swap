@@ -200,13 +200,18 @@ export default function SwapPage() {
           quoteAge={quoteAge}
           slippage={slippage}
           onSlippage={setSlippage}
-        />
-        <SwapButton
-          quote={quote}
-          slippage={slip}
-          onSimulate={() => quote && setSimulated(quote)}
-          onSwapped={() => setSimulated(null)}
-        />
+        >
+          <SwapButton
+            quote={quote}
+            slippage={slip}
+            loading={q.isFetching}
+            onSimulate={() => quote && setSimulated(quote)}
+            onSwapped={() => {
+              setSimulated(null);
+              setText("");
+            }}
+          />
+        </SwapCard>
         {simulated ? (
           <section className="sim" aria-live="polite" aria-label="Simulation result">
             <h2>Simulated at block {simulated.block.toString()}</h2>
