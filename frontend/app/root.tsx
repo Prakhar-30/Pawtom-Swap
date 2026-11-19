@@ -19,7 +19,7 @@ import { CommandProvider } from "./components/CommandMenu";
 import { MobileTabBar } from "./components/MobileTabBar";
 
 // Applied before first paint, in the pre-rendered HTML: stored choice, else the OS preference. No flash.
-const THEME_SCRIPT = `try{var t=localStorage.getItem("pawtom-theme");if(t!=="light"&&t!=="dark")t=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";document.documentElement.dataset.theme=t}catch(e){}`;
+const THEME_SCRIPT = `document.documentElement.classList.add("js");try{var t=localStorage.getItem("pawtom-theme");if(t!=="light"&&t!=="dark")t=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";document.documentElement.dataset.theme=t}catch(e){}`;
 
 export const links: Route.LinksFunction = () => [
   { rel: "icon", href: "/favicon.svg", type: "image/svg+xml" },

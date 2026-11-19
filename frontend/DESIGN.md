@@ -412,6 +412,20 @@ A cat split down its axis of symmetry: the left half measured (solid ink, eye op
 three story beats (Measurement, Uncertainty, Payment) share one 480 × 320 sheet and play from idle to active as they
 scroll into view. The map's drag handle keeps the paw glyph, because it is the thing you drag.
 
+**Pawtom in motion** (`PawtomLive`, `art/motion.css`). The cat is a figure, not an icon: about 300 px on the hero's
+floor under the title, up to 400 px in the cyan tagline band. Its moods, all transform and opacity:
+- *idle*: enters once (solid half settles, rings draw outward, eye opens), one breath and one blink, then still.
+  Every automatic loop ends within five seconds (WCAG 2.2.2). On the hero, the pupils follow the pointer by at most
+  3 units and pointing at the cat measures it.
+- *measured*: the tagline cat collapses to solid ink when the statement's last word lights.
+- *pending*: the outer rings ripple while a transaction waits (a loading indicator, so it runs until done).
+- *happy*: success in the review sheet replaces the tick: the rings collapse into ink, expo-out, with a small hop.
+- *error*: a short head shake, the eye narrowed.
+- *asleep*: empty states, both eyes shut, one slow breath. The 404's rings drift a few units with the pointer.
+- The logo's cat "o" measures on hover and focus.
+Hidden pre-entrance states apply only under `html.js`, so the drawing is there without scripts. Reduced motion turns
+every animation off and shows each mood as a still pose.
+
 ### Motion
 Strong ease-out `cubic-bezier(0.23, 1, 0.32, 1)` for everything interactive; ease-in-out only for the skeleton
 shimmer. 120 ms (press, colour), 220 ms (shadows, dims, view transitions), 420 ms (story beats). Animations are

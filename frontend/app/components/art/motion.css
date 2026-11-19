@@ -1,0 +1,164 @@
+/* Pawtom motion. Transform and opacity only; every automatic loop ends within five seconds except the pending
+   ripple, which is a loading indicator and stops when the transaction does. Reduced motion: art.css turns every
+   animation and transition off, so each mood shows as a still pose. */
+
+.pt-live {
+  --pt-settle: cubic-bezier(0.16, 1, 0.3, 1); /* expo-out: decisive, no overshoot */
+}
+.pt-live .pt-breathe {
+  transform-box: view-box;
+  transform-origin: 50% 91%; /* the feet: a breath lifts the body, not the floor */
+}
+.pt-live .pt-ring,
+.pt-live .pt-collapse {
+  transform-box: view-box;
+  transform-origin: 52% 60%;
+}
+.pt-live .pt-solid {
+  transform-box: view-box;
+}
+.pt-live .pt-eye-l {
+  transform-box: fill-box;
+  transform-origin: 50% 50%;
+  transition: transform 220ms var(--pt-ease);
+}
+.pt-live .pt-pupil {
+  transform-box: fill-box;
+  transform: translate(var(--px, 0px), var(--py, 0px));
+  transition: transform 160ms ease-out;
+}
+
+/* Before the entrance, only when scripts run (the html element carries .js), so the drawing is there without them. */
+.js .pt-live[data-mood="idle"]:not([data-entered]) :is(.pt-solid, .pt-ring) {
+  opacity: 0;
+}
+
+/* ---- idle: enter once, one breath, one blink, then still ---- */
+.pt-live[data-mood="idle"][data-entered] .pt-solid {
+  animation: pt-solid-in 640ms var(--pt-ease) both;
+}
+.pt-live[data-mood="idle"][data-entered] .pt-ring-0 {
+  animation: pt-ring-in 720ms var(--pt-ease) 220ms both;
+}
+.pt-live[data-mood="idle"][data-entered] .pt-ring-1 {
+  animation: pt-ring-in 720ms var(--pt-ease) 380ms both;
+}
+.pt-live[data-mood="idle"][data-entered] .pt-ring-2 {
+  animation: pt-ring-in 720ms var(--pt-ease) 540ms both;
+}
+.pt-live[data-mood="idle"][data-entered] .pt-eye-l {
+  animation:
+    pt-eye-in 380ms var(--pt-ease) 640ms both,
+    pt-blink 240ms ease-in-out 3300ms 1;
+}
+.pt-live[data-mood="idle"][data-entered] .pt-breathe {
+  animation: pt-breath 2.8s ease-in-out 1.2s 1;
+}
+
+/* ---- pending: the outer rings ripple outward while a transaction waits ---- */
+.pt-live[data-mood="pending"] .pt-ring-1 {
+  animation: pt-ripple 1.6s ease-out infinite;
+}
+.pt-live[data-mood="pending"] .pt-ring-2 {
+  animation: pt-ripple 1.6s ease-out 0.4s infinite;
+}
+
+/* ---- happy: measured, with a spring, and a small hop ---- */
+.pt-live[data-mood="happy"] .pt-collapse {
+  animation: pt-pop 760ms var(--pt-settle) both;
+}
+.pt-live[data-mood="happy"] .pt-breathe {
+  animation: pt-hop 520ms var(--pt-ease) 120ms 1;
+}
+
+/* ---- error: a short head shake, the eye narrowed ---- */
+.pt-live[data-mood="error"] .pt-breathe {
+  animation: pt-shake 480ms ease-in-out 1;
+}
+.pt-live[data-mood="error"] .pt-eye-l {
+  transform: scaleY(0.45);
+}
+
+/* ---- asleep: one slow breath ---- */
+.pt-live[data-mood="asleep"] .pt-breathe {
+  animation: pt-breath 4.2s ease-in-out 0.4s 1;
+}
+
+@keyframes pt-solid-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+@keyframes pt-ring-in {
+  from {
+    opacity: 0;
+    transform: scale(0.86);
+  }
+}
+@keyframes pt-eye-in {
+  from {
+    transform: scaleY(0.1);
+  }
+}
+@keyframes pt-blink {
+  50% {
+    transform: scaleY(0.1);
+  }
+}
+@keyframes pt-breath {
+  50% {
+    transform: scale(1.006, 1.02);
+  }
+}
+@keyframes pt-ripple {
+  0% {
+    opacity: 0;
+    transform: scale(0.94);
+  }
+  30% {
+    opacity: 0.6;
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.08);
+  }
+}
+@keyframes pt-pop {
+  from {
+    transform: scale(0.9);
+  }
+}
+@keyframes pt-hop {
+  45% {
+    transform: translateY(-7px);
+  }
+}
+@keyframes pt-shake {
+  20% {
+    transform: translateX(-5px);
+  }
+  40% {
+    transform: translateX(5px);
+  }
+  60% {
+    transform: translateX(-3px);
+  }
+  80% {
+    transform: translateX(2px);
+  }
+}
+
+/* 404: the unmeasured cat's level sets drift a few units with the pointer. */
+.pt-drift .pt-density {
+  transform: translate(var(--dx, 0px), var(--dy, 0px));
+  transition: transform 600ms var(--pt-ease);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pt-live *,
+  .pt-drift * {
+    animation: none !important;
+    transition: none !important;
+  }
+}

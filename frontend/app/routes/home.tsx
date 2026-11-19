@@ -5,6 +5,7 @@ import { Link } from "react-router";
 import { SurveyMap, type MapParams } from "../components/SurveyMap";
 import { HowItWorks } from "../components/HowItWorks";
 import { Tagline } from "../components/Tagline";
+import { PawtomLive } from "../components/art/PawtomLive";
 import { ReviewPreview } from "../components/ReviewPreview";
 import { FAQ, faqId } from "../lib/faq";
 import { useAnalytics } from "../lib/analytics";
@@ -78,6 +79,11 @@ function Hero() {
           </a>
           .
         </p>
+      </div>
+
+      {/* The mascot sits on the sheet's floor under the title: still unmeasured; pointing at it measures it. */}
+      <div className="hero-cat">
+        <PawtomLive size={300} track measureOnHover />
       </div>
 
       <div className="legend" role="group" aria-labelledby="legend-title" aria-live="polite">

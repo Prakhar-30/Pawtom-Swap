@@ -410,3 +410,23 @@
 .wordmark-sm {
   font-size: var(--t-lg);
 }
+/* Pointing at the logo measures its cat: the right half fills in and opens its eye. */
+.cat-o-fill {
+  opacity: 0;
+  transition: opacity var(--d-mid) var(--ease-out);
+}
+.cat-o-rings {
+  transition: opacity var(--d-mid) var(--ease-out);
+}
+.brand:is(:hover, :focus-visible) .cat-o-fill {
+  opacity: 1;
+}
+.brand:is(:hover, :focus-visible) .cat-o-rings {
+  opacity: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  .cat-o-fill,
+  .cat-o-rings {
+    transition: none;
+  }
+}

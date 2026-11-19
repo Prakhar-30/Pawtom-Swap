@@ -734,52 +734,6 @@
   }
 }
 
-/* ===== Contrasting bands =====
-   A band re-declares the colour tokens, so everything inside it (text, cards, the live review sheet) adapts.
-   Inverse: graphite in the light theme, paper in the dark theme, so it contrasts in both. Accent: Cherenkov cyan,
-   used once, for the one statement. */
-.band-inverse {
-  --bg: #1b1f27;
-  --surface: #232832;
-  --raised: #2c323e;
-  --ink: #f0f2f5;
-  --ink-2: #c4c9d2;
-  --muted: #959caa;
-  --line: rgb(240 242 245 / 0.11);
-  --line-strong: rgb(240 242 245 / 0.2);
-  --accent-text: #5fd8f5;
-  --accent-soft: rgb(63 207 242 / 0.14);
-  --lp: #62d59c;
-  --lp-soft: rgb(98 213 156 / 0.12);
-  --focus: #5fd8f5;
-  --shadow-3: 0 2px 2px rgb(0 0 0 / 0.26), 0 8px 18px rgb(0 0 0 / 0.32), 0 28px 56px rgb(0 0 0 / 0.38);
-  color-scheme: dark;
-}
-:root[data-theme="dark"] .band-inverse {
-  --bg: #f0f2f5;
-  --surface: #f7f8fa;
-  --raised: #ffffff;
-  --ink: #1b1f27;
-  --ink-2: #434a56;
-  --muted: #626a77;
-  --line: rgb(27 31 39 / 0.13);
-  --line-strong: rgb(27 31 39 / 0.22);
-  --accent-text: #0a6d88;
-  --accent-soft: rgb(63 207 242 / 0.16);
-  --lp: #1c7450;
-  --lp-soft: rgb(28 116 80 / 0.1);
-  --focus: #0a6d88;
-  --shadow-3: 0 2px 2px rgb(27 31 39 / 0.05), 0 8px 18px rgb(27 31 39 / 0.08), 0 28px 56px rgb(27 31 39 / 0.1);
-  color-scheme: light;
-}
-.band-accent {
-  --bg: #3fcff2;
-  --ink: #10151c;
-  --ink-2: #10151c;
-  --muted: color-mix(in srgb, #10151c 70%, #3fcff2);
-  --line: rgb(16 21 28 / 0.18);
-  --focus: #10151c;
-}
 /* A band is a full-width wrapper that paints the colour; the section inside keeps the page's column. */
 .band-inverse,
 .band-accent {
@@ -791,8 +745,62 @@
   border-top: 0;
 }
 .band-accent .tg-w {
-  color: color-mix(in srgb, #10151c 58%, #3fcff2); /* still 3.4:1 on cyan (large text AA) */
+  color: var(--tg-dim);
 }
 .band-accent .tg-w[data-on] {
-  color: #10151c;
+  color: var(--ink);
+}
+
+/* The mascot on the hero sheet: sitting on the floor under the title, the size of a figure, not an icon. Shown
+   where the sheet has room for it beside the title block; on phones and short screens the sheet keeps to the map. */
+.hero-cat {
+  display: none;
+}
+@media (min-width: 901px) and (min-height: 760px) {
+  .hero-cat {
+    display: block;
+    position: absolute;
+    left: calc(var(--gutter) + 232px); /* clear of the map's scale bar */
+    bottom: -6px;
+    width: clamp(220px, 20vw, 300px);
+    pointer-events: none;
+  }
+  .hero-cat svg {
+    width: 100%;
+    height: auto;
+    pointer-events: auto;
+  }
+}
+
+/* The tagline band: the statement, and the cat it lands on. The three lines are set by hand, so the cat never takes
+   width from them: on wide screens it sits in the band's right margin, beyond the text column; narrower, above it. */
+.tagline {
+  position: relative;
+  display: grid;
+  gap: var(--s-5);
+}
+.tg-cat {
+  order: -1;
+}
+.tg-cat svg {
+  width: 176px;
+  height: auto;
+}
+@media (min-width: 1180px) {
+  .tg-cat {
+    position: absolute;
+    top: 50%;
+    right: min(0px, calc((1180px - 100vw) / 2 + var(--gutter)));
+    transform: translateY(-50%);
+  }
+  .tg-cat svg {
+    width: clamp(300px, 25vw, 400px);
+  }
+}
+/* On the cyan band the uncertain half is drawn in ink: cyan contours would vanish into it. The eye shows the band
+   through it, so it still reads as an eye. */
+.band-accent .pawtom {
+  --accent: var(--ink);
+  --accent-text: var(--ink);
+  --pt-eye: var(--bg);
 }

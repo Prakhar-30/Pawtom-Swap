@@ -3,6 +3,7 @@ import "../../styles/tx.css";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { Drawer } from "vaul";
 import { EXPLORER } from "../../lib/contracts";
+import { PawtomLive } from "../art/PawtomLive";
 import { publicClient } from "../../lib/chain";
 
 // One review-and-progress sheet for every transaction (swap, add, collect, remove). It shows what will happen, then
@@ -124,6 +125,11 @@ export function TxSheet({ open, onOpenChange, title, review, steps, confirmLabel
         <>
           <div className="tx-review">{review}</div>
           {warning ? <div className="tx-warning">{warning}</div> : null}
+          {phase === "running" || error ? (
+            <div className="tx-cat" aria-hidden>
+              <PawtomLive size={72} mood={phase === "running" ? "pending" : "error"} key={phase === "running" ? "run" : error} />
+            </div>
+          ) : null}
           {visible.length > 1 || phase === "running" ? (
             <ol className="tx-steps" aria-label="Steps">
               {visible.map((s, i) => {
@@ -159,9 +165,7 @@ export function TxSheet({ open, onOpenChange, title, review, steps, confirmLabel
         </>
       ) : (
         <div className="tx-done">
-          <div className="tx-done-mark" aria-hidden>
-            ✓
-          </div>
+          <DoneCat />
           {success}
           {Object.values(hashes).length ? (
             <a href={`${EXPLORER}/tx/${Object.values(hashes).at(-1)}`} target="_blank" rel="noreferrer" className="text-link">
@@ -205,6 +209,20 @@ export function ReviewRow({ label, value, strong }: { label: string; value: Reac
     <div className="review-row" data-strong={strong || undefined}>
       <span>{label}</span>
       <span className="num">{value}</span>
+    </div>
+  );
+}
+
+/** Success: the cat arrives still superposed and, a beat later, is measured: the rings collapse into solid ink. */
+function DoneCat() {
+  const [measured, setMeasured] = useState(false);
+  useEffect(() => {
+    const t = setTimeout(() => setMeasured(true), 80);
+    return () => clearTimeout(t);
+  }, []);
+  return (
+    <div className="tx-done-mark" aria-hidden>
+      <PawtomLive size={112} mood={measured ? "happy" : "pending"} />
     </div>
   );
 }

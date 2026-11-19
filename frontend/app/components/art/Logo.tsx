@@ -27,11 +27,14 @@ export function CatO({ size, title }: { size?: number; title?: string }) {
         </clipPath>
       </defs>
       <path d={HEAD} fill="var(--ink, currentColor)" clipPath={`url(#${id}l)`} />
-      <g clipPath={`url(#${id}r)`} fill="none" stroke="var(--accent)" strokeWidth="14">
+      {/* measured on hover: the right half fills in, the contours give way */}
+      <path d={HEAD} fill="var(--ink, currentColor)" clipPath={`url(#${id}r)`} className="cat-o-fill" />
+      <g clipPath={`url(#${id}r)`} fill="none" stroke="var(--accent)" strokeWidth="14" className="cat-o-rings">
         <path d={HEAD} transform="translate(100 150) scale(.93) translate(-100 -150)" />
         <path d={HEAD} transform="translate(100 150) scale(.6) translate(-100 -150)" />
       </g>
       <circle cx="62" cy="150" r="13" fill="var(--bg)" />
+      <circle cx="138" cy="150" r="13" fill="var(--bg)" className="cat-o-fill" />
     </svg>
   );
 }
