@@ -26,3 +26,8 @@ dist-ssr
 # React Router
 .react-router
 build
+
+# Local agent skills (installed tooling, not part of the app)
+.agents/
+.claude/
+skills-lock.json
