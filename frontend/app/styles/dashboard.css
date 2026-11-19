@@ -76,10 +76,10 @@
 .dash-sub {
   font-size: var(--t-xs);
   color: var(--muted);
-  word-break: break-all;
 }
 .dash-sub a {
   color: var(--muted);
+  word-break: break-all; /* a 42-character address may wrap anywhere; sentences may not */
 }
 .dash-head-actions {
   display: flex;
