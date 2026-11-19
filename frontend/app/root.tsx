@@ -7,6 +7,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useState, type ReactNode } from "react";
 import { Links, Meta, Outlet, Scripts, ScrollRestoration, isRouteErrorResponse } from "react-router";
 import type { Route } from "./+types/root";
+import { Toaster } from "sonner";
 import { TopBar } from "./components/TopBar";
 
 // Applied before first paint, in the pre-rendered HTML: stored choice, else the OS preference. No flash.
@@ -52,6 +53,7 @@ export default function App() {
     <QueryClientProvider client={client}>
       <TopBar />
       <Outlet />
+      <Toaster position="bottom-center" toastOptions={{ className: "toast" }} />
     </QueryClientProvider>
   );
 }

@@ -1,3 +1,5 @@
+import "../styles/map.css";
+
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { contourPath, sampleField } from "../lib/contours";
 import { BPS, avgK, chargeRate } from "../lib/pawtom-math";
