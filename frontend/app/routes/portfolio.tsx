@@ -11,7 +11,7 @@ import { usePool } from "../lib/usePool";
 import { PawGlyph } from "../components/PawGlyph";
 import { useConnect } from "../components/wallet/Providers";
 
-export const meta = () => [{ title: "Dashboard on Pawtom" }];
+export const meta = () => [{ title: "Portfolio on Pawtom" }];
 
 const short = (a: string) => `${a.slice(0, 6)}…${a.slice(-4)}`;
 const abs = (v: bigint) => (v < 0n ? -v : v);
@@ -31,7 +31,7 @@ function AddressForm({ initial = "" }: { initial?: string }) {
         try {
           const t = text.trim();
           const a = await resolveAddress(t);
-          if (a) nav(`/dashboard/${a}`, { viewTransition: true });
+          if (a) nav(`/portfolio/${a}`, { viewTransition: true });
           else if (/\.eth$/i.test(t)) setError(`${t} has no Ethereum address set. Try its 0x address.`);
           else setError("Enter a 0x address or an ENS name ending in .eth.");
         } catch {
@@ -66,7 +66,7 @@ function Empty() {
   const { connect } = useConnect();
   const nav = useNavigate();
   useEffect(() => {
-    if (isConnected && address) nav(`/dashboard/${address}`, { replace: true });
+    if (isConnected && address) nav(`/portfolio/${address}`, { replace: true });
   }, [isConnected, address, nav]);
   return (
     <main className="dash dash-empty">

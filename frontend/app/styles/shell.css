@@ -64,34 +64,12 @@
   gap: var(--s-3);
 }
 
-.network-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--s-2);
-  padding: 4px 12px 4px 10px;
-  border: 1px solid var(--line);
-  border-radius: var(--r-control);
-  background: var(--surface);
-  font-size: var(--t-xs);
-  line-height: 1.25;
-}
-.network-text {
-  display: flex;
-  flex-direction: column;
-}
-.network-age {
-  color: var(--muted);
-}
 .network-dot {
   width: 7px;
   height: 7px;
   border-radius: 50%;
   background: var(--lp);
   box-shadow: 0 0 0 3px var(--lp-soft);
-}
-.network-pill[data-stale] .network-dot {
-  background: var(--muted);
-  box-shadow: none;
 }
 
 .icon-btn {
@@ -206,24 +184,76 @@
   .topnav {
     display: none;
   }
-  .network-text span:first-child {
-    display: none;
-  }
   .topbar {
     gap: var(--s-3);
   }
 }
 @media (max-width: 480px) {
-  .network-pill {
-    padding: 0;
-    width: 36px;
-    height: 36px;
-    justify-content: center;
-  }
-  .network-text {
-    display: none;
-  }
   .topbar {
     padding-inline: var(--s-4);
+    gap: var(--s-2);
   }
+  .testnet-tag {
+    display: none;
+  }
+}
+
+.testnet-tag {
+  margin-left: calc(var(--s-3) * -1);
+  padding: 2px 8px;
+  border-radius: var(--r-chip);
+  border: 1px solid var(--line-strong);
+  color: var(--ink-2);
+  font-size: var(--t-xs);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.status-dot-btn {
+  display: inline-grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--r-control);
+  border: 1px solid var(--line);
+  background: var(--surface);
+  cursor: default;
+}
+.status-dot-btn[data-stale] .network-dot {
+  background: var(--muted);
+  box-shadow: none;
+}
+.tooltip {
+  z-index: 90;
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: var(--ink);
+  color: var(--bg);
+  font-size: var(--t-xs);
+  font-weight: 550;
+  box-shadow: var(--shadow-2);
+  transform-origin: var(--radix-tooltip-content-transform-origin);
+  animation: tip-in var(--d-fast) var(--ease-out);
+}
+@keyframes tip-in {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+}
+
+/* Wrong network: one full-width bar under the top bar, with the fix in it. */
+.chain-bar {
+  position: sticky;
+  top: var(--topbar-h);
+  z-index: 39;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--s-4);
+  min-height: 44px;
+  padding: var(--s-2) var(--s-5);
+  background: var(--danger-soft);
+  border-bottom: 1px solid var(--line);
+  color: var(--ink);
+  font-size: var(--t-sm);
 }

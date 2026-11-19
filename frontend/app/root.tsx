@@ -8,9 +8,11 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useState, type ReactNode } from "react";
 import { Links, Meta, Outlet, Scripts, ScrollRestoration, isRouteErrorResponse, useLocation } from "react-router";
 import type { Route } from "./+types/root";
+import * as Tooltip from "@radix-ui/react-tooltip";
 import { Toaster } from "sonner";
 import { TopBar } from "./components/TopBar";
 import { WalletProviders } from "./components/wallet/Providers";
+import { ChainBar } from "./components/wallet/AccountButton";
 import { CommandProvider } from "./components/CommandMenu";
 import { MobileTabBar } from "./components/MobileTabBar";
 
@@ -56,9 +58,11 @@ export default function App() {
   return (
     <QueryClientProvider client={client}>
       <WalletProviders>
+        <Tooltip.Provider>
         <CommandProvider>
           <AppChrome />
         </CommandProvider>
+        </Tooltip.Provider>
         <Toaster position="bottom-center" toastOptions={{ className: "toast" }} />
       </WalletProviders>
     </QueryClientProvider>
@@ -72,6 +76,7 @@ function AppChrome() {
   return (
     <>
       {docs ? null : <TopBar />}
+      {docs ? null : <ChainBar />}
       <Outlet />
       {docs ? null : <MobileTabBar />}
     </>

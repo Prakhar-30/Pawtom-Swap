@@ -19,9 +19,8 @@
   body {
     padding-bottom: calc(64px + env(safe-area-inset-bottom));
   }
-  /* The top bar keeps the glyph, the network dot and Connect; search and theme move to More. */
-  .topbar .search-pill,
-  .topbar .icon-btn[aria-label^="Switch to"] {
+  /* On phones the top bar keeps the glyph, the testnet tag, status, theme and Connect; search lives in ⌘K. */
+  .topbar .search-pill {
     display: none;
   }
 }
@@ -52,58 +51,3 @@
   color: var(--ink);
 }
 
-.tab-overlay {
-  position: fixed;
-  inset: 0;
-  z-index: 70;
-  background: rgb(13 20 18 / 0.36);
-}
-.tab-sheet {
-  position: fixed;
-  z-index: 71;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  padding: var(--s-3) var(--s-5) calc(var(--s-5) + env(safe-area-inset-bottom));
-  border-radius: var(--r-card) var(--r-card) 0 0;
-  background: var(--raised);
-  border-top: 1px solid var(--line);
-  box-shadow: var(--shadow-3);
-  display: grid;
-  gap: var(--s-3);
-  outline: none;
-}
-.tab-grip {
-  width: 40px;
-  height: 4px;
-  border-radius: 2px;
-  background: var(--line-strong);
-  margin: 0 auto var(--s-2);
-}
-.tab-sheet-title {
-  font-size: var(--t-lg);
-  font-weight: 650;
-}
-.tab-sheet-list {
-  display: grid;
-  gap: 2px;
-}
-.tab-sheet-item {
-  display: flex;
-  align-items: center;
-  min-height: 52px;
-  padding: 0 var(--s-3);
-  border: 0;
-  border-radius: var(--r-control);
-  background: none;
-  color: var(--ink);
-  font: inherit;
-  font-size: var(--t-md);
-  text-align: left;
-  text-decoration: none;
-  cursor: pointer;
-}
-.tab-sheet-item:active,
-.tab-sheet-item.active {
-  background: var(--bg);
-}

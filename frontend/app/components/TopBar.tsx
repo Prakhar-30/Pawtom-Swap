@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import * as Tooltip from "@radix-ui/react-tooltip";
 import { Link, NavLink } from "react-router";
 import { useTheme } from "../lib/theme";
 import { usePool, useNow } from "../lib/usePool";
@@ -8,7 +9,8 @@ import { AccountButton } from "./wallet/AccountButton";
 
 const NAV = [
   { to: "/swap", label: "Swap" },
-  { to: "/dashboard", label: "Dashboard" },
+  { to: "/pool", label: "Pool" },
+  { to: "/portfolio", label: "Portfolio" },
   { to: "/analytics", label: "Analytics" },
 ];
 
@@ -32,21 +34,30 @@ function SearchPill() {
   );
 }
 
-function NetworkPill() {
+/** Live-data status: a dot, with the detail in a tooltip (integrators want the block; the nav does not). */
+function StatusDot() {
   const { data, dataUpdatedAt, isError } = usePool();
   const now = useNow();
   const age = dataUpdatedAt ? Math.max(0, now - Math.floor(dataUpdatedAt / 1000)) : null;
   const stale = isError || (age !== null && age > 20);
+  const label = !data
+    ? "Connecting to Unichain Sepolia"
+    : stale
+      ? `Data ${age} s old: the RPC is slow`
+      : `Live: block ${Number(data.block).toLocaleString("en-US")}, ${age ?? 0} s ago`;
   return (
-    <div className="network-pill" data-stale={stale || undefined} title="Data read from the public Unichain Sepolia RPC">
-      <span className="network-dot" aria-hidden />
-      <span className="network-text">
-        <span>Unichain Sepolia</span>
-        <span className="num network-age">
-          {data ? (stale ? `data ${age} s old` : `block ${data.block.toString()}`) : "connecting"}
-        </span>
-      </span>
-    </div>
+    <Tooltip.Root delayDuration={150}>
+      <Tooltip.Trigger asChild>
+        <button type="button" className="status-dot-btn" data-stale={stale || !data || undefined} aria-label={label}>
+          <span className="network-dot" aria-hidden />
+        </button>
+      </Tooltip.Trigger>
+      <Tooltip.Portal>
+        <Tooltip.Content className="tooltip num" sideOffset={8} collisionPadding={12}>
+          {label}
+        </Tooltip.Content>
+      </Tooltip.Portal>
+    </Tooltip.Root>
   );
 }
 
@@ -58,6 +69,9 @@ export function TopBar() {
         <PawGlyph size={24} />
         <span className="wordmark">Pawtom</span>
       </Link>
+      <span className="testnet-tag" title="Unichain Sepolia testnet: tokens have no value">
+        Testnet
+      </span>
       <nav className="topnav" aria-label="Main">
         {NAV.map((n) => (
           <NavLink key={n.to} to={n.to} viewTransition className="topnav-link">
@@ -67,7 +81,7 @@ export function TopBar() {
       </nav>
       <div className="topbar-right">
         <SearchPill />
-        <NetworkPill />
+        <StatusDot />
         <button type="button" className="icon-btn" onClick={toggle} aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} theme`}>
           <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden>
             {theme === "dark" ? (

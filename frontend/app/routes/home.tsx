@@ -170,7 +170,7 @@ function Close() {
       <h2 id="close-title">Start where you are</h2>
       <nav className="close-links" aria-label="Next steps">
         <Link to="/swap">Trade</Link>
-        <Link to="/dashboard">Provide liquidity</Link>
+        <Link to="/pool">Provide liquidity</Link>
         <Link to="/docs">Integrate</Link>
       </nav>
     </section>
