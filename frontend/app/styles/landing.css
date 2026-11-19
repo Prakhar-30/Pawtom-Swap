@@ -45,7 +45,7 @@
 }
 .title-foot {
   font-size: var(--t-sm);
-  color: var(--muted);
+  color: var(--ink-2); /* body text, so ink-2 (AAA), not the muted caption grey */
   padding-top: var(--s-3);
   border-top: 1px solid var(--line);
 }
@@ -261,9 +261,10 @@
 .chart .series-label.pawtom {
   fill: var(--lp);
 }
-.chart figcaption {
-  color: var(--muted);
-  font-size: var(--t-sm);
+.chart-title {
+  font-size: var(--t-md);
+  font-weight: 650;
+  text-wrap: balance;
 }
 .evidence-facts {
   display: grid;

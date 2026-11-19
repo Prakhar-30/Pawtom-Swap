@@ -80,7 +80,7 @@ function Hero() {
       </div>
 
       <div className="legend" role="group" aria-labelledby="legend-title" aria-live="polite">
-        <h2 className="legend-title" id="legend-title">Legend, live</h2>
+        <p className="legend-title" id="legend-title">Legend, live</p>
         <dl>
           <div>
             <dt>Price</dt>
@@ -118,7 +118,10 @@ function SplitChart() {
   const py = (v: number) => 20 + (1 - v) * ((H - 56) / 0.55);
   const linear = SPLIT.map((v, i) => `${i ? "L" : "M"}${px(i + 1).toFixed(1)} ${py(v).toFixed(1)}`).join("");
   return (
-    <figure className="chart">
+    <figure className="chart" aria-labelledby="split-title">
+      <h3 className="chart-title" id="split-title">
+        Splitting a +40 bps move into 1 to 20 swaps saves nothing with Pawtom
+      </h3>
       <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Share of the one-swap charge kept when a 40 bps move is split into up to 20 swaps: Pawtom keeps 99.97 percent, a linear anchor surcharge falls to 52 percent">
         {[1, 0.75, 0.5].map((v) => (
           <g key={v} className="chart-grid">
@@ -135,7 +138,6 @@ function SplitChart() {
         <text x={px(20)} y={py(0.99969) - 10} textAnchor="end" className="series-label pawtom">Pawtom 99.97%</text>
         <text x={px(20)} y={py(0.5248) - 10} textAnchor="end" className="series-label">Linear surcharge 52%</text>
       </svg>
-      <figcaption>A +40 bps move split into 1 to 20 swaps. Pawtom charges the path, so splitting saves nothing.</figcaption>
     </figure>
   );
 }
@@ -143,7 +145,7 @@ function SplitChart() {
 function Evidence() {
   return (
     <section className="evidence" aria-labelledby="evidence-title">
-      <h2 id="evidence-title">The evidence, including where it falls short</h2>
+      <h2 id="evidence-title">Backtests and an on-chain replay, including where they fall short</h2>
       <div className="evidence-grid">
         <SplitChart />
         <div className="evidence-facts">
