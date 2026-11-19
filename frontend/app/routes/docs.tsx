@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { Link, NavLink, useParams } from "react-router";
 import { ADDR, EXPLORER, USDC, WETH } from "../lib/contracts";
 import { DOCS, REPO, renderDoc, type TocItem } from "../lib/docs";
+import { FAQ, faqId } from "../lib/faq";
 import { BPS, avgK, kernel } from "../lib/pawtom-math";
 import { POSITION_MANAGER } from "../lib/dashboard";
 import { useTheme } from "../lib/theme";
@@ -128,22 +129,12 @@ function Introduction() {
 }
 
 function Faq() {
-  const qa: [string, ReactNode][] = [
-    ["Do I need a wallet to use the site?", "No. Every page reads the chain directly. You can simulate any swap. A wallet is only needed to send one."],
-    ["Why did my small swap pay a charge?", "The charge depends on where the price is relative to μ, not on trade size. A small swap that starts beyond the dead zone and pushes further away pays."],
-    ["Why did my big swap pay nothing?", "It either stayed within the dead zone of μ, or it moved the price back toward μ. Moves toward the measured price are free."],
-    ["When does μ change?", "At the first swap after the window has passed, and only while the pool has liquidity in range. There’s no timer: a quiet pool keeps its μ until someone swaps."],
-    ["Where does the charge go?", "To the liquidity in range at that moment, in the same swap, through the PoolManager's donate. If no liquidity is in range, the hook holds it and donates it at the next re-measure."],
-    ["Can I avoid it by splitting my trade?", "No. The charge is an integral over the price path within a window, so one swap or twenty through the same prices pay the same total."],
-    ["Is this audited?", <>Internally, with 16 findings: 9 fixed, 7 acknowledged. See the <Link to="/docs/audit">internal review</Link>. There’s no external audit yet.</>],
-    ["Are these real tokens?", "No. Everything runs on the Unichain Sepolia testnet with test USDC and test WETH that have no value."],
-  ];
   return (
     <dl className="faq">
-      {qa.map(([q, a]) => (
+      {FAQ.map(({ q, a }) => (
         <div key={q}>
           <dt>
-            <h2 id={q.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/-$/, "")}>{q}</h2>
+            <h2 id={faqId(q)}>{q}</h2>
           </dt>
           <dd>{a}</dd>
         </div>

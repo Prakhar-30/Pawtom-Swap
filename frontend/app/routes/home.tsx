@@ -4,6 +4,8 @@ import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 import { SurveyMap, type MapParams } from "../components/SurveyMap";
 import { HowItWorks } from "../components/HowItWorks";
+import { Tagline } from "../components/Tagline";
+import { FAQ, faqId } from "../lib/faq";
 import { useAnalytics } from "../lib/analytics";
 import { displayPrice } from "../lib/chain";
 import { BPS, chargeRate } from "../lib/pawtom-math";
@@ -68,7 +70,13 @@ function Hero() {
             Provide liquidity
           </Link>
         </div>
-        <p className="title-foot">A Uniswap v4 hook, live on Unichain Sepolia. Drag the paw across the map, or <a href="#how" className="text-link">see how it works</a>.</p>
+        <p className="title-foot">
+          <b className="num">2,190 of 2,190</b> replayed swaps matched the model, on the live hook. Drag the paw across the map, or{" "}
+          <a href="#how" className="text-link">
+            see how it works
+          </a>
+          .
+        </p>
       </div>
 
       <div className="legend" role="group" aria-labelledby="legend-title" aria-live="polite">
@@ -80,7 +88,7 @@ function Hero() {
           </div>
           <div>
             <dt>From μ</dt>
-            <dd className="num">{data ? (due ? "re-measured at the next swap" : fmtBps(fromMu, true)) : <span className="skeleton" />}</dd>
+            <dd className="num">{data ? (due ? "measured again at the next swap" : fmtBps(fromMu, true)) : <span className="skeleton" />}</dd>
           </div>
           <div>
             <dt>Your move</dt>
@@ -196,10 +204,39 @@ const ROUTES = [
   { to: "/docs/integrating", title: "Integrate", body: "Attach the hook to your own v4 pool, with the parameters and the calibration tool." },
 ];
 
+function LandingFaq() {
+  return (
+    <section className="lfaq" aria-labelledby="faq-title">
+      <h2 id="faq-title">Questions before you try it</h2>
+      <dl className="lfaq-list">
+        {FAQ.filter((f) => f.landing).map(({ q, a }) => (
+          <div key={q} id={faqId(q)}>
+            <dt>{q}</dt>
+            <dd>{a}</dd>
+          </div>
+        ))}
+      </dl>
+      <p className="lfaq-more">
+        <Link to="/docs/faq" className="text-link">
+          All questions
+        </Link>
+      </p>
+    </section>
+  );
+}
+
 function Close() {
   return (
     <section className="close" aria-labelledby="close-title">
-      <h2 id="close-title">Swap, provide liquidity, or build on the hook</h2>
+      <div className="close-cta">
+        <h2 id="close-title">See the charge on a real pool before you sign anything</h2>
+        <div className="title-actions">
+          <Link to="/swap" className="btn btn-primary" viewTransition>
+            Try a swap, no wallet needed
+          </Link>
+        </div>
+        <p className="close-note">Test tokens only. A simulation sends nothing, and a real swap shows the charge for review first.</p>
+      </div>
       <ul className="route-cards">
         {ROUTES.map((r) => (
           <li key={r.to}>
@@ -235,7 +272,9 @@ export default function Home() {
       <Hero />
       <LiveStrip />
       <HowItWorks />
+      <Tagline />
       <Evidence />
+      <LandingFaq />
       <Close />
       <Footer />
     </main>

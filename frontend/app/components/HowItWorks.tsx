@@ -21,7 +21,7 @@ const STEPS = [
     Art: BeatPayment,
     kicker: "Uniswap v4",
     title: "Moves beyond it pay LPs, in the same swap",
-    body: "The charge rises with distance from μ, capped at 40 bps. The hook takes it in afterSwap and donates it to in-range liquidity before the swap ends.",
+    body: "The charge rises with distance from μ, capped at 40 bps. The hook takes it in afterSwap and donates it to the liquidity in range before the swap ends.",
   },
 ] as const;
 

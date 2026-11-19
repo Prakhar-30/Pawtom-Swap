@@ -335,7 +335,6 @@
   .lede {
     font-size: var(--t-md);
   }
-  .title-foot,
   .legend-key,
   .legend-title {
     display: none;
@@ -520,5 +519,90 @@
   }
   .hiw-steps {
     gap: var(--s-7);
+  }
+}
+
+/* Tagline: the idea in one large statement, revealed word by word. */
+.tagline {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: var(--s-9) var(--gutter);
+  border-top: 1px solid var(--line);
+}
+.tg-text {
+  max-width: 30ch; /* the three lines are set by hand; this only caps them */
+  font-size: clamp(2rem, 1.2rem + 2.6vw, var(--t-3xl));
+  font-weight: 650;
+  line-height: 1.06;
+  letter-spacing: -0.035em;
+}
+.tg-line {
+  display: block;
+  text-wrap: balance; /* on narrow screens a line may wrap, but never leaves one word alone */
+}
+.tg-w {
+  color: color-mix(in srgb, var(--ink) 52%, var(--bg)); /* muted but still 3:1 (large text AA) in both themes */
+  transition: color var(--d-slow) var(--ease-out);
+}
+.tg-w[data-on] {
+  color: var(--ink);
+}
+
+/* Questions before you try it: the objections, answered beside the evidence. */
+.lfaq {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: var(--s-9) var(--gutter);
+  border-top: 1px solid var(--line);
+  display: grid;
+  gap: var(--s-6);
+}
+.lfaq h2,
+.close-cta h2 {
+  font-size: var(--t-2xl);
+  max-width: 22ch;
+  text-wrap: balance;
+}
+.lfaq-list {
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--s-6) var(--s-7);
+}
+.lfaq-list div {
+  display: grid;
+  gap: var(--s-2);
+  align-content: start;
+  padding-top: var(--s-4);
+  border-top: 1px solid var(--line);
+}
+.lfaq-list dt {
+  font-weight: 650;
+  font-size: var(--t-lg);
+  text-wrap: balance;
+}
+.lfaq-list dd {
+  margin: 0;
+  color: var(--ink-2);
+  max-width: 52ch;
+}
+.lfaq-more {
+  font-weight: 600;
+}
+
+/* The closing call to action repeats the hero's, with the risk reversal under it. */
+.close-cta {
+  display: grid;
+  gap: var(--s-4);
+  justify-items: start;
+}
+.close-note {
+  color: var(--muted);
+  font-size: var(--t-sm);
+  max-width: 60ch;
+}
+@media (max-width: 900px) {
+  .lfaq-list {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
