@@ -1,0 +1,12 @@
+{
+  "name": "pawtom-strategy-examples",
+  "private": true,
+  "type": "module",
+  "description": "Example strategies for the Pawtom pool on Unichain Sepolia (testnet).",
+  "scripts": {
+    "restoring-flow": "node restoring-flow.ts"
+  },
+  "dependencies": {
+    "viem": "^2.58.0"
+  }
+}

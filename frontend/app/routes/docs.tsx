@@ -6,6 +6,7 @@ import { ADDR, EXPLORER, USDC, WETH } from "../lib/contracts";
 import { DOCS, REPO, renderDoc, type TocItem } from "../lib/docs";
 import { FAQ, faqId } from "../lib/faq";
 import { codeBlockHtml } from "../lib/highlight";
+import restoringFlowSrc from "../../../examples/strategies/restoring-flow.ts?raw";
 import { BPS, avgK, kernel } from "../lib/pawtom-math";
 import { POSITION_MANAGER } from "../lib/dashboard";
 import { ThemeToggle } from "../components/ThemeToggle";
@@ -138,6 +139,7 @@ function Introduction() {
         <li><Link to="/docs/mechanism">The mechanism</Link>: exact formulas, properties and the tests that check them, with a live widget.</li>
         <li><Link to="/docs/integrating">Integrating</Link>: quoting, slippage, events and the allowlist checklist for routers and indexers.</li>
         <li><Link to="/docs/contracts">Contracts</Link>: addresses on Unichain Sepolia, and a quote in a few lines of viem.</li>
+        <li><Link to="/docs/strategies">Strategy examples</Link>: a restoring-flow trader you can run, and patient execution across windows.</li>
         <li><Link to="/docs/audit">Internal review</Link> and <Link to="/docs/deployments">deployments</Link>: what was found and what is live.</li>
       </ul>
       <h2 id="honest-limits">Honest limits</h2>
@@ -234,6 +236,79 @@ const { result } = await client.simulateContract({
   );
 }
 
+/* ---------- Strategy examples ---------- */
+
+const SLICE_SRC = `// One slice per window: the largest USDC input that keeps a swap inside the dead zone,
+// measured from a just-collapsed μc (the first swap of a window re-measures μc at the
+// current price before it runs, so the slice starts at u = μc).
+// L: in-range liquidity, u: pool log-price, z: dead zone (both read as in restoring-flow.ts).
+function sliceUsdc(L: number, u: number, z: number): number {
+  const s0 = Math.exp(u / 2);
+  const s1 = Math.exp((u - z) / 2); // selling USDC (token0) lowers u
+  const rawIn = (L * (1 / s1 - 1 / s0)) / (1 - 450 / 1e6); // gross of the 4.5 bps LP fee
+  return rawIn / 1e6;
+}`;
+
+function Strategies() {
+  return (
+    <>
+      <p className="doc-lede">
+        Two strategies that follow from how the charge works, with code you can run against the testnet pool. Both use the properties in{" "}
+        <Link to="/docs/mechanism">the mechanism</Link>: only moves away from μc are charged, and only beyond the dead zone.
+      </p>
+
+      <h2 id="restoring-flow">Restoring flow: trade the pool back toward μc</h2>
+      <p>
+        When a trade pushes the pool away from its measured price μc, it pays the charge. A later trade that pulls the price back toward μc pays the
+        LP fee and nothing else (property 3). If your outside price says μc was right, closing that gap is the cheapest trade on the pool: you earn
+        the gap, and the pool returns to where the market is.
+      </p>
+      <ol>
+        <li>Read the pool price u, the hook's μc, the window and the dead zone, at one block.</li>
+        <li>
+          Skip if the window is due. The next swap re-measures μc at the current price first, so a trade back toward the old μc would be measured
+          from the new one and could be charged.
+        </li>
+        <li>Take your reference price as the target, clamped at μc: past it, the trade moves away again.</li>
+        <li>Skip unless the gap beats the 4.5 bps LP fee by a margin.</li>
+        <li>Size the swap from the in-range liquidity, quote it through the hook with the V4Quoter, and send it only when asked.</li>
+      </ol>
+      <CodeBlock lang="ts" file="examples/strategies/restoring-flow.ts" code={restoringFlowSrc} />
+      <CodeBlock
+        lang="bash"
+        code={`cd examples/strategies
+npm install
+REFERENCE_PRICE=3010.5 node restoring-flow.ts                    # dry run
+REFERENCE_PRICE=3010.5 PRIVATE_KEY=0x… node restoring-flow.ts --send`}
+      />
+      <p>
+        It runs on Node 22.18 or 23.6 and later, which run TypeScript directly. The reference price is yours to supply: on testnet there is no outside market,
+        so pass the price you want to test against.
+      </p>
+
+      <h2 id="patient-execution">Patient execution: one slice per window</h2>
+      <p>
+        Within a window, splitting a trade saves nothing: one swap or twenty through the same prices pay the same total (property 4). Across windows
+        it is different. At the first swap after each window, μc is measured again at the current price, so a slice that moves the price no further
+        than the dead zone from the new μc pays only the LP fee.
+      </p>
+      <p>
+        A large order can therefore move the price slowly, one slice per window, instead of paying the charge to move it at once. That is the
+        behaviour the mechanism is built to allow: slow drift is free, fast moves pay. The cost is time (this pool's window is 60 seconds) and the
+        risk that the price moves while you wait.
+      </p>
+      <CodeBlock lang="ts" file="slice.ts" code={SLICE_SRC} />
+
+      <h2 id="what-does-not-work">What does not work</h2>
+      <ul>
+        <li>Splitting inside a window: the charge is the same, by construction.</li>
+        <li>Crossing μc: the swap pays for the part of its path beyond μc on the far side.</li>
+        <li>Re-measuring at a pushed price without liquidity in range: the hook does not collapse then, so μc stays put.</li>
+      </ul>
+    </>
+  );
+}
+
 /* ---------- Shell ---------- */
 
 function useActiveHeading(ids: string[]) {
@@ -321,6 +396,8 @@ export default function Docs() {
             <Faq />
           ) : page.slug === "contracts" ? (
             <Contracts />
+          ) : page.slug === "strategies" ? (
+            <Strategies />
           ) : (
             <Introduction />
           )}
