@@ -1,7 +1,7 @@
 import "solariskit/styles.css";
 
 import { SolarisEthereumProvider, darkTheme, lightTheme, useConnectModal } from "solariskit";
-import { createContext, useCallback, useContext, useEffect, useRef, type ReactNode } from "react";
+import { createContext, use, useCallback, useEffect, useMemo, useRef, type ReactNode } from "react";
 import { WagmiProvider, useAccount } from "wagmi";
 import { unichainSepolia } from "../../lib/contracts";
 import { wagmiConfig } from "../../lib/wallet";
@@ -10,7 +10,7 @@ import { wagmiConfig } from "../../lib/wallet";
 
 type ConnectCtx = { connect: (resume?: () => void) => void };
 const ConnectContext = createContext<ConnectCtx>({ connect: () => {} });
-export const useConnect = () => useContext(ConnectContext);
+export const useConnect = () => use(ConnectContext);
 
 function ConnectState({ children }: { children: ReactNode }) {
   const resume = useRef<(() => void) | null>(null);
@@ -31,7 +31,8 @@ function ConnectState({ children }: { children: ReactNode }) {
       r();
     }
   }, [isConnected]);
-  return <ConnectContext.Provider value={{ connect }}>{children}</ConnectContext.Provider>;
+  const ctx = useMemo(() => ({ connect }), [connect]);
+  return <ConnectContext value={ctx}>{children}</ConnectContext>;
 }
 
 /* Theme: solariskit modals in the survey palette. */

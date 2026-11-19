@@ -2,7 +2,7 @@ import "../styles/command.css";
 
 import * as Dialog from "@radix-ui/react-dialog";
 import { Command } from "cmdk";
-import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import { createContext, use, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useNavigate } from "react-router";
 import { toast } from "sonner";
 import { useAccount } from "wagmi";
@@ -12,7 +12,7 @@ import { useConnect } from "./wallet/Providers";
 
 type Ctx = { open: () => void; openShortcuts: () => void };
 const CommandContext = createContext<Ctx>({ open: () => {}, openShortcuts: () => {} });
-export const useCommandMenu = () => useContext(CommandContext);
+export const useCommandMenu = () => use(CommandContext);
 
 const typing = (t: EventTarget | null) => {
   const el = t as HTMLElement | null;
@@ -85,8 +85,10 @@ export function CommandProvider({ children }: { children: ReactNode }) {
       toast(`${label} copied`);
     });
 
+  // A stable value: consumers (the search pill, shortcut hints) don't re-render when the menu's own state changes.
+  const ctx = useMemo(() => ({ open: () => setOpen(true), openShortcuts: () => setHelp(true) }), []);
   return (
-    <CommandContext.Provider value={{ open: () => setOpen(true), openShortcuts: () => setHelp(true) }}>
+    <CommandContext value={ctx}>
       {children}
       <Command.Dialog open={open} onOpenChange={setOpen} label="Command menu" className="cmdk" overlayClassName="cmdk-overlay">
         <Command.Input placeholder="Search pages and actions" className="cmdk-input" />
@@ -138,7 +140,7 @@ export function CommandProvider({ children }: { children: ReactNode }) {
           </Dialog.Content>
         </Dialog.Portal>
       </Dialog.Root>
-    </CommandContext.Provider>
+    </CommandContext>
   );
 }
 
