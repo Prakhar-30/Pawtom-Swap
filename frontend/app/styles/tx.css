@@ -220,3 +220,14 @@
 .review-row span:first-child {
   white-space: nowrap;
 }
+/* While you review, the page behind stays in place but out of focus. */
+.tx-overlay {
+  -webkit-backdrop-filter: blur(3px);
+  backdrop-filter: blur(3px);
+}
+@media (prefers-reduced-transparency: reduce) {
+  .tx-overlay {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}

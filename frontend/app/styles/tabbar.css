@@ -15,8 +15,8 @@
     background: var(--bg);
     border-top: 1px solid var(--line);
   }
-  /* Room for the bar under every page. */
-  body {
+  /* Room for the bar under every app page (the landing and docs have no tab bar). */
+  body:has(.tabbar) {
     padding-bottom: calc(64px + env(safe-area-inset-bottom));
   }
   /* On phones the top bar keeps the glyph, the testnet tag, status, theme and Connect; search lives in ⌘K. */

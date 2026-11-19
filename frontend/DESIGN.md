@@ -239,6 +239,12 @@ dataviz palette validator (separation and contrast pass in light and dark).
 - **Token marks** (`token-usdc`, `token-weth`): the two coins' circular marks and the deposit ratio bar, same in both themes.
 - **Scrim** (`scrim`): the dimming behind the review sheet. **Accent Edge** (`accent-edge`): the primary button's hairline.
 
+### Bands (landing)
+The landing page changes ground in sudden, full-width bands: **inverse** (`.band-inverse`: graphite in the light theme,
+paper in the dark theme) behind the live review step and the closing call to action, and **accent** (`.band-accent`:
+Cherenkov cyan with ink text, 9.96:1) once, behind the tagline. A band re-declares the colour tokens, so everything
+inside it adapts. The app pages have no bands.
+
 ### Named Rules
 **The One Accent Rule.** Cyan means "act here" or "the measured price". It is never decoration, never a series colour for
 ordinary data, and never a status.
@@ -313,7 +319,11 @@ one level; buttons rise one step on hover and settle on press; the review sheet 
 **The One Elevation Rule.** A panel has one elevation. Anything nested in it (swap fields, review values, position rows)
 is inset by tone, never by a second shadow.
 
-**The No Decorative Blur Rule.** No backdrop blur, glass or glows. The scrim behind a sheet is a flat tint.
+**The Glass Rule.** Glass (a translucent tint with backdrop blur) is used only where something live sits behind it:
+the landing header over the live map and the bands, the hero's title block and legend set into the map, and a light
+blur on the scrim behind the review sheet. Never on app panels or cards, where numbers must read instantly. The tint
+carries the contrast (`--glass`, `--glass-strong`), not the blur; under `prefers-reduced-transparency` glass becomes a
+solid surface.
 
 ## Shapes
 
@@ -413,7 +423,7 @@ interruptible. Under `prefers-reduced-motion` transitions collapse to 1 ms and t
 - **Don't** colour a charge red; it is a payment to LPs.
 - **Don't** put a second accent colour or a gradient on a button.
 - **Don't** stack a second shadow inside an elevated panel.
-- **Don't** use backdrop blur, glass or glows.
+- **Don't** use glass where nothing live sits behind it, and never on app panels; no glows.
 - **Don't** put two y-scales on one chart.
 - **Don't** set Greek or maths in a system face.
 - **Don't** use rounded typefaces, Uniswap pink, or the split hero of headline + swap widget + badge row.

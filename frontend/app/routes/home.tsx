@@ -273,11 +273,17 @@ export default function Home() {
       <Hero />
       <LiveStrip />
       <HowItWorks />
-      <ReviewPreview />
-      <Tagline />
+      <div className="band-inverse">
+        <ReviewPreview />
+      </div>
+      <div className="band-accent">
+        <Tagline />
+      </div>
       <Evidence />
       <LandingFaq />
-      <Close />
+      <div className="band-inverse">
+        <Close />
+      </div>
       <Footer />
     </main>
   );

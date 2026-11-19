@@ -7,7 +7,7 @@ import { DOCS, REPO, renderDoc, type TocItem } from "../lib/docs";
 import { FAQ, faqId } from "../lib/faq";
 import { BPS, avgK, kernel } from "../lib/pawtom-math";
 import { POSITION_MANAGER } from "../lib/dashboard";
-import { useTheme } from "../lib/theme";
+import { ThemeToggle } from "../components/ThemeToggle";
 import { Pawtom } from "../components/art/Pawtom";
 import { SwapSequence } from "../components/art/SwapSequence";
 
@@ -237,7 +237,6 @@ function useActiveHeading(ids: string[]) {
 
 /** The docs' own header: the docs are a separate area, kept apart from the app's navigation. */
 function DocsHeader() {
-  const { theme, toggle } = useTheme();
   return (
     <header className="docs-header">
       <Link to="/docs" className="brand" aria-label="Pawtom docs home">
@@ -246,17 +245,9 @@ function DocsHeader() {
         <span className="docs-label">Docs</span>
       </Link>
       <div className="docs-header-right">
-        <button type="button" className="icon-btn" onClick={toggle} aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} theme`}>
-          <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden>
-            {theme === "dark" ? (
-              <path d="M12 4V2M12 22v-2M4 12H2m20 0h-2M6.3 6.3 4.9 4.9m14.2 14.2-1.4-1.4M6.3 17.7l-1.4 1.4M19.1 4.9l-1.4 1.4M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0Z" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
-            ) : (
-              <path d="M20.5 14.2A8.5 8.5 0 0 1 9.8 3.5a8.5 8.5 0 1 0 10.7 10.7Z" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" />
-            )}
-          </svg>
-        </button>
+        <ThemeToggle />
         <Link to="/swap" className="btn btn-primary btn-sm" viewTransition>
-          Open the app
+          Launch app
         </Link>
       </div>
     </header>
