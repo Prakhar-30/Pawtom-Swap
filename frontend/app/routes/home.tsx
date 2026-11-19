@@ -5,6 +5,7 @@ import { Link } from "react-router";
 import { SurveyMap, type MapParams } from "../components/SurveyMap";
 import { HowItWorks } from "../components/HowItWorks";
 import { Tagline } from "../components/Tagline";
+import { ReviewPreview } from "../components/ReviewPreview";
 import { FAQ, faqId } from "../lib/faq";
 import { useAnalytics } from "../lib/analytics";
 import { displayPrice } from "../lib/chain";
@@ -272,6 +273,7 @@ export default function Home() {
       <Hero />
       <LiveStrip />
       <HowItWorks />
+      <ReviewPreview />
       <Tagline />
       <Evidence />
       <LandingFaq />

@@ -216,3 +216,7 @@
 .tx-body {
   overscroll-behavior: contain; /* scrolling inside the sheet never scrolls the page behind it */
 }
+/* A review row's label stays on one line; a long value wraps under its own right edge. */
+.review-row span:first-child {
+  white-space: nowrap;
+}
