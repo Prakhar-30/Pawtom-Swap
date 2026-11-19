@@ -9,6 +9,7 @@ import { BPS, avgK, kernel } from "../lib/pawtom-math";
 import { POSITION_MANAGER } from "../lib/dashboard";
 import { useTheme } from "../lib/theme";
 import { Pawtom } from "../components/art/Pawtom";
+import { SwapSequence } from "../components/art/SwapSequence";
 
 export const meta = ({ params }: { params: { slug?: string } }) => {
   const page = DOCS.find((d) => d.slug === (params.slug ?? ""));
@@ -111,6 +112,7 @@ function Introduction() {
         <li>The charge is donated to in-range LPs before the swap ends. Moves back toward μ are free.</li>
         <li>Splitting a move into many swaps doesn’t lower the charge: the charge is an integral over the path.</li>
       </ul>
+      <SwapSequence />
       <h2 id="where-next">Where next</h2>
       <ul>
         <li><Link to="/docs/mechanism">The mechanism</Link>: exact formulas, properties and the tests that check them, with a live widget.</li>

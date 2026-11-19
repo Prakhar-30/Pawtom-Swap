@@ -360,3 +360,83 @@ h3:hover .anchor {
   color: var(--ink); /* ink, not green: green means value paid to LPs */
   border-color: currentColor;
 }
+
+/* The swap sequence diagram: drawn at its own width; on a phone it scrolls inside its frame, never the page. */
+.sq-wrap {
+  margin: var(--s-5) 0;
+  padding: var(--s-4);
+  border-radius: var(--r-card);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  overflow-x: auto;
+}
+.sq {
+  display: block;
+  width: 100%;
+  min-width: 600px; /* scales down a little in the docs column; below this, it scrolls in its frame */
+  height: auto;
+}
+.sq text {
+  font-family: var(--font-text);
+}
+.sq-name {
+  font-size: 14px;
+  font-weight: 650;
+  fill: var(--ink);
+}
+.sq-sub,
+.sq-guard,
+.sq-legend text {
+  font-size: 12px;
+  fill: var(--muted);
+}
+.sq-label {
+  font-size: 12px;
+  fill: var(--ink-2);
+}
+.sq-mono {
+  font-family: var(--font-mono) !important;
+}
+.sq-accent {
+  fill: var(--accent-text);
+  font-weight: 600;
+}
+.sq-lp {
+  fill: var(--lp);
+  font-weight: 600;
+}
+.sq-eyebrow {
+  font-size: 9px;
+  letter-spacing: 0.12em;
+  fill: var(--muted);
+}
+.sq-life {
+  stroke: var(--line-strong);
+  stroke-dasharray: 3 3;
+}
+.sq-bar {
+  fill: var(--line);
+  stroke: var(--muted);
+  stroke-width: 0.8;
+}
+.sq-frame {
+  fill: var(--grid);
+  stroke: var(--line-strong);
+}
+.sq-msg {
+  fill: none;
+  stroke: var(--muted);
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+}
+.sq-msg-accent {
+  stroke: var(--accent-text);
+  stroke-width: 2;
+}
+.sq-msg-lp {
+  stroke: var(--lp);
+  stroke-width: 2;
+}
+.sq-return {
+  stroke-dasharray: 5 4;
+}
