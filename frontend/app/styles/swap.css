@@ -547,3 +547,16 @@
     height: 380px;
   }
 }
+
+.btn-block-secondary {
+  width: 100%;
+  min-height: 44px;
+}
+.approve-toggle {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  font-size: var(--t-xs);
+  color: var(--muted);
+  justify-content: center;
+}

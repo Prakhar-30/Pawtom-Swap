@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, NavLink } from "react-router";
 import { usePool, useNow } from "../lib/usePool";
 import { PawGlyph } from "./PawGlyph";
+import { AccountButton } from "./wallet/AccountButton";
 
 const NAV = [
   { to: "/swap", label: "Swap" },
@@ -77,9 +78,7 @@ export function TopBar() {
             )}
           </svg>
         </button>
-        <Link to="/swap" className="btn btn-primary btn-sm">
-          Launch app
-        </Link>
+        <AccountButton />
       </div>
     </header>
   );

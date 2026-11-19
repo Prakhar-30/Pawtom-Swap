@@ -91,6 +91,11 @@ export const quoterAbi = parseAbi([
   `function quoteExactOutputSingle((${POOL_KEY_TUPLE} poolKey, bool zeroForOne, uint128 exactAmount, bytes hookData) params) returns (uint256 amountIn, uint256 gasEstimate)`,
 ]);
 
+export const routerAbi = parseAbi([
+  `function swapExactTokensForTokens(uint256 amountIn, uint256 amountOutMin, bool zeroForOne, ${POOL_KEY_TUPLE} poolKey, bytes hookData, address receiver, uint256 deadline) payable returns (int256)`,
+  `function swapTokensForExactTokens(uint256 amountOut, uint256 amountInMax, bool zeroForOne, ${POOL_KEY_TUPLE} poolKey, bytes hookData, address receiver, uint256 deadline) payable returns (int256)`,
+]);
+
 export const erc20Abi = parseAbi([
   "function balanceOf(address) view returns (uint256)",
   "function allowance(address owner, address spender) view returns (uint256)",

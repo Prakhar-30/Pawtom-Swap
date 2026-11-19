@@ -2,6 +2,7 @@ import "@fontsource-variable/schibsted-grotesk";
 import "@fontsource-variable/jetbrains-mono";
 import "./styles/base.css";
 import "./styles/shell.css";
+import "./styles/wallet.css";
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useState, type ReactNode } from "react";
@@ -9,6 +10,8 @@ import { Links, Meta, Outlet, Scripts, ScrollRestoration, isRouteErrorResponse }
 import type { Route } from "./+types/root";
 import { Toaster } from "sonner";
 import { TopBar } from "./components/TopBar";
+import { WalletProviders } from "./components/wallet/Providers";
+import { ConnectSheet } from "./components/wallet/ConnectSheet";
 
 // Applied before first paint, in the pre-rendered HTML: stored choice, else the OS preference. No flash.
 const THEME_SCRIPT = `try{var t=localStorage.getItem("pawtom-theme");if(t!=="light"&&t!=="dark")t=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";document.documentElement.dataset.theme=t}catch(e){}`;
@@ -51,9 +54,12 @@ export default function App() {
   );
   return (
     <QueryClientProvider client={client}>
-      <TopBar />
-      <Outlet />
-      <Toaster position="bottom-center" toastOptions={{ className: "toast" }} />
+      <WalletProviders>
+        <TopBar />
+        <Outlet />
+        <ConnectSheet />
+        <Toaster position="bottom-center" toastOptions={{ className: "toast" }} />
+      </WalletProviders>
     </QueryClientProvider>
   );
 }

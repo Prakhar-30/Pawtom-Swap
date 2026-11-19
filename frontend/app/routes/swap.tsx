@@ -4,6 +4,7 @@ import * as Tabs from "@radix-ui/react-tabs";
 import { useQuery } from "@tanstack/react-query";
 import { useDeferredValue, useEffect, useRef, useState } from "react";
 import { SurveyMap } from "../components/SurveyMap";
+import { SwapButton } from "../components/swap/SwapButton";
 import { SwapCard, effectiveSlippage, type Slippage } from "../components/swap/SwapCard";
 import { inputForMove } from "../lib/amounts";
 import { EXPLORER, MAIN_POOL, USDC, WETH } from "../lib/contracts";
@@ -188,12 +189,12 @@ export default function SwapPage() {
           slippage={slippage}
           onSlippage={setSlippage}
         />
-        <div className="swap-actions">
-          <button type="button" className="btn btn-primary btn-block" disabled={!quote} onClick={() => quote && setSimulated(quote)}>
-            {quote ? "Simulate this swap" : "Enter an amount"}
-          </button>
-          <p className="swap-actions-note">Simulating reads the live pool and sends nothing. Wallets and social login arrive in the next build.</p>
-        </div>
+        <SwapButton
+          quote={quote}
+          slippage={slip}
+          onSimulate={() => quote && setSimulated(quote)}
+          onSwapped={() => setSimulated(null)}
+        />
         {simulated ? (
           <section className="sim" aria-live="polite" aria-label="Simulation result">
             <h2>Simulated at block {simulated.block.toString()}</h2>
