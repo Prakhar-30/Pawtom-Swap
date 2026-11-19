@@ -311,7 +311,6 @@
   .footer a,
   .crumbs a,
   .title-actions a,
-  .close-links a,
   .text-link,
   .evidence a {
     position: relative;
@@ -320,7 +319,6 @@
   .footer a::after,
   .crumbs a::after,
   .title-actions a::after,
-  .close-links a::after,
   .text-link::after,
   .evidence a::after {
     content: "";

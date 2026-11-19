@@ -40,7 +40,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--s-5);
+  gap: var(--s-2);
   margin-top: var(--s-2);
 }
 .title-foot {
@@ -141,30 +141,6 @@
   clip-path: polygon(50% 0, 100% 100%, 0 100%);
 }
 
-/* How it works */
-.beats {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: var(--s-8);
-  max-width: 1180px;
-  margin: 0 auto;
-  padding: var(--s-9) var(--gutter);
-}
-.beats-figure {
-  position: sticky;
-  top: calc(var(--topbar-h) + var(--s-7));
-  align-self: start;
-  aspect-ratio: 1;
-  border-radius: var(--r-card);
-  background: var(--surface);
-  border: 1px solid var(--line);
-  box-shadow: var(--shadow-1);
-}
-.beats-figure svg {
-  width: 100%;
-  height: 100%;
-  display: block;
-}
 .beat-layer {
   transition: opacity var(--d-slow) var(--ease-out);
 }
@@ -180,15 +156,6 @@
   fill: none;
   stroke: var(--contour);
   stroke-width: 1.2;
-}
-.beats-figure text {
-  font-family: var(--font-text);
-  font-size: 14px;
-  fill: var(--ink-2);
-}
-.beats-figure .sub {
-  fill: var(--muted);
-  font-size: 12px;
 }
 .band .dz,
 .flow .dz {
@@ -238,34 +205,6 @@
 .flow .lp-label {
   fill: var(--lp);
   font-weight: 600;
-}
-.beats-steps {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  gap: 32vh;
-  padding-block: 12vh 30vh;
-}
-.beats-steps li {
-  display: grid;
-  gap: var(--s-3);
-}
-.beats-steps li h3 {
-  color: var(--muted);
-  transition: color var(--d-slow) var(--ease-out);
-}
-.beats-steps li[data-active] h3 {
-  color: var(--ink);
-}
-.beats-steps h3 {
-  font-size: var(--t-2xl);
-  letter-spacing: -0.03em;
-}
-.beats-steps p {
-  font-size: var(--t-lg);
-  color: var(--ink-2);
-  max-width: 46ch;
 }
 
 /* Evidence */
@@ -356,26 +295,9 @@
   max-width: 1180px;
   margin: 0 auto;
   padding: var(--s-8) var(--gutter) var(--s-9);
-  display: flex;
-  flex-wrap: wrap;
-  align-items: end;
-  justify-content: space-between;
+  display: grid;
   gap: var(--s-6);
   border-top: 1px solid var(--line);
-}
-.close-links {
-  display: flex;
-  gap: var(--s-6);
-}
-.close-links a {
-  font-size: var(--t-xl);
-  font-weight: 650;
-  letter-spacing: -0.02em;
-  text-decoration: underline;
-  text-decoration-color: var(--line-strong);
-}
-.close-links a:hover {
-  text-decoration-color: currentColor;
 }
 
 .footer {
@@ -434,20 +356,6 @@
     width: auto;
     order: 3;
   }
-  .beats {
-    grid-template-columns: 1fr;
-    gap: var(--s-6);
-  }
-  .beats-figure {
-    top: calc(var(--topbar-h) + var(--s-3));
-    max-width: 360px;
-    width: 100%;
-    margin: 0 auto;
-    z-index: 2;
-  }
-  .beats-steps {
-    gap: 40vh;
-  }
   .evidence-grid {
     grid-template-columns: 1fr;
   }
@@ -460,16 +368,157 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
-.close-links {
-  flex-wrap: wrap;
-  row-gap: var(--s-3);
-}
 @media (max-width: 400px) {
   .title-block,
   .legend {
     margin-inline: var(--s-4);
   }
-  .close-links a {
-    font-size: var(--t-lg);
+}
+
+/* Live strip: the pool's real numbers, straight under the hero. */
+.live-strip {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: var(--s-5) var(--gutter);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-4) var(--s-6);
+}
+.live-strip dl {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-3) var(--s-7);
+}
+.live-strip dt {
+  font-size: var(--t-xs);
+  color: var(--muted);
+}
+.live-strip dd {
+  margin: 0;
+  font-weight: 650;
+}
+
+/* How it works: three steps, art first. */
+.hiw {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: var(--s-9) var(--gutter);
+  border-top: 1px solid var(--line);
+  display: grid;
+  gap: var(--s-7);
+}
+.hiw h2 {
+  font-size: var(--t-2xl);
+  max-width: 22ch;
+  text-wrap: balance;
+}
+.hiw-steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--s-6);
+}
+.hiw-step {
+  display: grid;
+  align-content: start;
+  gap: var(--s-2);
+}
+.hiw-art {
+  padding: var(--s-3);
+  border-radius: var(--r-card);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  margin-bottom: var(--s-3);
+}
+.hiw-art svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.hiw-kicker {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  font-size: var(--t-sm);
+  color: var(--muted);
+}
+.hiw-n {
+  display: inline-grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 1px solid var(--line-strong);
+  font-size: var(--t-xs);
+  font-weight: 650;
+  color: var(--ink);
+}
+.hiw-step h3 {
+  font-size: var(--t-lg);
+  text-wrap: balance;
+}
+.hiw-body {
+  color: var(--ink-2);
+  max-width: 46ch;
+}
+
+/* Start where you are: three routes, each saying what you will do there. */
+.route-cards {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--s-4);
+}
+.route-card {
+  height: 100%;
+  display: grid;
+  align-content: start;
+  gap: var(--s-2);
+  padding: var(--s-5);
+  border-radius: var(--r-card);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow-1);
+  color: var(--ink);
+  text-decoration: none;
+  transition:
+    border-color var(--d-fast) var(--ease-out),
+    box-shadow var(--d-fast) var(--ease-out);
+}
+.route-card:hover {
+  border-color: var(--line-strong);
+  box-shadow: var(--shadow-2);
+}
+.route-title {
+  font-size: var(--t-lg);
+  font-weight: 650;
+}
+.route-title span {
+  display: inline-block;
+  color: var(--accent-text);
+  transition: transform var(--d-fast) var(--ease-out);
+}
+.route-card:hover .route-title span {
+  transform: translateX(3px);
+}
+.route-body {
+  color: var(--ink-2);
+  font-size: var(--t-sm);
+}
+
+@media (max-width: 900px) {
+  .hiw-steps,
+  .route-cards {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .hiw-steps {
+    gap: var(--s-7);
   }
 }

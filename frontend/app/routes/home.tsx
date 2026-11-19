@@ -3,7 +3,8 @@ import "../styles/landing.css";
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 import { SurveyMap, type MapParams } from "../components/SurveyMap";
-import { Beats } from "../components/Beats";
+import { HowItWorks } from "../components/HowItWorks";
+import { useAnalytics } from "../lib/analytics";
 import { displayPrice } from "../lib/chain";
 import { BPS, chargeRate } from "../lib/pawtom-math";
 import { usePool, useNow } from "../lib/usePool";
@@ -63,11 +64,11 @@ function Hero() {
           <Link to="/swap" className="btn btn-primary" viewTransition>
             Try a swap, no wallet needed
           </Link>
-          <a href="#how" className="text-link">
-            How it works
-          </a>
+          <Link to="/pool/new" className="btn" viewTransition>
+            Provide liquidity
+          </Link>
         </div>
-        <p className="title-foot">A Uniswap v4 hook, live on Unichain Sepolia. Drag the paw across the map.</p>
+        <p className="title-foot">A Uniswap v4 hook, live on Unichain Sepolia. Drag the paw across the map, or <a href="#how" className="text-link">see how it works</a>.</p>
       </div>
 
       <aside className="legend" aria-live="polite">
@@ -164,15 +165,55 @@ function Evidence() {
   );
 }
 
+/** The pool, live: what the hook has actually done on chain. Values wait for the read; nothing is made up. */
+function LiveStrip() {
+  const { data: pool } = usePool();
+  const { data: a } = useAnalytics();
+  const items: [string, string | null][] = [
+    ["Price now", pool ? `${fmtPrice(displayPrice(pool.u))} USDC per WETH` : null],
+    ["Swaps through the hook", a ? a.totals.swaps.toLocaleString("en-US") : null],
+    ["Paid a charge", a ? `${a.totals.charged.toLocaleString("en-US")}` : null],
+    ["Charges paid to LPs", a ? `${a.totals.chargeUsdc.toLocaleString("en-US", { maximumFractionDigits: 2 })} test USDC` : null],
+  ];
+  return (
+    <section className="live-strip" aria-label="The pool, live">
+      <dl>
+        {items.map(([k, v]) => (
+          <div key={k}>
+            <dt>{k}</dt>
+            <dd className="num">{v ?? <span className="skeleton" />}</dd>
+          </div>
+        ))}
+      </dl>
+      <Link to="/analytics" className="text-link">
+        Pool analytics
+      </Link>
+    </section>
+  );
+}
+
+const ROUTES = [
+  { to: "/swap", title: "Trade", body: "Swap test USDC and WETH. The charge is shown before you sign, and a simulation needs no wallet." },
+  { to: "/pool/new", title: "Provide liquidity", body: "Choose a price range and deposit. You earn the LP fee plus every Pawtom charge while in range." },
+  { to: "/docs/integrating", title: "Integrate", body: "Attach the hook to your own v4 pool, with the parameters and the calibration tool." },
+];
+
 function Close() {
   return (
     <section className="close" aria-labelledby="close-title">
       <h2 id="close-title">Start where you are</h2>
-      <nav className="close-links" aria-label="Next steps">
-        <Link to="/swap">Trade</Link>
-        <Link to="/pool">Provide liquidity</Link>
-        <Link to="/docs">Integrate</Link>
-      </nav>
+      <ul className="route-cards">
+        {ROUTES.map((r) => (
+          <li key={r.to}>
+            <Link to={r.to} className="route-card" viewTransition>
+              <span className="route-title">
+                {r.title} <span aria-hidden>→</span>
+              </span>
+              <span className="route-body">{r.body}</span>
+            </Link>
+          </li>
+        ))}
+      </ul>
     </section>
   );
 }
@@ -194,7 +235,8 @@ export default function Home() {
   return (
     <main className="landing">
       <Hero />
-      <Beats />
+      <LiveStrip />
+      <HowItWorks />
       <Evidence />
       <Close />
       <Footer />
