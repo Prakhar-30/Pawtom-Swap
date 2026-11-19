@@ -25,6 +25,7 @@
     "@walletconnect/ethereum-provider": "^2.26.0",
     "blurhash": "^2.0.5",
     "cmdk": "^1.1.1",
+    "marked": "^18.2.1",
     "motion": "^14.14.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",

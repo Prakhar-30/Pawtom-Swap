@@ -4,5 +4,5 @@ import type { Config } from "@react-router/dev/config";
 // theme flash), and the app routes hydrate on the client, where the wallet providers live.
 export default {
   ssr: false,
-  prerender: ["/"],
+  prerender: ["/", "/docs", "/docs/faq", "/docs/mechanism", "/docs/integrating", "/docs/contracts", "/docs/audit", "/docs/deployments"],
 } satisfies Config;
