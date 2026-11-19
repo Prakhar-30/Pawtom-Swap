@@ -1,0 +1,76 @@
+import "@fontsource-variable/schibsted-grotesk";
+import "@fontsource-variable/jetbrains-mono";
+import "./styles/base.css";
+import "./styles/shell.css";
+import "./styles/wallet.css";
+
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { useState, type ReactNode } from "react";
+import { Links, Meta, Outlet, Scripts, ScrollRestoration, isRouteErrorResponse } from "react-router";
+import type { Route } from "./+types/root";
+import { Toaster } from "sonner";
+import { TopBar } from "./components/TopBar";
+import { WalletProviders } from "./components/wallet/Providers";
+import { ConnectSheet } from "./components/wallet/ConnectSheet";
+
+// Applied before first paint, in the pre-rendered HTML: stored choice, else the OS preference. No flash.
+const THEME_SCRIPT = `try{var t=localStorage.getItem("pawtom-theme");if(t!=="light"&&t!=="dark")t=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";document.documentElement.dataset.theme=t}catch(e){}`;
+
+export const links: Route.LinksFunction = () => [{ rel: "icon", href: "/favicon.svg", type: "image/svg+xml" }];
+
+export const meta: Route.MetaFunction = () => [
+  { title: "Pawtom: swaps pay for how far they move the price" },
+  {
+    name: "description",
+    content:
+      "A Uniswap v4 hook. Swaps near the last measured price pay the LP fee; moves away pay LPs. Live on Unichain Sepolia.",
+  },
+];
+
+export function Layout({ children }: { children: ReactNode }) {
+  return (
+    <html lang="en" suppressHydrationWarning>
+      <head>
+        <meta charSet="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+        <meta name="theme-color" content="#eef1ec" media="(prefers-color-scheme: light)" />
+        <meta name="theme-color" content="#0d1412" media="(prefers-color-scheme: dark)" />
+        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+        <Meta />
+        <Links />
+      </head>
+      <body>
+        {children}
+        <ScrollRestoration />
+        <Scripts />
+      </body>
+    </html>
+  );
+}
+
+export default function App() {
+  const [client] = useState(
+    () => new QueryClient({ defaultOptions: { queries: { refetchOnWindowFocus: true, retry: 2 } } }),
+  );
+  return (
+    <QueryClientProvider client={client}>
+      <WalletProviders>
+        <TopBar />
+        <Outlet />
+        <ConnectSheet />
+        <Toaster position="bottom-center" toastOptions={{ className: "toast" }} />
+      </WalletProviders>
+    </QueryClientProvider>
+  );
+}
+
+export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
+  const notFound = isRouteErrorResponse(error) && error.status === 404;
+  return (
+    <main className="error-page">
+      <h1>{notFound ? "Nothing measured here" : "Something broke"}</h1>
+      <p>{notFound ? "This page does not exist." : "Reload the page; if it keeps happening, the RPC may be down."}</p>
+      <a href="/">Back to the pool</a>
+    </main>
+  );
+}

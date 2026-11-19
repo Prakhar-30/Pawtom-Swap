@@ -1,0 +1,790 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-11-19T00:00:00+00:00",
+  "title": "Design System: Pawtom",
+  "extensions": {
+    "colorMeta": {
+      "survey-paper": {
+        "role": "neutral",
+        "displayName": "Survey Paper",
+        "canonical": "oklch(95.4% 0.007 132)",
+        "tonalRamp": [
+          "#0b0b0a",
+          "#242523",
+          "#40433f",
+          "#60625e",
+          "#81837f",
+          "#a3a6a1",
+          "#c8cac7",
+          "#eeefed"
+        ],
+        "cssVar": "--bg",
+        "nightToken": "night-paper"
+      },
+      "paper-surface": {
+        "role": "neutral",
+        "displayName": "Paper Surface",
+        "canonical": "oklch(97.7% 0.006 129)",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#242524",
+          "#41433f",
+          "#60625e",
+          "#81837f",
+          "#a4a6a2",
+          "#c8c9c7",
+          "#eeefee"
+        ],
+        "cssVar": "--surface",
+        "nightToken": "night-surface"
+      },
+      "paper-raised": {
+        "role": "neutral",
+        "displayName": "Paper Raised",
+        "canonical": "oklch(99.3% 0.003 128)",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#252524",
+          "#414241",
+          "#616160",
+          "#828381",
+          "#a4a5a3",
+          "#c9c9c8",
+          "#eeeeee"
+        ],
+        "cssVar": "--raised",
+        "nightToken": "night-raised"
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Slate Ink",
+        "canonical": "oklch(25.0% 0.015 166)",
+        "tonalRamp": [
+          "#0a0c0b",
+          "#212624",
+          "#3b4540",
+          "#5a645f",
+          "#7a8580",
+          "#9da8a3",
+          "#c4cbc8",
+          "#ecefee"
+        ],
+        "cssVar": "--ink",
+        "nightToken": "night-ink"
+      },
+      "ink-secondary": {
+        "role": "neutral",
+        "displayName": "Ink Secondary",
+        "canonical": "oklch(38.3% 0.017 166)",
+        "tonalRamp": [
+          "#0a0c0b",
+          "#212724",
+          "#3a4540",
+          "#59645f",
+          "#798680",
+          "#9ca8a3",
+          "#c4cbc8",
+          "#ecefee"
+        ],
+        "cssVar": "--ink-2",
+        "nightToken": "night-ink-secondary"
+      },
+      "ink-muted": {
+        "role": "neutral",
+        "displayName": "Ink Muted",
+        "canonical": "oklch(49.9% 0.016 162)",
+        "tonalRamp": [
+          "#0a0c0b",
+          "#212724",
+          "#3b453f",
+          "#59645e",
+          "#7a867f",
+          "#9da8a2",
+          "#c4cbc7",
+          "#ecefed"
+        ],
+        "cssVar": "--muted",
+        "nightToken": "night-ink-muted"
+      },
+      "contour-ink": {
+        "role": "tertiary",
+        "displayName": "Sepia Contour Ink",
+        "canonical": "oklch(59.3% 0.068 66)",
+        "tonalRamp": [
+          "#100a05",
+          "#32210f",
+          "#5a3a17",
+          "#7c5936",
+          "#9f7a56",
+          "#c29d79",
+          "#dbc5af",
+          "#f7ede3"
+        ],
+        "cssVar": "--contour",
+        "nightToken": "night-contour-ink"
+      },
+      "contour-index": {
+        "role": "tertiary",
+        "displayName": "Index Contour",
+        "canonical": "oklch(45.9% 0.056 64)",
+        "tonalRamp": [
+          "#0f0a06",
+          "#302214",
+          "#563b22",
+          "#785a3f",
+          "#9b7b5f",
+          "#be9e82",
+          "#d9c5b4",
+          "#f6ede5"
+        ],
+        "cssVar": "--contour-index",
+        "nightToken": "night-contour-index"
+      },
+      "survey-blue": {
+        "role": "primary",
+        "displayName": "Survey Blue",
+        "canonical": "oklch(49.2% 0.084 228)",
+        "tonalRamp": [
+          "#030d12",
+          "#042937",
+          "#004960",
+          "#1f6a86",
+          "#468ca9",
+          "#6bb0cd",
+          "#a9d0e2",
+          "#e1f2fa"
+        ],
+        "cssVar": "--lp",
+        "nightToken": "night-survey-blue"
+      },
+      "benchmark-amber": {
+        "role": "secondary",
+        "displayName": "Benchmark Amber",
+        "canonical": "oklch(71.5% 0.138 77)",
+        "tonalRamp": [
+          "#130900",
+          "#342100",
+          "#593c05",
+          "#815805",
+          "#ac770c",
+          "#d49831",
+          "#e7c38f",
+          "#fcecd5"
+        ],
+        "cssVar": "--measure",
+        "nightToken": "night-benchmark-amber"
+      },
+      "benchmark-amber-text": {
+        "role": "secondary",
+        "displayName": "Benchmark Amber Text",
+        "canonical": "oklch(49.3% 0.105 73)",
+        "tonalRamp": [
+          "#120901",
+          "#352001",
+          "#5b3a02",
+          "#855600",
+          "#a87732",
+          "#cc9b59",
+          "#e2c49e",
+          "#faecdc"
+        ],
+        "cssVar": "--measure-text",
+        "nightToken": "night-benchmark-amber"
+      },
+      "danger": {
+        "role": "neutral",
+        "displayName": "Error Red",
+        "canonical": "oklch(51.2% 0.152 29)",
+        "tonalRamp": [
+          "#180503",
+          "#470d08",
+          "#7f0905",
+          "#a63428",
+          "#ce5849",
+          "#f47d6d",
+          "#fdb4a8",
+          "#fee9e5"
+        ],
+        "cssVar": "--danger",
+        "nightToken": "night-danger"
+      },
+      "night-paper": {
+        "role": "neutral",
+        "displayName": "Survey Paper (night)",
+        "canonical": "oklch(18.3% 0.011 176)",
+        "tonalRamp": [
+          "#0a0c0b",
+          "#222625",
+          "#3c4442",
+          "#5b6361",
+          "#7c8582",
+          "#9ea7a5",
+          "#c5cbc9",
+          "#edefee"
+        ]
+      },
+      "night-surface": {
+        "role": "neutral",
+        "displayName": "Paper Surface (night)",
+        "canonical": "oklch(21.6% 0.014 172)",
+        "tonalRamp": [
+          "#0a0c0b",
+          "#212625",
+          "#3b4541",
+          "#596460",
+          "#7a8581",
+          "#9da8a4",
+          "#c4cbc8",
+          "#ecefee"
+        ]
+      },
+      "night-raised": {
+        "role": "neutral",
+        "displayName": "Paper Raised (night)",
+        "canonical": "oklch(24.9% 0.016 169)",
+        "tonalRamp": [
+          "#0a0c0b",
+          "#212724",
+          "#3a4540",
+          "#59645f",
+          "#7a8680",
+          "#9ca8a3",
+          "#c4cbc8",
+          "#ecefee"
+        ]
+      },
+      "night-ink": {
+        "role": "neutral",
+        "displayName": "Slate Ink (night)",
+        "canonical": "oklch(93.1% 0.009 161)",
+        "tonalRamp": [
+          "#0a0b0b",
+          "#232624",
+          "#3e4440",
+          "#5d635f",
+          "#7e8480",
+          "#a0a7a3",
+          "#c6cac8",
+          "#edefee"
+        ]
+      },
+      "night-ink-secondary": {
+        "role": "neutral",
+        "displayName": "Ink Secondary (night)",
+        "canonical": "oklch(83.9% 0.013 165)",
+        "tonalRamp": [
+          "#0a0c0b",
+          "#222624",
+          "#3c4440",
+          "#5b645f",
+          "#7c8580",
+          "#9ea8a3",
+          "#c5cbc8",
+          "#edefee"
+        ]
+      },
+      "night-ink-muted": {
+        "role": "neutral",
+        "displayName": "Ink Muted (night)",
+        "canonical": "oklch(67.5% 0.016 169)",
+        "tonalRamp": [
+          "#0a0c0b",
+          "#212624",
+          "#3a4541",
+          "#596460",
+          "#7a8581",
+          "#9ca8a3",
+          "#c4cbc8",
+          "#ecefee"
+        ]
+      },
+      "night-contour-ink": {
+        "role": "tertiary",
+        "displayName": "Sepia Contour Ink (night)",
+        "canonical": "oklch(68.1% 0.074 64)",
+        "tonalRamp": [
+          "#110904",
+          "#33200d",
+          "#5c3913",
+          "#7f5832",
+          "#a27953",
+          "#c59c76",
+          "#dec4ad",
+          "#f8ece2"
+        ]
+      },
+      "night-contour-index": {
+        "role": "tertiary",
+        "displayName": "Index Contour (night)",
+        "canonical": "oklch(79.3% 0.066 67)",
+        "tonalRamp": [
+          "#100a05",
+          "#312110",
+          "#593b19",
+          "#7b5a37",
+          "#9d7b58",
+          "#c19e7a",
+          "#dbc5b0",
+          "#f6ede3"
+        ]
+      },
+      "night-survey-blue": {
+        "role": "primary",
+        "displayName": "Survey Blue (night)",
+        "canonical": "oklch(73.6% 0.094 225)",
+        "tonalRamp": [
+          "#020d13",
+          "#022a37",
+          "#03495e",
+          "#106b87",
+          "#378ead",
+          "#60b1d0",
+          "#a4d1e4",
+          "#dff2fb"
+        ]
+      },
+      "night-benchmark-amber": {
+        "role": "secondary",
+        "displayName": "Benchmark Amber Text (night)",
+        "canonical": "oklch(81.0% 0.144 79)",
+        "tonalRamp": [
+          "#120900",
+          "#332100",
+          "#573c05",
+          "#7f5906",
+          "#a9780c",
+          "#d39924",
+          "#e6c48b",
+          "#fcecd4"
+        ]
+      },
+      "night-danger": {
+        "role": "neutral",
+        "displayName": "Error Red (night)",
+        "canonical": "oklch(69.3% 0.158 27)",
+        "tonalRamp": [
+          "#190403",
+          "#480b09",
+          "#810108",
+          "#a9302a",
+          "#d0554b",
+          "#f67b6e",
+          "#fdb4ab",
+          "#ffe9e5"
+        ]
+      },
+      "hairline": {
+        "role": "neutral",
+        "displayName": "Hairline",
+        "cssVar": "--line",
+        "nightToken": "night-hairline",
+        "note": "Alpha tint of ink or its parent hue; no tonal ramp."
+      },
+      "hairline-strong": {
+        "role": "neutral",
+        "displayName": "Hairline Strong",
+        "cssVar": "--line-strong",
+        "nightToken": "night-hairline-strong",
+        "note": "Alpha tint of ink or its parent hue; no tonal ramp."
+      },
+      "graticule": {
+        "role": "neutral",
+        "displayName": "Graticule",
+        "cssVar": "--grid",
+        "nightToken": "night-graticule",
+        "note": "Alpha tint of ink or its parent hue; no tonal ramp."
+      },
+      "contour-faint": {
+        "role": "tertiary",
+        "displayName": "Faint Contour",
+        "cssVar": "--contour-faint",
+        "nightToken": "night-contour-faint",
+        "note": "Alpha tint of ink or its parent hue; no tonal ramp."
+      },
+      "survey-blue-wash": {
+        "role": "primary",
+        "displayName": "Survey Blue Wash",
+        "cssVar": "--lp-soft",
+        "nightToken": "night-survey-blue-wash",
+        "note": "Alpha tint of ink or its parent hue; no tonal ramp."
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "Hero headline in the map's title block only."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Section headings and how-it-works beat headings."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Single live readouts and facts: legend charge, evidence figures, closing links (650)."
+      },
+      "lede": {
+        "displayName": "Lede",
+        "purpose": "Hero subhead and beat sentences, Ink Secondary, max 46ch."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Default text."
+      },
+      "button": {
+        "displayName": "Button",
+        "purpose": "Button labels."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Nav links, legend body, figure captions, footer, small buttons."
+      },
+      "caption": {
+        "displayName": "Caption",
+        "purpose": "Network pill and legend key."
+      },
+      "map-label": {
+        "displayName": "Map Label",
+        "purpose": "Labels on the survey map and charts, with a 4px paper-coloured halo (paint-order stroke)."
+      },
+      "mono": {
+        "displayName": "Mono",
+        "purpose": "Addresses, hashes and code only."
+      },
+      "_numbers": {
+        "displayName": "Figures",
+        "purpose": "`.num` = font-variant-numeric: lining-nums proportional-nums (single live readouts); `.tnum` = tabular-nums lining-nums (columns, feeds, amounts in fields)."
+      }
+    },
+    "fontFaces": [
+      {
+        "family": "Pawtom Math",
+        "src": "app/assets/fonts/stix-two-math-subset.woff2",
+        "license": "OFL (STIX Two Math)",
+        "unicodeRange": "U+00B1, U+0370-03FF, U+2032-2033, U+2190-21FF, U+2200-22FF, U+2318"
+      },
+      {
+        "family": "Schibsted Grotesk Variable",
+        "src": "@fontsource-variable/schibsted-grotesk"
+      },
+      {
+        "family": "JetBrains Mono Variable",
+        "src": "@fontsource-variable/jetbrains-mono"
+      }
+    ],
+    "themes": {
+      "default": "light",
+      "selector": ":root[data-theme=\"dark\"] redefines every colour role; choice stored as localStorage 'pawtom-theme', applied by an inline script before first paint, falling back to prefers-color-scheme.",
+      "themeColor": {
+        "light": "#eef1ec",
+        "dark": "#0d1412"
+      }
+    },
+    "shadows": [
+      {
+        "name": "shadow-1",
+        "value": "0 1px 1px rgb(27 36 32 / 0.04), 0 2px 4px rgb(27 36 32 / 0.04)",
+        "night": "0 1px 1px rgb(0 0 0 / 0.2), 0 2px 4px rgb(0 0 0 / 0.2)",
+        "purpose": "Panel: every panel at rest (title block, legend, beats figure) and buttons at rest."
+      },
+      {
+        "name": "shadow-2",
+        "value": "0 1px 1px rgb(27 36 32 / 0.04), 0 4px 10px rgb(27 36 32 / 0.06), 0 16px 32px rgb(27 36 32 / 0.06)",
+        "night": "0 1px 1px rgb(0 0 0 / 0.22), 0 4px 10px rgb(0 0 0 / 0.24), 0 16px 32px rgb(0 0 0 / 0.26)",
+        "purpose": "Lift: buttons on hover; the trade handle at rest."
+      },
+      {
+        "name": "shadow-3",
+        "value": "0 2px 2px rgb(27 36 32 / 0.05), 0 8px 18px rgb(27 36 32 / 0.08), 0 28px 56px rgb(27 36 32 / 0.1)",
+        "night": "0 2px 2px rgb(0 0 0 / 0.24), 0 8px 18px rgb(0 0 0 / 0.3), 0 28px 56px rgb(0 0 0 / 0.36)",
+        "purpose": "Grab: the trade handle on hover only."
+      }
+    ],
+    "focus": {
+      "value": "outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 6px",
+      "color": "survey-blue / night-survey-blue"
+    },
+    "motion": [
+      {
+        "name": "ease-out",
+        "value": "cubic-bezier(0.23, 1, 0.32, 1)",
+        "purpose": "Default for every interactive transition."
+      },
+      {
+        "name": "ease-in-out",
+        "value": "cubic-bezier(0.77, 0, 0.175, 1)",
+        "purpose": "Skeleton shimmer only."
+      },
+      {
+        "name": "d-fast",
+        "value": "120ms",
+        "purpose": "Press scale, colour and background changes."
+      },
+      {
+        "name": "d-mid",
+        "value": "220ms",
+        "purpose": "Shadows, legend charged wash, view transitions."
+      },
+      {
+        "name": "d-slow",
+        "value": "420ms",
+        "purpose": "How-it-works beat cross-fades and step heading colour."
+      },
+      {
+        "name": "press",
+        "value": "scale(0.97) buttons, scale(0.94) icon buttons, scale(0.96) handle while dragging, scale(1.06) handle hover",
+        "purpose": "Tactile feedback."
+      },
+      {
+        "name": "cat-collapse",
+        "value": "900ms, quartic ease-out (1 - (1 - k)^4), requestAnimationFrame, restarts from the current value",
+        "purpose": "Superposed cat collapsing to the measured pose."
+      },
+      {
+        "name": "reduced-motion",
+        "value": "all animation and transition durations 1ms; cat blend jumps",
+        "purpose": "prefers-reduced-motion: reduce."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "landing-stack",
+        "value": "900px",
+        "purpose": "max-width: hero stacks (title block, 380px map, legend); beats and evidence go one column."
+      },
+      {
+        "name": "nav-collapse",
+        "value": "860px",
+        "purpose": "max-width: top nav hidden; network pill shows line 2 only."
+      },
+      {
+        "name": "map-labels",
+        "value": "600px",
+        "purpose": "max-width: secondary map labels hidden."
+      },
+      {
+        "name": "pill-dot",
+        "value": "480px",
+        "purpose": "max-width: network pill collapses to a 36px dot; top bar gutter 16px."
+      }
+    ],
+    "layout": {
+      "topbarHeight": "56px",
+      "contentMax": "1180px",
+      "gutter": "max(24px, env(safe-area-inset-left))",
+      "sectionPadding": "112px",
+      "heroHeight": "max(620px, min(calc(100dvh - 56px), 920px))"
+    },
+    "surveyMap": {
+      "graticule": "1 bp lines in --grid; every 5 bp in --line",
+      "terrain": "18 contour levels of log p = -xi^2/(2 tau) - 0.5 ln tau, tauMax = 0.07 * 1.38^k; every 4th is an index contour (1.6px, --contour-index); others 0.9px --contour at 0.75 opacity",
+      "hachures": "1px --lp verticals every 6px beyond the dead zone; opacity = charge share x fade x --hachure-max (0.38 light, 0.24 night); masked to fade at top and bottom",
+      "deadZone": "1px --ink-2, dasharray 2 5",
+      "window": "--line-strong, dasharray 6 6; w bar 2px --ink-2 solid",
+      "benchmark": "triangle M0 -14 L11 6 L-11 6 Z filled --measure with 1.5px paper stroke and a 2.2px paper pip; label 13px 650 --measure-text",
+      "tradePath": "3px --ink round cap; charged part 5px --lp; 2px --lp edge tick at the dead-zone edge",
+      "scaleBar": "two-tone 5px bar, 0 to 5 bps, --ink-2 / paper with 1px --ink-2 stroke",
+      "labels": "12px --muted with 4px paint-order stroke in --bg"
+    },
+    "glyphLadder": [
+      {
+        "maxSize": 20,
+        "render": "one filled level set (0.42)"
+      },
+      {
+        "maxSize": 32,
+        "render": "fill + one inner contour (0.75) knocked out in --glyph-inner"
+      },
+      {
+        "minSize": 33,
+        "render": "outlined level set (2.6px) + contours at 0.55/0.7/0.85/1.0, 1.6px, opacity 0.55 + 0.12i"
+      }
+    ],
+    "provenance": {
+      "directionContract": ".impeccable/surfaces/app-routes-home-tsx.md",
+      "visualWorld": "Survey contours",
+      "seed": "seed:570a580f46bc6cf5",
+      "built": [
+        "/"
+      ],
+      "specOnly": [
+        "/swap",
+        "/dashboard",
+        "/analytics",
+        "/docs",
+        "connect sheet",
+        "command menu",
+        "mobile tab bar"
+      ]
+    }
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Ink slab, one per view: the main action (\"Try a swap, no wallet needed\", \"Launch app\").",
+      "html": "<button class=\"ds-btn-primary\">Try a swap, no wallet needed</button>",
+      "css": ".ds-btn-primary{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 20px;border-radius:var(--r-control, 10px);border:1px solid var(--line-strong, rgb(27 36 32 / 0.18));font-family:var(--font-text, \"Schibsted Grotesk Variable\", ui-sans-serif, system-ui, sans-serif);font-weight:600;font-size:1rem;text-decoration:none;cursor:pointer;white-space:nowrap;box-shadow:var(--shadow-1, 0 1px 1px rgb(27 36 32 / 0.04), 0 2px 4px rgb(27 36 32 / 0.04));transition:transform 120ms cubic-bezier(0.23,1,0.32,1), box-shadow 220ms cubic-bezier(0.23,1,0.32,1), background-color 120ms cubic-bezier(0.23,1,0.32,1);background:var(--ink, #1b2420);color:var(--bg, #eef1ec);border-color:transparent;} .ds-btn-primary:hover{box-shadow:var(--shadow-2, 0 1px 1px rgb(27 36 32 / 0.04), 0 4px 10px rgb(27 36 32 / 0.06), 0 16px 32px rgb(27 36 32 / 0.06));background:color-mix(in oklab, var(--ink, #1b2420) 88%, var(--lp, #1f6a86));} .ds-btn-primary:active{transform:scale(0.97);} .ds-btn-primary:focus-visible{outline:2px solid var(--focus, #1f6a86);outline-offset:2px;}"
+    },
+    {
+      "name": "Secondary Button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Raised paper slab with a hairline border for secondary actions.",
+      "html": "<button class=\"ds-btn-secondary\">Simulate this swap</button>",
+      "css": ".ds-btn-secondary{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 20px;border-radius:var(--r-control, 10px);border:1px solid var(--line-strong, rgb(27 36 32 / 0.18));font-family:var(--font-text, \"Schibsted Grotesk Variable\", ui-sans-serif, system-ui, sans-serif);font-weight:600;font-size:1rem;text-decoration:none;cursor:pointer;white-space:nowrap;box-shadow:var(--shadow-1, 0 1px 1px rgb(27 36 32 / 0.04), 0 2px 4px rgb(27 36 32 / 0.04));transition:transform 120ms cubic-bezier(0.23,1,0.32,1), box-shadow 220ms cubic-bezier(0.23,1,0.32,1), background-color 120ms cubic-bezier(0.23,1,0.32,1);background:var(--raised, #fcfdfb);color:var(--ink, #1b2420);} .ds-btn-secondary:hover{box-shadow:var(--shadow-2, 0 1px 1px rgb(27 36 32 / 0.04), 0 4px 10px rgb(27 36 32 / 0.06), 0 16px 32px rgb(27 36 32 / 0.06));} .ds-btn-secondary:active{transform:scale(0.97);} .ds-btn-secondary:focus-visible{outline:2px solid var(--focus, #1f6a86);outline-offset:2px;}"
+    },
+    {
+      "name": "Text Link",
+      "kind": "custom",
+      "refersTo": "text-link",
+      "description": "Quiet secondary action beside a button; hairline underline darkens on hover.",
+      "html": "<a class=\"ds-text-link\" href=\"#how\">How it works</a>",
+      "css": ".ds-text-link{color:var(--ink-2, #3b4641);font-family:var(--font-text, \"Schibsted Grotesk Variable\", sans-serif);font-weight:550;text-decoration:underline;text-underline-offset:0.22em;text-decoration-thickness:1px;text-decoration-color:var(--line-strong, rgb(27 36 32 / 0.18));transition:text-decoration-color 120ms cubic-bezier(0.23,1,0.32,1);} .ds-text-link:hover{text-decoration-color:currentColor;} .ds-text-link:focus-visible{outline:2px solid var(--focus, #1f6a86);outline-offset:2px;border-radius:6px;}"
+    },
+    {
+      "name": "Top Bar",
+      "kind": "nav",
+      "refersTo": "top-bar",
+      "description": "Sticky 56px bar on solid paper with a hairline: glyph + wordmark, nav links, network pill, theme toggle, small primary button.",
+      "html": "<header class=\"ds-topbar\"><a class=\"ds-brand\" href=\"#\"><svg width=\"24\" height=\"24\" viewBox=\"0 0 100 100\" aria-hidden=\"true\"><path d=\"M35.7,15.0L37.5,14.1L40.0,13.8L42.5,14.3L43.8,15.0L45.0,15.7L47.5,17.4L47.8,17.5L50.0,18.3L52.2,17.5L52.5,17.4L55.0,15.7L56.2,15.0L57.5,14.3L60.0,13.8L62.5,14.1L64.3,15.0L65.0,15.4L66.9,17.5L67.5,18.4L68.4,20.0L69.5,22.5L70.0,23.6L70.9,25.0L72.5,26.6L74.0,27.5L75.0,27.9L77.5,29.2L78.5,30.0L80.0,31.6L80.6,32.5L81.7,35.0L82.1,37.5L82.1,40.0L81.6,42.5L80.7,45.0L80.0,46.3L79.3,47.5L77.5,50.0L77.5,50.0L75.1,52.5L75.0,52.7L72.6,55.0L72.5,55.1L70.8,57.5L70.2,60.0L70.1,62.5L70.1,65.0L70.0,65.6L69.8,67.5L69.2,70.0L68.0,72.5L67.5,73.3L66.3,75.0L65.0,76.3L63.5,77.5L62.5,78.2L60.0,79.6L59.1,80.0L57.5,80.6L55.0,81.3L52.5,81.7L50.0,81.8L47.5,81.7L45.0,81.3L42.5,80.6L40.9,80.0L40.0,79.6L37.5,78.2L36.5,77.5L35.0,76.3L33.7,75.0L32.5,73.3L32.0,72.5L30.8,70.0L30.2,67.5L30.0,65.6L29.9,65.0L29.9,62.5L29.8,60.0L29.2,57.5L27.5,55.1L27.4,55.0L25.0,52.7L24.9,52.5L22.5,50.0L22.5,50.0L20.7,47.5L20.0,46.3L19.3,45.0L18.4,42.5L17.9,40.0L17.9,37.5L18.3,35.0L19.4,32.5L20.0,31.6L21.5,30.0L22.5,29.2L25.0,27.9L26.0,27.5L27.5,26.6L29.1,25.0L30.0,23.6L30.5,22.5L31.6,20.0L32.5,18.4L33.1,17.5L35.0,15.4L35.7,15.0Z\" fill=\"currentColor\" fill-rule=\"evenodd\"/><path d=\"M36.5 20.0L37.5 19.1M37.5 19.1L40.0 18.5M40.0 18.5L42.5 19.3M42.5 19.3L43.4 20.0M56.6 20.0L57.5 19.3M57.5 19.3L60.0 18.5M60.0 18.5L62.5 19.1M62.5 19.1L63.5 20.0M34.8 22.5L35.0 22.2M35.0 22.2L36.5 20.0M43.4 20.0L45.0 21.8M45.0 21.8L45.6 22.5M54.4 22.5L55.0 21.8M55.0 21.8L56.6 20.0M63.5 20.0L65.0 22.2M65.0 22.2L65.2 22.5M34.8 22.5L34.1 25.0M45.6 22.5L46.7 25.0M54.4 22.5L53.3 25.0M65.2 22.5L65.9 25.0M34.1 25.0L33.6 27.5M46.7 25.0L47.0 27.5M53.3 25.0L53.0 27.5M65.9 25.0L66.4 27.5M33.6 27.5L32.9 30.0M47.0 27.5L46.4 30.0M53.0 27.5L53.6 30.0M66.4 27.5L67.1 30.0M26.3 32.5L27.5 32.1M27.5 32.1L30.0 31.8M30.0 31.8L32.5 30.6M32.5 30.6L32.9 30.0M44.9 32.5L45.0 32.3M45.0 32.3L46.4 30.0M53.6 30.0L55.0 32.3M55.0 32.3L55.1 32.5M67.1 30.0L67.5 30.6M67.5 30.6L70.0 31.8M70.0 31.8L72.5 32.1M72.5 32.1L73.7 32.5M22.6 35.0L25.0 32.9M25.0 32.9L26.3 32.5M42.0 35.0L42.5 34.8M42.5 34.8L44.9 32.5M55.1 32.5L57.5 34.8M57.5 34.8L58.0 35.0M73.7 32.5L75.0 32.9M75.0 32.9L77.4 35.0M21.7 37.5L22.5 35.2M22.5 35.2L22.6 35.0M37.9 37.5L40.0 36.1M40.0 36.1L42.0 35.0M58.0 35.0L60.0 36.1M60.0 36.1L62.1 37.5M77.4 35.0L77.5 35.2M77.5 35.2L78.3 37.5M21.7 37.5L21.5 40.0M37.1 40.0L37.5 38.3M37.5 38.3L37.9 37.5M62.1 37.5L62.5 38.3M62.5 38.3L62.9 40.0M78.3 37.5L78.5 40.0M21.5 40.0L22.1 42.5M37.1 40.0L36.6 42.5M62.9 40.0L63.4 42.5M78.5 40.0L77.9 42.5M22.1 42.5L22.5 43.4M22.5 43.4L23.4 45.0M36.6 42.5L35.9 45.0M63.4 42.5L64.1 45.0M76.6 45.0L77.5 43.4M77.5 43.4L77.9 42.5M23.4 45.0L25.0 46.8M25.0 46.8L26.0 47.5M34.2 47.5L35.0 46.5M35.0 46.5L35.9 45.0M64.1 45.0L65.0 46.5M65.0 46.5L65.8 47.5M74.0 47.5L75.0 46.8M75.0 46.8L76.6 45.0M26.0 47.5L27.5 48.5M27.5 48.5L30.0 49.1M30.0 49.1L32.5 48.7M32.5 48.7L34.2 47.5M65.8 47.5L67.5 48.7M67.5 48.7L70.0 49.1M70.0 49.1L72.5 48.5M72.5 48.5L74.0 47.5M46.0 55.0L47.5 54.4M47.5 54.4L50.0 54.0M50.0 54.0L52.5 54.4M52.5 54.4L54.0 55.0M42.1 57.5L42.5 57.1M42.5 57.1L45.0 55.4M45.0 55.4L46.0 55.0M54.0 55.0L55.0 55.4M55.0 55.4L57.5 57.1M57.5 57.1L57.9 57.5M42.1 57.5L40.0 60.0M57.9 57.5L60.0 60.0M38.9 62.5L40.0 60.0M40.0 60.0L40.0 60.0M60.0 60.0L60.0 60.0M60.0 60.0L61.1 62.5M38.9 62.5L38.4 65.0M61.1 62.5L61.6 65.0M38.4 65.0L38.7 67.5M61.6 65.0L61.3 67.5M38.7 67.5L39.7 70.0M61.3 67.5L60.3 70.0M39.7 70.0L40.0 70.3M40.0 70.3L42.1 72.5M57.9 72.5L60.0 70.3M60.0 70.3L60.3 70.0M42.1 72.5L42.5 72.8M42.5 72.8L45.0 74.1M45.0 74.1L47.5 74.9M47.5 74.9L48.8 75.0M51.2 75.0L52.5 74.9M52.5 74.9L55.0 74.1M55.0 74.1L57.5 72.8M57.5 72.8L57.9 72.5M48.8 75.0L50.0 75.1M50.0 75.1L51.2 75.0\" fill=\"none\" stroke=\"var(--glyph-inner, var(--bg, #eef1ec))\" stroke-width=\"5\" stroke-linecap=\"round\"/></svg><span>Pawtom</span></a><nav class=\"ds-nav\"><a class=\"ds-nav-link is-active\" href=\"#\">Swap</a><a class=\"ds-nav-link\" href=\"#\">Dashboard</a><a class=\"ds-nav-link\" href=\"#\">Analytics</a><a class=\"ds-nav-link\" href=\"#\">Docs</a></nav><div class=\"ds-pill\"><span class=\"ds-dot\"></span><span class=\"ds-pill-text\"><span>Unichain Sepolia</span><span class=\"ds-pill-age\">block 68183414</span></span></div><button class=\"ds-icon-btn\" aria-label=\"Switch theme\"><svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M20.5 14.2A8.5 8.5 0 0 1 9.8 3.5a8.5 8.5 0 1 0 10.7 10.7Z\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linejoin=\"round\"/></svg></button></header>",
+      "css": ".ds-topbar{height:56px;display:flex;align-items:center;gap:24px;padding:0 24px;background:var(--bg, #eef1ec);border-bottom:1px solid var(--line, rgb(27 36 32 / 0.1));font-family:var(--font-text, \"Schibsted Grotesk Variable\", sans-serif);color:var(--ink, #1b2420);} .ds-brand{display:inline-flex;align-items:center;gap:8px;color:inherit;text-decoration:none;font-weight:700;font-size:1.25rem;letter-spacing:-0.03em;} .ds-nav{display:flex;gap:4px;} .ds-nav-link{position:relative;padding:8px 12px;border-radius:10px;color:var(--muted, #5b6660);text-decoration:none;font-size:0.875rem;font-weight:550;transition:color 120ms cubic-bezier(0.23,1,0.32,1), background-color 120ms cubic-bezier(0.23,1,0.32,1);} .ds-nav-link:hover{color:var(--ink, #1b2420);background:var(--line, rgb(27 36 32 / 0.1));} .ds-nav-link:focus-visible{outline:2px solid var(--focus, #1f6a86);outline-offset:2px;} .ds-nav-link.is-active{color:var(--ink, #1b2420);} .ds-nav-link.is-active::after{content:\"\";position:absolute;left:12px;right:12px;bottom:2px;height:2px;border-radius:2px;background:currentColor;} .ds-pill{margin-left:auto;display:inline-flex;align-items:center;gap:8px;padding:4px 12px 4px 10px;border:1px solid var(--line, rgb(27 36 32 / 0.1));border-radius:10px;background:var(--surface, #f6f8f4);font-size:0.8125rem;line-height:1.25;} .ds-pill-text{display:flex;flex-direction:column;} .ds-pill-age{color:var(--muted, #5b6660);font-variant-numeric:lining-nums proportional-nums;} .ds-dot{width:7px;height:7px;border-radius:50%;background:var(--lp, #1f6a86);box-shadow:0 0 0 3px var(--lp-soft, rgb(31 106 134 / 0.12));} .ds-icon-btn{display:inline-grid;place-items:center;width:36px;height:36px;border-radius:10px;border:1px solid var(--line, rgb(27 36 32 / 0.1));background:var(--surface, #f6f8f4);color:var(--ink-2, #3b4641);cursor:pointer;transition:transform 120ms cubic-bezier(0.23,1,0.32,1), background-color 120ms cubic-bezier(0.23,1,0.32,1);} .ds-icon-btn:hover{background:var(--raised, #fcfdfb);color:var(--ink, #1b2420);} .ds-icon-btn:active{transform:scale(0.94);} .ds-icon-btn:focus-visible{outline:2px solid var(--focus, #1f6a86);outline-offset:2px;}"
+    },
+    {
+      "name": "Network Pill (stale)",
+      "kind": "chip",
+      "refersTo": "network-pill",
+      "description": "Freshness of chain data; stale shows muted ink and text, never amber.",
+      "html": "<div class=\"ds-pill-stale\"><span class=\"ds-dot-stale\"></span><span class=\"ds-pill-text-s\"><span>Unichain Sepolia</span><span class=\"ds-age-s\">data 40 s old</span></span></div>",
+      "css": ".ds-pill-stale{display:inline-flex;align-items:center;gap:8px;padding:4px 12px 4px 10px;border:1px solid var(--line, rgb(27 36 32 / 0.1));border-radius:10px;background:var(--surface, #f6f8f4);color:var(--ink, #1b2420);font-family:var(--font-text, \"Schibsted Grotesk Variable\", sans-serif);font-size:0.8125rem;line-height:1.25;} .ds-pill-text-s{display:flex;flex-direction:column;} .ds-age-s{color:var(--muted, #5b6660);} .ds-dot-stale{width:7px;height:7px;border-radius:50%;background:var(--muted, #5b6660);}"
+    },
+    {
+      "name": "Title Block",
+      "kind": "card",
+      "refersTo": "title-block",
+      "description": "The map's cartouche: headline, lede, actions and a footnote, set into the survey sheet.",
+      "html": "<div class=\"ds-title-block\"><h1>Swaps pay for how far they move the price.</h1><p class=\"ds-lede\">Swaps near the last measured price pay the LP fee. Moves away pay LPs.</p><p class=\"ds-foot\">A Uniswap v4 hook, live on Unichain Sepolia. Drag the paw across the map.</p></div>",
+      "css": ".ds-title-block{max-width:520px;padding:32px;display:grid;gap:16px;background:var(--surface, #f6f8f4);border:1px solid var(--line, rgb(27 36 32 / 0.1));border-radius:var(--r-card, 16px);box-shadow:var(--shadow-1, 0 1px 1px rgb(27 36 32 / 0.04), 0 2px 4px rgb(27 36 32 / 0.04));color:var(--ink, #1b2420);font-family:var(--font-text, \"Schibsted Grotesk Variable\", sans-serif);} .ds-title-block h1{margin:0;font-size:clamp(2rem, 1.2rem + 2.6vw, 3.8125rem);font-weight:650;letter-spacing:-0.035em;line-height:1.02;text-wrap:balance;} .ds-lede{margin:0;font-size:1.25rem;line-height:1.4;color:var(--ink-2, #3b4641);} .ds-foot{margin:0;padding-top:12px;border-top:1px solid var(--line, rgb(27 36 32 / 0.1));font-size:0.875rem;color:var(--muted, #5b6660);}"
+    },
+    {
+      "name": "Legend Box (charged)",
+      "kind": "card",
+      "refersTo": "legend",
+      "description": "The survey key, live: terms and values, the charge reading inset by tone (survey-blue wash when the move pays), and the map key.",
+      "html": "<aside class=\"ds-legend\"><p class=\"ds-legend-title\">Legend, live</p><dl><div><dt>Price</dt><dd>3,003.93 USDC per WETH</dd></div><div><dt>Your move</dt><dd>+12.0 bps</dd></div></dl><div class=\"ds-result\" data-charged><span class=\"ds-big\">10.9 bps</span><span>of the output goes to LPs, on top of the 4.5 bps LP fee</span></div><div class=\"ds-key\"><span><i class=\"ds-k-contour\"></i> where the price can drift</span><span><i class=\"ds-k-hachure\"></i> where a move pays</span><span><i class=\"ds-k-bench\"></i> μ, the measured price</span></div></aside>",
+      "css": ".ds-legend{width:320px;padding:24px;display:grid;gap:16px;background:var(--surface, #f6f8f4);border:1px solid var(--line, rgb(27 36 32 / 0.1));border-radius:16px;box-shadow:var(--shadow-1, 0 1px 1px rgb(27 36 32 / 0.04), 0 2px 4px rgb(27 36 32 / 0.04));font-family:var(--font-text, \"Schibsted Grotesk Variable\", sans-serif);font-size:0.875rem;color:var(--ink, #1b2420);} .ds-legend-title{margin:0;font-weight:650;letter-spacing:-0.01em;} .ds-legend dl{margin:0;display:grid;gap:8px;} .ds-legend dl div{display:flex;justify-content:space-between;gap:16px;} .ds-legend dt{color:var(--muted, #5b6660);} .ds-legend dd{margin:0;text-align:right;font-weight:550;font-variant-numeric:lining-nums proportional-nums;} .ds-result{display:grid;gap:2px;padding:12px 16px;border-radius:8px;background:var(--bg, #eef1ec);border:1px solid var(--line, rgb(27 36 32 / 0.1));color:var(--ink-2, #3b4641);transition:background-color 220ms cubic-bezier(0.23,1,0.32,1);} .ds-result[data-charged]{background:var(--lp-soft, rgb(31 106 134 / 0.12));} .ds-big{font-size:1.5625rem;font-weight:700;letter-spacing:-0.02em;color:var(--ink, #1b2420);font-variant-numeric:lining-nums proportional-nums;} .ds-result[data-charged] .ds-big{color:var(--lp, #1f6a86);} .ds-key{display:grid;gap:6px;color:var(--muted, #5b6660);font-size:0.8125rem;} .ds-key span{display:flex;align-items:center;gap:8px;} .ds-key i{display:inline-block;width:22px;height:10px;flex:none;} .ds-k-contour{border-top:1.5px solid var(--contour-index, #6e5136);border-bottom:1px solid var(--contour, #9a7652);} .ds-k-hachure{background:repeating-linear-gradient(90deg, var(--lp, #1f6a86) 0 1px, transparent 1px 4px);opacity:0.6;} .ds-k-bench{width:12px !important;height:11px !important;background:var(--measure, #d39628);clip-path:polygon(50% 0, 100% 100%, 0 100%);}"
+    },
+    {
+      "name": "Trade Handle",
+      "kind": "custom",
+      "refersTo": "trade-handle",
+      "description": "The draggable end of a trade on the survey map: a raised disc holding the Pawtom glyph; a keyboard slider.",
+      "html": "<div class=\"ds-handle\" role=\"slider\" tabindex=\"0\" aria-label=\"Trade size\" aria-valuenow=\"12\"><svg width=\"30\" height=\"30\" viewBox=\"0 0 100 100\" aria-hidden=\"true\"><path d=\"M35.7,15.0L37.5,14.1L40.0,13.8L42.5,14.3L43.8,15.0L45.0,15.7L47.5,17.4L47.8,17.5L50.0,18.3L52.2,17.5L52.5,17.4L55.0,15.7L56.2,15.0L57.5,14.3L60.0,13.8L62.5,14.1L64.3,15.0L65.0,15.4L66.9,17.5L67.5,18.4L68.4,20.0L69.5,22.5L70.0,23.6L70.9,25.0L72.5,26.6L74.0,27.5L75.0,27.9L77.5,29.2L78.5,30.0L80.0,31.6L80.6,32.5L81.7,35.0L82.1,37.5L82.1,40.0L81.6,42.5L80.7,45.0L80.0,46.3L79.3,47.5L77.5,50.0L77.5,50.0L75.1,52.5L75.0,52.7L72.6,55.0L72.5,55.1L70.8,57.5L70.2,60.0L70.1,62.5L70.1,65.0L70.0,65.6L69.8,67.5L69.2,70.0L68.0,72.5L67.5,73.3L66.3,75.0L65.0,76.3L63.5,77.5L62.5,78.2L60.0,79.6L59.1,80.0L57.5,80.6L55.0,81.3L52.5,81.7L50.0,81.8L47.5,81.7L45.0,81.3L42.5,80.6L40.9,80.0L40.0,79.6L37.5,78.2L36.5,77.5L35.0,76.3L33.7,75.0L32.5,73.3L32.0,72.5L30.8,70.0L30.2,67.5L30.0,65.6L29.9,65.0L29.9,62.5L29.8,60.0L29.2,57.5L27.5,55.1L27.4,55.0L25.0,52.7L24.9,52.5L22.5,50.0L22.5,50.0L20.7,47.5L20.0,46.3L19.3,45.0L18.4,42.5L17.9,40.0L17.9,37.5L18.3,35.0L19.4,32.5L20.0,31.6L21.5,30.0L22.5,29.2L25.0,27.9L26.0,27.5L27.5,26.6L29.1,25.0L30.0,23.6L30.5,22.5L31.6,20.0L32.5,18.4L33.1,17.5L35.0,15.4L35.7,15.0Z\" fill=\"currentColor\" fill-rule=\"evenodd\"/><path d=\"M36.5 20.0L37.5 19.1M37.5 19.1L40.0 18.5M40.0 18.5L42.5 19.3M42.5 19.3L43.4 20.0M56.6 20.0L57.5 19.3M57.5 19.3L60.0 18.5M60.0 18.5L62.5 19.1M62.5 19.1L63.5 20.0M34.8 22.5L35.0 22.2M35.0 22.2L36.5 20.0M43.4 20.0L45.0 21.8M45.0 21.8L45.6 22.5M54.4 22.5L55.0 21.8M55.0 21.8L56.6 20.0M63.5 20.0L65.0 22.2M65.0 22.2L65.2 22.5M34.8 22.5L34.1 25.0M45.6 22.5L46.7 25.0M54.4 22.5L53.3 25.0M65.2 22.5L65.9 25.0M34.1 25.0L33.6 27.5M46.7 25.0L47.0 27.5M53.3 25.0L53.0 27.5M65.9 25.0L66.4 27.5M33.6 27.5L32.9 30.0M47.0 27.5L46.4 30.0M53.0 27.5L53.6 30.0M66.4 27.5L67.1 30.0M26.3 32.5L27.5 32.1M27.5 32.1L30.0 31.8M30.0 31.8L32.5 30.6M32.5 30.6L32.9 30.0M44.9 32.5L45.0 32.3M45.0 32.3L46.4 30.0M53.6 30.0L55.0 32.3M55.0 32.3L55.1 32.5M67.1 30.0L67.5 30.6M67.5 30.6L70.0 31.8M70.0 31.8L72.5 32.1M72.5 32.1L73.7 32.5M22.6 35.0L25.0 32.9M25.0 32.9L26.3 32.5M42.0 35.0L42.5 34.8M42.5 34.8L44.9 32.5M55.1 32.5L57.5 34.8M57.5 34.8L58.0 35.0M73.7 32.5L75.0 32.9M75.0 32.9L77.4 35.0M21.7 37.5L22.5 35.2M22.5 35.2L22.6 35.0M37.9 37.5L40.0 36.1M40.0 36.1L42.0 35.0M58.0 35.0L60.0 36.1M60.0 36.1L62.1 37.5M77.4 35.0L77.5 35.2M77.5 35.2L78.3 37.5M21.7 37.5L21.5 40.0M37.1 40.0L37.5 38.3M37.5 38.3L37.9 37.5M62.1 37.5L62.5 38.3M62.5 38.3L62.9 40.0M78.3 37.5L78.5 40.0M21.5 40.0L22.1 42.5M37.1 40.0L36.6 42.5M62.9 40.0L63.4 42.5M78.5 40.0L77.9 42.5M22.1 42.5L22.5 43.4M22.5 43.4L23.4 45.0M36.6 42.5L35.9 45.0M63.4 42.5L64.1 45.0M76.6 45.0L77.5 43.4M77.5 43.4L77.9 42.5M23.4 45.0L25.0 46.8M25.0 46.8L26.0 47.5M34.2 47.5L35.0 46.5M35.0 46.5L35.9 45.0M64.1 45.0L65.0 46.5M65.0 46.5L65.8 47.5M74.0 47.5L75.0 46.8M75.0 46.8L76.6 45.0M26.0 47.5L27.5 48.5M27.5 48.5L30.0 49.1M30.0 49.1L32.5 48.7M32.5 48.7L34.2 47.5M65.8 47.5L67.5 48.7M67.5 48.7L70.0 49.1M70.0 49.1L72.5 48.5M72.5 48.5L74.0 47.5M46.0 55.0L47.5 54.4M47.5 54.4L50.0 54.0M50.0 54.0L52.5 54.4M52.5 54.4L54.0 55.0M42.1 57.5L42.5 57.1M42.5 57.1L45.0 55.4M45.0 55.4L46.0 55.0M54.0 55.0L55.0 55.4M55.0 55.4L57.5 57.1M57.5 57.1L57.9 57.5M42.1 57.5L40.0 60.0M57.9 57.5L60.0 60.0M38.9 62.5L40.0 60.0M40.0 60.0L40.0 60.0M60.0 60.0L60.0 60.0M60.0 60.0L61.1 62.5M38.9 62.5L38.4 65.0M61.1 62.5L61.6 65.0M38.4 65.0L38.7 67.5M61.6 65.0L61.3 67.5M38.7 67.5L39.7 70.0M61.3 67.5L60.3 70.0M39.7 70.0L40.0 70.3M40.0 70.3L42.1 72.5M57.9 72.5L60.0 70.3M60.0 70.3L60.3 70.0M42.1 72.5L42.5 72.8M42.5 72.8L45.0 74.1M45.0 74.1L47.5 74.9M47.5 74.9L48.8 75.0M51.2 75.0L52.5 74.9M52.5 74.9L55.0 74.1M55.0 74.1L57.5 72.8M57.5 72.8L57.9 72.5M48.8 75.0L50.0 75.1M50.0 75.1L51.2 75.0\" fill=\"none\" stroke=\"var(--glyph-inner, var(--bg, #eef1ec))\" stroke-width=\"5\" stroke-linecap=\"round\"/></svg></div>",
+      "css": ".ds-handle{--glyph-inner:var(--raised, #fcfdfb);width:56px;height:56px;display:grid;place-items:center;border-radius:50%;background:var(--raised, #fcfdfb);color:var(--ink, #1b2420);border:1px solid var(--line-strong, rgb(27 36 32 / 0.18));box-shadow:var(--shadow-2, 0 1px 1px rgb(27 36 32 / 0.04), 0 4px 10px rgb(27 36 32 / 0.06), 0 16px 32px rgb(27 36 32 / 0.06));cursor:grab;transition:transform 120ms cubic-bezier(0.23,1,0.32,1), box-shadow 220ms cubic-bezier(0.23,1,0.32,1);} .ds-handle:hover{transform:scale(1.06);box-shadow:var(--shadow-3, 0 2px 2px rgb(27 36 32 / 0.05), 0 8px 18px rgb(27 36 32 / 0.08), 0 28px 56px rgb(27 36 32 / 0.1));} .ds-handle:active{transform:scale(0.96);cursor:grabbing;} .ds-handle:focus-visible{outline:2px solid var(--focus, #1f6a86);outline-offset:2px;}"
+    },
+    {
+      "name": "Survey Map Marks",
+      "kind": "custom",
+      "refersTo": "survey-map",
+      "description": "The map vocabulary: graticule, contours (index heavier), hachures where a move pays, dotted dead zone, amber benchmark, charged trade path, scale bar.",
+      "html": "<svg class=\"ds-map\" viewBox=\"0 0 320 180\" role=\"img\" aria-label=\"Survey map marks\"><g class=\"ds-grat\"><line x1=\"40\" x2=\"40\" y1=\"30\" y2=\"170\"/><line x1=\"80\" x2=\"80\" y1=\"30\" y2=\"170\"/><line x1=\"120\" x2=\"120\" y1=\"30\" y2=\"170\"/><line x1=\"200\" x2=\"200\" y1=\"30\" y2=\"170\"/><line x1=\"240\" x2=\"240\" y1=\"30\" y2=\"170\"/><line x1=\"280\" x2=\"280\" y1=\"30\" y2=\"170\"/></g><g class=\"ds-hach\"><line x1=\"236\" x2=\"236\" y1=\"30\" y2=\"170\" style=\"opacity:.1\"/><line x1=\"242\" x2=\"242\" y1=\"30\" y2=\"170\" style=\"opacity:.16\"/><line x1=\"248\" x2=\"248\" y1=\"30\" y2=\"170\" style=\"opacity:.22\"/><line x1=\"254\" x2=\"254\" y1=\"30\" y2=\"170\" style=\"opacity:.28\"/><line x1=\"260\" x2=\"260\" y1=\"30\" y2=\"170\" style=\"opacity:.34\"/><line x1=\"266\" x2=\"266\" y1=\"30\" y2=\"170\" style=\"opacity:.38\"/></g><g class=\"ds-terrain\"><path d=\"M160 30 C120 60 110 150 110 170 M160 30 C200 60 210 150 210 170\"/><path class=\"idx\" d=\"M160 30 C135 55 130 110 160 120 C190 110 185 55 160 30\"/><path d=\"M160 30 C148 45 146 70 160 75 C174 70 172 45 160 30\"/></g><g class=\"ds-dz\"><line x1=\"122\" x2=\"122\" y1=\"30\" y2=\"170\"/><line x1=\"198\" x2=\"198\" y1=\"30\" y2=\"170\"/></g><line class=\"ds-path\" x1=\"150\" x2=\"198\" y1=\"100\" y2=\"100\"/><line class=\"ds-path-c\" x1=\"198\" x2=\"262\" y1=\"100\" y2=\"100\"/><line class=\"ds-tick\" x1=\"198\" x2=\"198\" y1=\"92\" y2=\"108\"/><circle class=\"ds-here\" cx=\"150\" cy=\"100\" r=\"4\"/><path class=\"ds-bench\" d=\"M160 16 L171 36 L149 36 Z\"/><circle class=\"ds-pip\" cx=\"160\" cy=\"29\" r=\"2.2\"/><g transform=\"translate(16 160)\"><rect class=\"ds-sb-a\" width=\"30\" height=\"5\"/><rect class=\"ds-sb-b\" x=\"30\" width=\"30\" height=\"5\"/></g></svg>",
+      "css": ".ds-map{width:320px;height:180px;background:var(--bg, #eef1ec);} .ds-grat line{stroke:var(--line, rgb(27 36 32 / 0.1));} .ds-hach line{stroke:var(--lp, #1f6a86);} .ds-terrain path{fill:none;stroke:var(--contour, #9a7652);stroke-width:0.9;opacity:0.75;} .ds-terrain path.idx{stroke:var(--contour-index, #6e5136);stroke-width:1.6;opacity:1;} .ds-dz line{stroke:var(--ink-2, #3b4641);stroke-dasharray:2 5;} .ds-path{stroke:var(--ink, #1b2420);stroke-width:3;stroke-linecap:round;} .ds-path-c{stroke:var(--lp, #1f6a86);stroke-width:5;stroke-linecap:round;} .ds-tick{stroke:var(--lp, #1f6a86);stroke-width:2;} .ds-here{fill:var(--bg, #eef1ec);stroke:var(--ink, #1b2420);stroke-width:2;} .ds-bench{fill:var(--measure, #d39628);stroke:var(--bg, #eef1ec);stroke-width:1.5;} .ds-pip{fill:var(--bg, #eef1ec);} .ds-sb-a{fill:var(--ink-2, #3b4641);stroke:var(--ink-2, #3b4641);} .ds-sb-b{fill:var(--bg, #eef1ec);stroke:var(--ink-2, #3b4641);}"
+    },
+    {
+      "name": "Skeleton",
+      "kind": "custom",
+      "refersTo": "skeleton",
+      "description": "Inline placeholder for every async value.",
+      "html": "<span class=\"ds-skeleton\"></span>",
+      "css": ".ds-skeleton{display:inline-block;width:9ch;height:0.9em;border-radius:4px;background:linear-gradient(90deg, var(--line, rgb(27 36 32 / 0.1)) 0%, var(--line-strong, rgb(27 36 32 / 0.18)) 50%, var(--line, rgb(27 36 32 / 0.1)) 100%);background-size:200% 100%;animation:ds-shimmer 1.4s cubic-bezier(0.77,0,0.175,1) infinite;vertical-align:middle;} @keyframes ds-shimmer{from{background-position:100% 0;}to{background-position:-100% 0;}} @media (prefers-reduced-motion: reduce){.ds-skeleton{animation:none;}}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Survey Sheet",
+    "overview": "The price is terrain, not a ticker. Every Pawtom surface is a sheet from a field survey: soft sage-grey paper by day, deep slate-green paper under a field lamp by night, with sepia contour ink describing where the price can drift, survey blue marking value paid to liquidity providers, and a single amber benchmark marking the price the hook last measured. The geometry is real: the contours on the landing map are the hook's own Gaussian band, computed in the browser by marching squares from live σ, and the mascot is drawn with the same machinery. Nothing on the sheet is ornament that does not also measure something.\n\nThe component language is cartographic: a title block (cartouche) set into the map at upper left, a legend box at lower right that reads the live numbers, a two-tone scale bar, a triangle benchmark, dashed boundary lines, hachures where a move starts to pay, and a hairline graticule that exists only as the map's measuring grid. Panels are paper laid on paper: a hairline border and one low shadow. Type is a single sharp grotesk (Schibsted Grotesk) with STIX supplying the Greek and maths it lacks, so σ, μ and √ read as notation, not as fallback glyphs.\n\nDensity is calm on the marketing surface and is expected to tighten on Operate surfaces (Swap, Dashboard, Analytics), where the same tokens apply and the mascot steps back. The system rejects the category's split hero (headline + swap widget + badge row), Uniswap pink and glass.",
+    "keyCharacteristics": [
+      "Survey-sheet paper in two themes; colour carries meaning, not mood.",
+      "Three semantic inks: sepia contour (probability terrain), survey blue (value to LPs), benchmark amber (the measured price).",
+      "Cartographic components: title block, legend box, scale bar, benchmark, graticule, hachures.",
+      "One sharp grotesk for everything, STIX for maths, JetBrains Mono only for addresses, hashes and code.",
+      "Flat paper with one low elevation per panel; no decorative blur.",
+      "Geometry computed, not drawn: contours, mascot and cat are level sets of Gaussian fields.",
+      "Strong ease-out motion, interruptible, fully disabled under reduced motion."
+    ],
+    "rules": [
+      {
+        "name": "The Benchmark Rule",
+        "body": "Amber means the measured price μ. It never means stale, pending, warning or error; staleness is shown in muted ink.",
+        "section": "colors"
+      },
+      {
+        "name": "The Paid-Water Rule",
+        "body": "Survey blue marks value that reaches LPs. If a mark is blue on the map or in a chart, it is money paid to liquidity providers (interaction states borrow it, never data that is not LP value).",
+        "section": "colors"
+      },
+      {
+        "name": "The Never-Red Charge Rule",
+        "body": "A charge is a transfer to LPs, not a loss: it is drawn in survey blue, never in danger red.",
+        "section": "colors"
+      },
+      {
+        "name": "The Two Figures Rule",
+        "body": "Single live readouts use lining proportional figures (`num`); tabular figures (`tnum`) are only for numbers that align in columns: tables, feeds and amounts in input fields. Schibsted's tabular digits are wide around \".\" and \",\", so a lone tabular readout looks gappy.",
+        "section": "typography"
+      },
+      {
+        "name": "The Notation Rule",
+        "body": "Greek and maths always come from the STIX subset in the same font stack, never from a system face and never from a separate font switch in markup.",
+        "section": "typography"
+      },
+      {
+        "name": "The Cartouche Rule",
+        "body": "Text panels are set into the map; the map is never boxed beside the copy.",
+        "section": "layout"
+      },
+      {
+        "name": "The Graticule Rule",
+        "body": "A grid appears only as the map's measuring graticule (1 bp lines, every 5 bp stronger), never as a decorative background pattern.",
+        "section": "layout"
+      },
+      {
+        "name": "The One Elevation Rule",
+        "body": "A panel has one elevation. Anything nested inside a panel (the legend result) is inset by tone (paper ground + hairline), never by a second shadow.",
+        "section": "elevation"
+      },
+      {
+        "name": "The No Decorative Blur Rule",
+        "body": "No backdrop-filter, glass or blurred glows. Softness is allowed only where it encodes uncertainty in data (the map's top and bottom fade of the hachures; the spec's soft band edge in the Window chart).",
+        "section": "elevation"
+      },
+      {
+        "name": "The Concentric Rule",
+        "body": "Inner radius = outer radius − padding. A 10 px control in a 16 px panel is wrong; a nested surface in a panel with an 8 px gap is 8 px.",
+        "section": "shapes"
+      }
+    ],
+    "dos": [
+      "Do use benchmark amber only for the measured price μ and its label.",
+      "Do draw any value that reaches LPs (charges, donations, Pawtom's own series) in survey blue, with its wash for grounds.",
+      "Do show staleness in muted ink with text (\"data 40 s old\").",
+      "Do use `num` (lining, proportional) for single live readouts and `tnum` (tabular) only where numbers align in columns.",
+      "Do set panels into the map as title block and legend, with a 1 px hairline and the Panel shadow (`shadow-1`).",
+      "Do keep radii concentric: 16 px panels, 10 px controls, 8 px insets.",
+      "Do compute contour geometry (terrain, glyph, cat) from Gaussian fields so it stays live and themeable.",
+      "Do halo every map label in the paper colour so lines never cross text.",
+      "Do keep the caveat beside the claims, in the same type size and ink.",
+      "Do give every animation a reduced-motion path and every async value a skeleton."
+    ],
+    "donts": [
+      "Don't use amber for stale, warning, pending or error states.",
+      "Don't colour a charge red; it is a payment to LPs.",
+      "Don't use tabular figures for a lone readout.",
+      "Don't stack a second shadow inside an elevated panel; inset by tone instead.",
+      "Don't use backdrop blur, glass or blurred glows.",
+      "Don't draw a grid as decoration; the only grid is the map graticule.",
+      "Don't draw the mascot as line art or a static illustration; it is a level set.",
+      "Don't set Greek or maths in a system face; it comes from the STIX subset.",
+      "Don't use rounded typefaces, Uniswap pink, or the split hero of headline + swap widget + badge row."
+    ]
+  }
+}

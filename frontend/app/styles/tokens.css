@@ -1,0 +1,108 @@
+/* Survey contours: a survey sheet by day, the same sheet under a field lamp by night.
+   Sepia contour ink = probability terrain; survey blue = value paid to LPs; benchmark amber = the measured price.
+   Amber means the mechanism only (never "stale", never "error"); a charge is never red. */
+
+/* Schibsted Grotesk has no Greek or maths. The browser falls back per character along the font-family list, so σ, μ, √,
+   ≥, → and ⌘ come from a 32 KB subset of STIX Two Math (OFL, licence beside the file) instead of a system face. */
+@font-face {
+  font-family: "Pawtom Math";
+  src: url("../assets/fonts/stix-two-math-subset.woff2") format("woff2");
+  font-display: swap;
+  unicode-range: U+00B1, U+0370-03FF, U+2032-2033, U+2190-21FF, U+2200-22FF, U+2318;
+}
+
+:root {
+  --font-text: "Schibsted Grotesk Variable", "Pawtom Math", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono Variable", ui-monospace, monospace;
+
+  /* type scale (1.25) */
+  --t-xs: 0.8125rem;
+  --t-sm: 0.875rem;
+  --t-md: 1rem;
+  --t-lg: 1.25rem;
+  --t-xl: 1.5625rem;
+  --t-2xl: 2.4375rem;
+  --t-3xl: 3.8125rem;
+
+  /* spacing (4 px base) */
+  --s-1: 4px;
+  --s-2: 8px;
+  --s-3: 12px;
+  --s-4: 16px;
+  --s-5: 24px;
+  --s-6: 32px;
+  --s-7: 48px;
+  --s-8: 72px;
+  --s-9: 112px;
+
+  /* radii: concentric. Inner radius = outer radius - padding. */
+  --r-card: 16px;
+  --r-control: 10px;
+  --r-chip: 999px;
+
+  /* motion: strong ease-out */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --d-fast: 120ms;
+  --d-mid: 220ms;
+  --d-slow: 420ms;
+
+  --topbar-h: 56px;
+}
+
+:root,
+:root[data-theme="light"] {
+  color-scheme: light;
+  --bg: #eef1ec;
+  --surface: #f6f8f4;
+  --raised: #fcfdfb;
+  --ink: #1b2420;
+  --ink-2: #3b4641;
+  --muted: #5b6660;
+  --line: rgb(27 36 32 / 0.1);
+  --line-strong: rgb(27 36 32 / 0.18);
+  --grid: rgb(27 36 32 / 0.055);
+  --contour: #9a7652;
+  --contour-index: #6e5136;
+  --contour-faint: rgb(154 118 82 / 0.38);
+  --lp: #1f6a86;
+  --lp-soft: rgb(31 106 134 / 0.12);
+  --hachure-max: 0.38;
+  --measure: #d39628;
+  --measure-text: #855600;
+  --measure-soft: rgb(211 150 40 / 0.16);
+  --danger: #ad3a2e;
+  --focus: #1f6a86;
+  --selection: rgb(31 106 134 / 0.2);
+  --shadow-1: 0 1px 1px rgb(27 36 32 / 0.04), 0 2px 4px rgb(27 36 32 / 0.04);
+  --shadow-2: 0 1px 1px rgb(27 36 32 / 0.04), 0 4px 10px rgb(27 36 32 / 0.06), 0 16px 32px rgb(27 36 32 / 0.06);
+  --shadow-3: 0 2px 2px rgb(27 36 32 / 0.05), 0 8px 18px rgb(27 36 32 / 0.08), 0 28px 56px rgb(27 36 32 / 0.1);
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0d1412;
+  --surface: #131c19;
+  --raised: #1a2420;
+  --ink: #e3eae6;
+  --ink-2: #c3cdc8;
+  --muted: #8e9a95;
+  --line: rgb(227 234 230 / 0.09);
+  --line-strong: rgb(227 234 230 / 0.16);
+  --grid: rgb(227 234 230 / 0.045);
+  --contour: #b98f68;
+  --contour-index: #d9b48f;
+  --contour-faint: rgb(185 143 104 / 0.34);
+  --lp: #62b6d6;
+  --lp-soft: rgb(98 182 214 / 0.14);
+  --hachure-max: 0.24;
+  --measure: #f2b544;
+  --measure-text: #f2b544;
+  --measure-soft: rgb(242 181 68 / 0.14);
+  --danger: #ee7064;
+  --focus: #62b6d6;
+  --selection: rgb(98 182 214 / 0.28);
+  --shadow-1: 0 1px 1px rgb(0 0 0 / 0.2), 0 2px 4px rgb(0 0 0 / 0.2);
+  --shadow-2: 0 1px 1px rgb(0 0 0 / 0.22), 0 4px 10px rgb(0 0 0 / 0.24), 0 16px 32px rgb(0 0 0 / 0.26);
+  --shadow-3: 0 2px 2px rgb(0 0 0 / 0.24), 0 8px 18px rgb(0 0 0 / 0.3), 0 28px 56px rgb(0 0 0 / 0.36);
+}

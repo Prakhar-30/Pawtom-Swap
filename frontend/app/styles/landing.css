@@ -1,0 +1,455 @@
+.landing {
+  --gutter: max(var(--s-5), env(safe-area-inset-left));
+}
+
+/* Hero: the sheet itself. Title block and legend are set into the map like a survey sheet's cartouche and key. */
+.hero {
+  position: relative;
+  height: max(620px, min(calc(100dvh - var(--topbar-h)), 920px));
+  border-bottom: 1px solid var(--line);
+  overflow: hidden;
+}
+.hero-map {
+  position: absolute;
+  inset: 0;
+}
+.title-block {
+  position: absolute;
+  top: var(--s-6);
+  left: var(--gutter);
+  width: min(520px, calc(100% - 2 * var(--s-5)));
+  padding: var(--s-6);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r-card);
+  box-shadow: var(--shadow-1);
+  display: grid;
+  gap: var(--s-4);
+}
+.title-block h1 {
+  font-size: clamp(2rem, 1.2rem + 2.6vw, var(--t-3xl));
+  letter-spacing: -0.035em;
+  line-height: 1.02;
+}
+.lede {
+  font-size: var(--t-lg);
+  color: var(--ink-2);
+  line-height: 1.4;
+}
+.title-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-5);
+  margin-top: var(--s-2);
+}
+.title-foot {
+  font-size: var(--t-sm);
+  color: var(--muted);
+  padding-top: var(--s-3);
+  border-top: 1px solid var(--line);
+}
+
+.legend {
+  position: absolute;
+  right: var(--gutter);
+  bottom: var(--s-6);
+  width: 320px;
+  padding: var(--s-5);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r-card);
+  box-shadow: var(--shadow-1);
+  display: grid;
+  gap: var(--s-4);
+  font-size: var(--t-sm);
+}
+.legend-title {
+  font-size: var(--t-sm);
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+.legend dl {
+  margin: 0;
+  display: grid;
+  gap: var(--s-2);
+}
+.legend dl div {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--s-4);
+}
+.legend dt {
+  color: var(--muted);
+}
+.legend dd {
+  margin: 0;
+  text-align: right;
+  font-weight: 550;
+}
+.legend-result {
+  display: grid;
+  gap: 2px;
+  padding: var(--s-3) var(--s-4);
+  border-radius: calc(var(--r-card) - var(--s-2));
+  background: var(--bg);
+  border: 1px solid var(--line);
+  color: var(--ink-2);
+  transition: background-color var(--d-mid) var(--ease-out);
+}
+.legend-result[data-charged] {
+  background: var(--lp-soft);
+}
+.legend-result[data-charged] .legend-big {
+  color: var(--lp);
+}
+.legend-big {
+  font-size: var(--t-xl);
+  font-weight: 700;
+  color: var(--ink);
+  letter-spacing: -0.02em;
+}
+.legend-key {
+  display: grid;
+  gap: 6px;
+  color: var(--muted);
+  font-size: var(--t-xs);
+}
+.legend-key span {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+}
+.legend-key i {
+  display: inline-block;
+  width: 22px;
+  height: 10px;
+  flex: none;
+}
+.k-contour {
+  border-top: 1.5px solid var(--contour-index);
+  border-bottom: 1px solid var(--contour);
+}
+.k-hachure {
+  background: repeating-linear-gradient(90deg, var(--lp) 0 1px, transparent 1px 4px);
+  opacity: 0.6;
+}
+.k-benchmark {
+  width: 12px !important;
+  height: 11px !important;
+  background: var(--measure);
+  clip-path: polygon(50% 0, 100% 100%, 0 100%);
+}
+
+/* How it works */
+.beats {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--s-8);
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: var(--s-9) var(--gutter);
+}
+.beats-figure {
+  position: sticky;
+  top: calc(var(--topbar-h) + var(--s-7));
+  align-self: start;
+  aspect-ratio: 1;
+  border-radius: var(--r-card);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow-1);
+}
+.beats-figure svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.beat-layer {
+  transition: opacity var(--d-slow) var(--ease-out);
+}
+.cat-fill {
+  fill: var(--contour-index);
+}
+.cat-outline {
+  fill: none;
+  stroke: var(--contour-index);
+  stroke-width: 2;
+}
+.cat-line {
+  fill: none;
+  stroke: var(--contour);
+  stroke-width: 1.2;
+}
+.beats-figure text {
+  font-family: var(--font-text);
+  font-size: 14px;
+  fill: var(--ink-2);
+}
+.beats-figure .sub {
+  fill: var(--muted);
+  font-size: 12px;
+}
+.band .dz,
+.flow .dz {
+  fill: var(--line);
+}
+.band .bell {
+  fill: none;
+  stroke: var(--contour-index);
+  stroke-width: 2;
+}
+.band .bell-fill {
+  fill: var(--contour-faint);
+  opacity: 0.35;
+}
+.band .axis,
+.flow .axis {
+  stroke: var(--ink-2);
+  stroke-width: 1;
+}
+.band .mu,
+.flow .mu {
+  fill: var(--measure);
+}
+.band .wbar {
+  stroke: var(--ink);
+  stroke-width: 2;
+}
+.flow .swap {
+  stroke: var(--ink-2);
+  stroke-width: 3;
+  fill: none;
+}
+.flow .swap-charged {
+  stroke: var(--lp);
+  stroke-width: 3;
+}
+.flow .donate {
+  stroke: var(--lp);
+  stroke-width: 2;
+  fill: none;
+  stroke-dasharray: 4 5;
+}
+.flow .lp {
+  fill: var(--lp-soft);
+  stroke: var(--lp);
+}
+.flow .lp-label {
+  fill: var(--lp);
+  font-weight: 600;
+}
+.beats-steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 32vh;
+  padding-block: 12vh 30vh;
+}
+.beats-steps li {
+  display: grid;
+  gap: var(--s-3);
+}
+.beats-steps li h3 {
+  color: var(--muted);
+  transition: color var(--d-slow) var(--ease-out);
+}
+.beats-steps li[data-active] h3 {
+  color: var(--ink);
+}
+.beats-steps h3 {
+  font-size: var(--t-2xl);
+  letter-spacing: -0.03em;
+}
+.beats-steps p {
+  font-size: var(--t-lg);
+  color: var(--ink-2);
+  max-width: 46ch;
+}
+
+/* Evidence */
+.evidence {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: var(--s-9) var(--gutter);
+  border-top: 1px solid var(--line);
+  display: grid;
+  gap: var(--s-7);
+}
+.evidence h2,
+.close h2 {
+  font-size: var(--t-2xl);
+  max-width: 22ch;
+}
+.evidence-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  gap: var(--s-8);
+  align-items: start;
+}
+.chart {
+  margin: 0;
+  display: grid;
+  gap: var(--s-3);
+}
+.chart svg {
+  width: 100%;
+  height: auto;
+}
+.chart text {
+  font-family: var(--font-text);
+  font-size: 12px;
+  fill: var(--muted);
+}
+.chart-grid line {
+  stroke: var(--line);
+}
+.series-other {
+  fill: none;
+  stroke: var(--ink-2);
+  stroke-width: 2;
+  stroke-dasharray: 5 4;
+}
+.series-pawtom {
+  stroke: var(--lp);
+  stroke-width: 3;
+}
+.chart .series-label {
+  fill: var(--ink-2);
+  font-weight: 600;
+}
+.chart .series-label.pawtom {
+  fill: var(--lp);
+}
+.chart figcaption {
+  color: var(--muted);
+  font-size: var(--t-sm);
+}
+.evidence-facts {
+  display: grid;
+  gap: var(--s-6);
+}
+.fact {
+  display: grid;
+  gap: var(--s-1);
+  padding-top: var(--s-4);
+  border-top: 1px solid var(--line);
+}
+.fact p:last-child {
+  color: var(--ink-2);
+}
+.fact-num {
+  font-size: var(--t-xl);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+.fact-caveat .fact-num {
+  color: var(--ink);
+}
+.evidence-more a {
+  font-weight: 600;
+}
+
+/* Close */
+.close {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: var(--s-8) var(--gutter) var(--s-9);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: space-between;
+  gap: var(--s-6);
+  border-top: 1px solid var(--line);
+}
+.close-links {
+  display: flex;
+  gap: var(--s-6);
+}
+.close-links a {
+  font-size: var(--t-xl);
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  text-decoration: underline;
+  text-decoration-color: var(--line-strong);
+}
+.close-links a:hover {
+  text-decoration-color: currentColor;
+}
+
+.footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--s-4);
+  padding: var(--s-6) var(--gutter) calc(var(--s-6) + env(safe-area-inset-bottom));
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: var(--t-sm);
+}
+.footer nav {
+  display: flex;
+  gap: var(--s-5);
+}
+
+@media (max-width: 900px) {
+  .hero {
+    height: auto;
+    display: grid;
+  }
+  .hero-map {
+    position: relative;
+    height: 380px;
+    order: 2;
+  }
+  .title-block {
+    padding: var(--s-5);
+    gap: var(--s-3);
+  }
+  .title-block h1 {
+    font-size: 2rem;
+  }
+  .lede {
+    font-size: var(--t-md);
+  }
+  .title-foot,
+  .legend-key,
+  .legend-title {
+    display: none;
+  }
+  .title-block {
+    position: relative;
+    top: auto;
+    left: auto;
+    margin: var(--s-5) var(--s-5) 0;
+    width: auto;
+    order: 1;
+  }
+  .legend {
+    position: relative;
+    right: auto;
+    bottom: auto;
+    margin: 0 var(--s-5) var(--s-5);
+    width: auto;
+    order: 3;
+  }
+  .beats {
+    grid-template-columns: 1fr;
+    gap: var(--s-6);
+  }
+  .beats-figure {
+    top: calc(var(--topbar-h) + var(--s-3));
+    max-width: 360px;
+    width: 100%;
+    margin: 0 auto;
+    z-index: 2;
+  }
+  .beats-steps {
+    gap: 40vh;
+  }
+  .evidence-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
