@@ -341,3 +341,11 @@ h3:hover .anchor {
     white-space: nowrap;
   }
 }
+@media (max-width: 400px) {
+  .docs-badge {
+    display: none;
+  }
+  .docs-header-right {
+    gap: var(--s-2);
+  }
+}

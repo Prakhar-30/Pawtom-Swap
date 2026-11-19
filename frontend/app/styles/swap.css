@@ -659,3 +659,23 @@
     min-height: 32px;
   }
 }
+.charge-block {
+  grid-template-columns: minmax(0, 1fr);
+}
+.charge-block > * {
+  min-width: 0;
+}
+/* Wider screens too: if the card is taller than the viewport (a landscape phone, a short laptop), the action still
+   stays in reach at the bottom edge. With room to spare, sticky does nothing. */
+@media (min-width: 769px) {
+  .swap-actions {
+    position: sticky;
+    bottom: 0;
+    z-index: 2;
+    padding-bottom: var(--s-2);
+    background: linear-gradient(to bottom, transparent, var(--surface) var(--s-3));
+  }
+}
+.meter {
+  grid-template-columns: minmax(0, 1fr);
+}

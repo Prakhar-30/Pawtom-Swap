@@ -539,3 +539,19 @@ a.pos-row:hover {
     width: 100%;
   }
 }
+/* Short screens: the gate's actions must be on the first screen, so the art steps aside. */
+@media (max-height: 640px), (max-width: 360px) {
+  .portfolio-gate {
+    margin-top: 0;
+    padding: var(--s-5) var(--s-4);
+  }
+  .portfolio-gate > svg,
+  .portfolio-gate > figure,
+  .portfolio-gate > .pawtom-scene {
+    display: none;
+  }
+}
+/* The handles span the plot's height: keep the whole chart within one screen on short (landscape) viewports. */
+.range-chart svg {
+  max-height: max(200px, calc(100dvh - var(--topbar-h) - 96px));
+}

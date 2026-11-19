@@ -453,3 +453,23 @@
   }
 }
 
+
+/* Narrow screens: the stacked hero is one column that may shrink below the map's intrinsic width. */
+@media (max-width: 900px) {
+  .hero {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.close-links {
+  flex-wrap: wrap;
+  row-gap: var(--s-3);
+}
+@media (max-width: 400px) {
+  .title-block,
+  .legend {
+    margin-inline: var(--s-4);
+  }
+  .close-links a {
+    font-size: var(--t-lg);
+  }
+}
