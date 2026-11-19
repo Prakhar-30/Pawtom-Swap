@@ -8,6 +8,7 @@ import { EXPLORER } from "../lib/contracts";
 import { resolveAddress, useMyPositions, useMySwaps, type MySwap } from "../lib/dashboard";
 import { formatAmount } from "../lib/quote";
 import { usePool } from "../lib/usePool";
+import { useUrlState } from "../lib/urlState";
 import { PawtomEmpty } from "../components/art/Scenes";
 import { PositionRow, PositionSkeleton } from "../components/pool/PositionRow";
 import { useConnect } from "../components/wallet/Providers";
@@ -137,7 +138,9 @@ export default function Portfolio() {
   const { data: pool } = usePool();
   const swaps = useMySwaps(address);
   const positions = useMyPositions(address, pool?.tick, pool?.liquidity);
-  const [chargedOnly, setChargedOnly] = useState(false);
+  const [filter, setFilter] = useUrlState("swaps", "all", ["all", "charged"] as const);
+  const chargedOnly = filter === "charged";
+  const setChargedOnly = (v: boolean) => setFilter(v ? "charged" : "all");
   const { address: me } = useAccount();
 
   if (!raw) return <Empty />;

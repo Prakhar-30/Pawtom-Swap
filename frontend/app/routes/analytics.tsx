@@ -2,12 +2,12 @@ import "../styles/pool.css";
 import "../styles/analytics.css";
 
 import * as Tabs from "@radix-ui/react-tabs";
-import { useState } from "react";
 import { PriceChart, SigmaChart } from "../components/analytics/PriceChart";
 import { EXPLORER } from "../lib/contracts";
 import { displayPrice } from "../lib/chain";
 import { summarize, useAnalytics, type PoolSwap, type Remeasure } from "../lib/analytics";
 import { useNow, usePool } from "../lib/usePool";
+import { useUrlState } from "../lib/urlState";
 
 export const meta = () => [{ title: "Analytics on Pawtom" }];
 
@@ -127,7 +127,8 @@ export default function AnalyticsPage() {
   const { data: a, isLoading, isError, isFetching, dataUpdatedAt } = useAnalytics();
   const { data: pool } = usePool();
   const now = useNow();
-  const [range, setRange] = useState<(typeof RANGES)[number][0]>("All");
+  const [range, setRange] = useUrlState("range", "All", ["24h", "7d", "All"] as const);
+  const [view, setView] = useUrlState("view", "who", ["who", "sigma", "big", "log"] as const);
   const age = dataUpdatedAt ? Math.max(0, now - Math.floor(dataUpdatedAt / 1000)) : null;
   const span = RANGES.find((r) => r[0] === range)![1];
   const from = now - span;
@@ -200,7 +201,7 @@ export default function AnalyticsPage() {
 
           {a ? (
             <section className="panel" aria-label="Details">
-              <Tabs.Root defaultValue="who" className="an-tabs">
+              <Tabs.Root value={view} onValueChange={(v) => setView(v as typeof view)} className="an-tabs">
                 <Tabs.List className="tabs-list" aria-label="Detail views">
                   <Tabs.Trigger value="who" className="tab">Who pays</Tabs.Trigger>
                   <Tabs.Trigger value="sigma" className="tab">Volatility</Tabs.Trigger>

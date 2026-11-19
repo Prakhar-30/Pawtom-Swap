@@ -8,6 +8,7 @@ import { displayPrice } from "../lib/chain";
 import { fullRange } from "../lib/liquidity";
 import { SPACING, priceAtTick, priceRangeForTicks, ticksForPriceRange, useLiquidityBands } from "../lib/pool";
 import { usePool } from "../lib/usePool";
+import { useUrlState } from "../lib/urlState";
 
 export const meta = () => [{ title: "New position on Pawtom" }];
 
@@ -49,7 +50,13 @@ export default function NewPosition() {
   const bandsQ = useLiquidityBands();
   const bands = bandsQ.data ?? [];
   const bandStatus = bandsQ.data ? "ready" : bandsQ.isError || bandsQ.failureCount > 0 ? "error" : "loading";
-  const [preset, setPreset] = useState<string>("common");
+  // Named presets live in the URL (?range=wide); a hand-dragged range is local and clears the parameter.
+  const [urlPreset, setUrlPreset] = useUrlState("range", "common", ["narrow", "common", "wide", "full"] as const);
+  const [preset, setPresetState] = useState<string>(urlPreset);
+  const setPreset = (k: string) => {
+    setPresetState(k);
+    setUrlPreset(k === "custom" ? "common" : (k as typeof urlPreset));
+  };
   const [range, setRange] = useState<{ lower: number; upper: number } | null>(null);
 
   // Apply a preset around the current price.
