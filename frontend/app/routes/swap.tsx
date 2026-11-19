@@ -156,7 +156,16 @@ export default function SwapPage() {
   });
   const quote = amount && amount > 0n ? q.data : undefined;
   const quoteAge = q.dataUpdatedAt && quote ? Math.max(0, now - Math.floor(q.dataUpdatedAt / 1000)) : null;
-  const quoteError = q.isError ? "No quote: the amount is larger than the pool can fill in its range." : null;
+  // Say why an entered amount can't be quoted, instead of leaving "Enter an amount" with a number in the field.
+  const typedToken = exactIn ? tokenIn : tokenOut;
+  const typed = deferred.trim().replace(/,/g, "");
+  const inputError =
+    typed && amount === null && /^\d*\.\d+$/.test(typed) && typed.split(".")[1].length > typedToken.decimals
+      ? `${typedToken.symbol} has ${typedToken.decimals} decimal places; that amount is too precise.`
+      : typed && amount === 0n
+        ? "Enter an amount above zero."
+        : null;
+  const quoteError = inputError ?? (q.isError ? "No quote: the amount is larger than the pool can fill in its range." : null);
 
   const flip = () => {
     const apply = () => {
