@@ -196,7 +196,7 @@ components:
 > `base.css`, `shell.css`, `landing.css`, `app/components/SurveyMap.tsx`, `Beats.tsx`, `PawGlyph.tsx`, `TopBar.tsx`,
 > `app/lib/contours.ts`). They are **normative for every page**, built or not; where the v3 spec disagrees on a visual
 > matter, the built system wins and the spec carries a "Built" note. **Spec only (not built yet):** Swap, Dashboard,
-> Analytics, Docs, the Connect sheet and wallet stack, the command menu, the mobile tab bar and sheets. Their layout and
+> Analytics, Docs, the command menu, the mobile tab bar and sheets. Their layout and
 > UX decisions are preserved unchanged in sections 0 to 8 after the canonical sections.
 > Direction contract: `.impeccable/surfaces/app-routes-home-tsx.md`, visual world "Survey contours" (seed:570a580f46bc6cf5).
 
@@ -499,11 +499,8 @@ v1 was drafted from market research, then argued against by a separate critic th
 bencium, uizze-ui, shadcn-ui). v2 adopted its fixes except where marked; v3 adopts its second and third rounds; the third round found no S1 and one S2 (faucet abuse), now fixed. Tags show which rule drove a decision.
 
 Stack: Vite 8 + React 19 + TypeScript; React Router 7 **framework mode** with `prerender` for `/` and `/docs/*`;
-wallet providers (wagmi, Privy, solariskit) render client-only to avoid hydration mismatch; spike result: `@privy-io/wagmi`'s
-sync replaces every wagmi connector with Privy's own (`connectors.setState`), which would wipe solariskit's wallets, so
-it is **not used**; a small Pawtom bridge appends the Privy embedded wallet's EIP-1193 provider as one extra `injected`
-connector (`id: "privy"`) and connects it after social login, leaving solariskit's connectors intact; email OTP uses Privy headless `useLoginWithEmail` so the input can
-carry `autocomplete="one-time-code"`; solariskit (wagmi 3) for wallets + Privy for X / Google / email; TanStack Query
+wallets: solariskit on wagmi 3 (browser wallets, WalletConnect, Base), no social login (owner decision: Pawtom is a DeFi
+venue, not a social app; Privy was built, then removed); TanStack Query
 (stale-while-revalidate); React Router 7 (view transitions); Motion (interruptible springs); cmdk; sonner; vaul; Radix
 primitives. Supabase arrives with the backend (indexer + profiles).
 Chain: Unichain Sepolia (1301). Hook v6 `0x4c252FC4735909D935e1BdD29C82ab3E130510c4`, PoolManager
@@ -533,15 +530,14 @@ never claims to detect informed traders.
 
   > **Built:** two lines ("Unichain Sepolia" / "block N") beside a survey-blue live dot; when data is older than 20 s or the read fails, the dot turns muted and line 2 reads "data N s old". The "Testnet" mark and the clock icon are not built yet. Amber never appears here (The Benchmark Rule).
 
-- **Connect** opens one sheet: social row first (X, Google, email via Privy, email OTP with `autocomplete="one-time-code"`),
-  then external wallets (solariskit list). Privy's embedded wallet is bridged into the same wagmi 3 config, so every
-  hook downstream sees one account. Connected: avatar (polycon) + short address; menu: copy, explorer, dashboard,
-  disconnect.
-- **No wallet gate anywhere.** Every page renders from public RPC + indexer. A write action opens the Connect sheet in
+- **Connect** opens solariskit's wallet list directly (browser wallets, WalletConnect, Base). No social login: the
+  owner decided against it (a DeFi venue, not a social app). Connected: short address; menu: copy, dashboard, an
+  explorer submenu (safe-triangle aiming), disconnect.
+- **No wallet gate anywhere.** Every page renders from public RPC + indexer. A write action opens the wallet list in
   place and resumes the exact action after connecting (amount, tokens preserved).
-- **Gas for social wallets** [critic S1]: "Get test ETH and tokens" is one action backed by a rate-limited serverless
+- **Test gas and tokens** [critic S1]: "Get test ETH and tokens" is one action backed by a rate-limited serverless
   drip (Vercel function, funded burner): 0.001 ETH + test USDC/WETH once per address, idempotency key = address.
-  Abuse limits [critic round 3]: only requests carrying a Privy auth token verified server-side, max 3 per IP per day,
+  Abuse limits [critic round 3]: a signed message from the address (proves control), max 3 per IP per day,
   skip addresses already holding ≥ 0.0005 ETH; when the drip wallet runs low the button reads "Faucet empty, try
   Simulate" so it never dead-ends. Built
   as the first backend piece, right after the frontend. Until it ships, and for anyone who never connects, every swap
@@ -653,7 +649,7 @@ Desktop ≥ 1200 px: swap card (440 px) left-centre, **Mechanism panel** right. 
 - **Your swaps** table: time, pair, in, out, charge (bps + amount), tx; filters (pair, charged only); clearing filters
   gives an undo toast. Histogram of your charges only above 20 swaps.
 - **Your liquidity**: positions in Pawtom pools: range bar vs current price, in-range state, fees + charges received;
-  Add / Remove → Connect sheet if needed.
+  Add / Remove → the wallet list if needed.
 - Saved addresses (watchlist) with undo on remove.
 
 ## 5. Analytics (`/analytics`), platform
@@ -696,8 +692,8 @@ ease-out `cubic-bezier(.23,1,.32,1)` · masked scroll edges (`mask-image` gradie
 (0.97 scale, 100 ms) · interruptible animations (Motion springs, never CSS keyframes for interaction) · reduced motion
 respected · 44 px hit targets · safe-area insets · skeleton loaders · optimistic updates · undo toasts (slippage,
 filters, watchlist; never for transactions, which cannot be undone) · SWR everywhere · pre-render landing and
-docs · BlurHash for raster images (Privy/X avatars, token logos, OG images) · view transitions between routes and for the token chip · swipe-to-dismiss sheets ·
-predictive back · one-time-code autofill · idempotency keys (tx submit, Supabase writes) · safe-triangle submenus.
+docs · BlurHash for raster images (token logos, OG images) · view transitions between routes and for the token chip · swipe-to-dismiss sheets ·
+predictive back · idempotency keys (tx submit, Supabase writes) · safe-triangle submenus.
 
 > **Built status of the checklist (landing):** built: optical centring of the handle glyph, concentric radii, alpha
 > borders, layered shadows, balanced headlines, strong ease-out, tactile buttons (built at 120 ms, `--d-fast`, rather

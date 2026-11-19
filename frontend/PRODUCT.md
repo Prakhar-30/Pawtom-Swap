@@ -10,7 +10,7 @@ web
 
 ## Stack
 
-Owner-chosen: Vite + React (TypeScript); wallet connection with solariskit, social login (X, Google, email) with Privy;
+Owner-chosen: Vite + React (TypeScript); wallet connection with solariskit (no social login: a DeFi venue, not a social app);
 Supabase for the database (backend phase). Deployed on Vercel from this repository (`frontend/`). React Router 7
 framework mode for pre-rendering is our recommendation within the owner's Vite choice.
 
@@ -44,7 +44,7 @@ wallets only for writing. Mostly desktop for judges and integrators, but the swa
   indexer exists.
 - No USD prices: test tokens have no market value.
 - The connect-wallet step must never block viewing anything.
-- Test gas and tokens for social-login wallets come from a rate-limited drip (backend phase); "Simulate this swap" covers
+- Test gas and tokens for new wallets come from a rate-limited drip (backend phase); "Simulate this swap" covers
   everyone until then.
 
 ## Brand Commitments
@@ -57,7 +57,7 @@ wallets only for writing. Mostly desktop for judges and integrators, but the swa
   shadows, balanced headlines, origin-aware popovers, strong ease-out, masked scroll edges, tactile buttons, skeletons,
   optimistic updates, command menu, shortcut hints, undo toasts, stale-while-revalidate, pre-rendering, BlurHash, view
   transitions, swipe-to-dismiss sheets, interruptible animations, predictive back, hit slop, safe-area insets,
-  one-time-code autofill, continuous corners, idempotency keys, safe-triangle menus) applies everywhere.
+  continuous corners, idempotency keys, safe-triangle menus) applies everywhere.
 
 ## Evidence on Hand
 
