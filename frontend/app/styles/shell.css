@@ -350,3 +350,11 @@
   padding: var(--s-4) 0;
   color: var(--ink-2);
 }
+
+/* Route changes cross-fade the page, but the top bar stays put: it is the same on every page. */
+.topbar {
+  view-transition-name: topbar;
+}
+::view-transition-group(topbar) {
+  animation: none;
+}

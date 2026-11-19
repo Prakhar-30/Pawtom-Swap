@@ -221,7 +221,7 @@ export default function Portfolio() {
         ) : (
           <ul className="pos-list" aria-label="Positions">
             {pos.map((p) => (
-              <PositionRow key={p.tokenId.toString()} p={p} pool={pool} />
+              <PositionRow key={p.tokenId.toString()} p={p} pool={pool} owner={address} />
             ))}
           </ul>
         )}

@@ -3,6 +3,7 @@ import "../styles/swap.css";
 import * as Tabs from "@radix-ui/react-tabs";
 import { useQuery } from "@tanstack/react-query";
 import { memo, useDeferredValue, useEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { useSearchParams } from "react-router";
 import { SurveyMap } from "../components/SurveyMap";
 import { SwapButton } from "../components/swap/SwapButton";
@@ -158,10 +159,16 @@ export default function SwapPage() {
   const quoteError = q.isError ? "No quote: the amount is larger than the pool can fill in its range." : null;
 
   const flip = () => {
-    setTokenIn(tokenOut);
-    setExactIn(true);
-    setText(quote ? formatAmount(exactIn ? quote.amountOut : quote.amountIn, tokenOut.decimals) : text);
-    setSimulated(null);
+    const apply = () => {
+      setTokenIn(tokenOut);
+      setExactIn(true);
+      setText(quote ? formatAmount(exactIn ? quote.amountOut : quote.amountIn, tokenOut.decimals) : text);
+      setSimulated(null);
+    };
+    // The token chips carry view-transition names, so flipping moves USDC and WETH past each other.
+    const doc = document as Document & { startViewTransition?: (cb: () => void) => unknown };
+    if (doc.startViewTransition && !matchMedia("(prefers-reduced-motion: reduce)").matches) doc.startViewTransition(() => flushSync(apply));
+    else apply();
   };
 
   // The map and the card are one control: dragging the paw sets the amount that moves the price that far.
