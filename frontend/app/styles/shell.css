@@ -308,3 +308,10 @@
     inset: -10px -6px;
   }
 }
+/* The narrowest phones: the glyph alone carries the brand (the link keeps its "Pawtom home" name), so the 44px
+   controls fit. */
+@media (max-width: 360px) {
+  .wordmark {
+    display: none;
+  }
+}

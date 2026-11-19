@@ -257,10 +257,7 @@
 .meter-label {
   color: var(--ink-2);
   font-weight: 550;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  min-width: 0; /* one line where it fits; wraps (never truncates) on the narrowest phones */
 }
 .meter-scale > span:last-child {
   white-space: nowrap;
