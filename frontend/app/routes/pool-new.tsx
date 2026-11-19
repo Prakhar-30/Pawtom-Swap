@@ -110,6 +110,7 @@ export default function NewPosition() {
             lower={isFull ? pool.tick - 20000 : range.lower}
             upper={isFull ? pool.tick + 20000 : range.upper}
             status={bandStatus}
+            onRetry={() => bandsQ.refetch()}
             onChange={custom}
           />
           <p className="panel-foot">

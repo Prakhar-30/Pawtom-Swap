@@ -111,6 +111,7 @@ export default function PositionPage() {
             lower={pos.lower}
             upper={pos.upper}
             status={bandStatus}
+            onRetry={() => bandsQ.refetch()}
           />
         </section>
         <div className="pp-side">

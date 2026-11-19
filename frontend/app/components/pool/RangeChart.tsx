@@ -16,12 +16,14 @@ type Props = {
   height?: number;
   /** The liquidity history could not be read (yet): say so instead of drawing an empty pool. */
   status?: "loading" | "error" | "ready";
+  /** Retry reading the liquidity history now. */
+  onRetry?: () => void;
 };
 
 const W = 640;
 const fmt = (p: number) => (p >= 1000 ? p.toLocaleString("en-US", { maximumFractionDigits: 0 }) : p.toPrecision(4));
 
-export function RangeChart({ bands, currentTick, muTick, deadZoneTicks, lower, upper, onChange, height = 260, status = "ready" }: Props) {
+export function RangeChart({ bands, currentTick, muTick, deadZoneTicks, lower, upper, onChange, height = 260, status = "ready", onRetry }: Props) {
   const H = height;
   const padB = 28;
   const plotH = H - padB - 16;
@@ -124,7 +126,7 @@ export function RangeChart({ bands, currentTick, muTick, deadZoneTicks, lower, u
         {handle("lower", xr, "Maximum price handle")}
         {status !== "ready" ? (
           <text x={W / 2} y={plotH / 2 + 8} textAnchor="middle" className="rc-status">
-            {status === "loading" ? "Reading the pool's liquidity…" : "Liquidity data unavailable right now; retrying"}
+            {status === "loading" ? "Reading the pool's liquidity…" : "Couldn’t read the liquidity history yet"}
           </text>
         ) : null}
         <text x={x(currentTick)} y={H - 4} textAnchor="middle" className="rc-label-now">
@@ -136,6 +138,11 @@ export function RangeChart({ bands, currentTick, muTick, deadZoneTicks, lower, u
           <i className="k-range" /> your range <i className="k-dz" /> dead zone around μ <i className="k-bar" /> liquidity
         </span>
         <span className="rc-zoom">
+          {status === "error" && onRetry ? (
+            <button type="button" className="btn btn-sm" onClick={onRetry}>
+              Try again
+            </button>
+          ) : null}
           <button type="button" className="icon-btn" aria-label="Zoom out" onClick={() => setZoom((z) => Math.max(0.25, z / 1.6))}>
             −
           </button>

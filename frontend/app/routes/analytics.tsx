@@ -3,6 +3,7 @@ import "../styles/analytics.css";
 
 import * as Tabs from "@radix-ui/react-tabs";
 import { PriceChart, SigmaChart } from "../components/analytics/PriceChart";
+import { LoadError } from "../components/LoadError";
 import { EXPLORER } from "../lib/contracts";
 import { displayPrice } from "../lib/chain";
 import { summarize, useAnalytics, type PoolSwap, type Remeasure } from "../lib/analytics";
@@ -134,7 +135,9 @@ function DataAge({ updatedAt, refreshing }: { updatedAt: number; refreshing: boo
 }
 
 export default function AnalyticsPage() {
-  const { data: a, isLoading, isError, isFetching, dataUpdatedAt } = useAnalytics();
+  const { data: a, isLoading, isError, isFetching, dataUpdatedAt, refetch, failureCount } = useAnalytics();
+  // Say so after the first failed read, while the automatic retries continue.
+  const failed = !a && (isError || failureCount > 0);
   const { data: pool } = usePool();
   // The range is anchored to when the data was read, not to a ticking clock.
   const now = Math.floor((dataUpdatedAt || Date.now()) / 1000);
@@ -198,8 +201,8 @@ export default function AnalyticsPage() {
         ) : null}
       </section>
 
-      {isError && !a ? (
-        <p className="panel-empty">Could not read the pool's history from Blockscout. It retries on its own.</p>
+      {failed ? (
+        <LoadError what="the pool’s history from Blockscout" onRetry={() => refetch({ cancelRefetch: true })} />
       ) : (
         <>
           <section className="panel chart-panel" aria-labelledby="price-title" data-stale={(isFetching && !!a) || undefined}>

@@ -341,3 +341,12 @@
   box-shadow: none;
   transform: none;
 }
+
+/* A failed read: the sentence, then the next step. */
+.load-error {
+  display: grid;
+  gap: var(--s-2);
+  justify-items: start;
+  padding: var(--s-4) 0;
+  color: var(--ink-2);
+}
