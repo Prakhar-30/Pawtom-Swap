@@ -85,10 +85,10 @@ function SettingsPopover({ slippage, onSlippage }: { slippage: Slippage; onSlipp
     <Popover.Root>
       <Popover.Trigger asChild>
         <button type="button" className="icon-btn" aria-label="Swap settings" title="Settings">
-          <svg width="17" height="17" viewBox="0 0 24 24" aria-hidden>
-            <path d="M4 7h10M18 7h2M4 17h4M12 17h8" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" />
-            <circle cx="16" cy="7" r="2.2" fill="none" stroke="currentColor" strokeWidth="1.7" />
-            <circle cx="10" cy="17" r="2.2" fill="none" stroke="currentColor" strokeWidth="1.7" />
+          <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden>
+            <path d="M4 7h10M18 7h2M4 17h4M12 17h8" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+            <circle cx="16" cy="7" r="2.2" fill="none" stroke="currentColor" strokeWidth="1.8" />
+            <circle cx="10" cy="17" r="2.2" fill="none" stroke="currentColor" strokeWidth="1.8" />
           </svg>
         </button>
       </Popover.Trigger>
@@ -167,6 +167,7 @@ export function SwapCard(props: Props) {
             id="pay"
             name="pay"
             className="amount tnum"
+            data-pending={(!exactIn && quoting) || undefined}
             inputMode="decimal"
             autoComplete="off"
             placeholder="0"
@@ -196,7 +197,7 @@ export function SwapCard(props: Props) {
       <div className="flip-row">
         <button type="button" className="flip" onClick={props.onFlip} aria-label="Flip direction" title="Flip (F)">
           <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden>
-            <path d="M12 4v15m0 0-5.5-5.5M12 19l5.5-5.5" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" />
+            <path d="M12 4v15m0 0-5.5-5.5M12 19l5.5-5.5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
           </svg>
         </button>
       </div>
@@ -210,6 +211,7 @@ export function SwapCard(props: Props) {
             id="get"
             name="receive"
             className="amount tnum"
+            data-pending={(exactIn && quoting) || undefined}
             inputMode="decimal"
             autoComplete="off"
             placeholder="0"
@@ -275,8 +277,8 @@ export function SwapCard(props: Props) {
           {price ? `1 ${tokenIn.symbol} = ${price.toLocaleString("en-US", { maximumSignificantDigits: 6 })} ${tokenOut.symbol}` : "Details"}
           {quote ? `, impact ${(quote.impact * 100).toFixed(2)}%` : ""}
         </span>
-        <svg width="14" height="14" viewBox="0 0 24 24" aria-hidden style={{ transform: details ? "rotate(180deg)" : undefined }}>
-          <path d="m6 9 6 6 6-6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+        <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden style={{ transform: details ? "rotate(180deg)" : undefined }}>
+          <path d="m6 9 6 6 6-6" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
         </svg>
       </button>
       {details ? (

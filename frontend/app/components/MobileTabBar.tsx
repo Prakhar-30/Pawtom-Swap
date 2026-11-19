@@ -3,7 +3,7 @@ import "../styles/tabbar.css";
 import { NavLink } from "react-router";
 
 const Icon = ({ d }: { d: string }) => (
-  <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden>
+  <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden>
     <path d={d} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
   </svg>
 );

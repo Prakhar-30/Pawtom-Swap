@@ -2,7 +2,6 @@ import "../styles/docs.css";
 
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { Link, NavLink, useParams } from "react-router";
-import { toast } from "sonner";
 import { ADDR, EXPLORER, USDC, WETH } from "../lib/contracts";
 import { DOCS, REPO, renderDoc, type TocItem } from "../lib/docs";
 import { BPS, avgK, kernel } from "../lib/pawtom-math";
@@ -73,17 +72,25 @@ function CurveWidget() {
 /* ---------- Pages written in TSX ---------- */
 
 function Copy({ value }: { value: string }) {
+  // Feedback at the point of action: the button itself says "Copied" for a moment.
+  const [done, setDone] = useState(false);
+  useEffect(() => {
+    if (!done) return;
+    const t = setTimeout(() => setDone(false), 1400);
+    return () => clearTimeout(t);
+  }, [done]);
   return (
     <button
       type="button"
       className="copy"
+      data-done={done || undefined}
       onClick={() => {
         navigator.clipboard?.writeText(value);
-        toast("Copied");
+        setDone(true);
       }}
       aria-label={`Copy ${value}`}
     >
-      Copy
+      <span aria-live="polite">{done ? "Copied" : "Copy"}</span>
     </button>
   );
 }
@@ -243,15 +250,15 @@ function DocsHeader() {
       <Link to="/docs" className="brand" aria-label="Pawtom docs home">
         <Pawtom size={24} />
         <span className="wordmark" translate="no">Pawtom</span>
-        <span className="docs-badge">Docs</span>
+        <span className="docs-label">Docs</span>
       </Link>
       <div className="docs-header-right">
         <button type="button" className="icon-btn" onClick={toggle} aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} theme`}>
           <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden>
             {theme === "dark" ? (
-              <path d="M12 4V2M12 22v-2M4 12H2m20 0h-2M6.3 6.3 4.9 4.9m14.2 14.2-1.4-1.4M6.3 17.7l-1.4 1.4M19.1 4.9l-1.4 1.4M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0Z" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" />
+              <path d="M12 4V2M12 22v-2M4 12H2m20 0h-2M6.3 6.3 4.9 4.9m14.2 14.2-1.4-1.4M6.3 17.7l-1.4 1.4M19.1 4.9l-1.4 1.4M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0Z" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
             ) : (
-              <path d="M20.5 14.2A8.5 8.5 0 0 1 9.8 3.5a8.5 8.5 0 1 0 10.7 10.7Z" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round" />
+              <path d="M20.5 14.2A8.5 8.5 0 0 1 9.8 3.5a8.5 8.5 0 1 0 10.7 10.7Z" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" />
             )}
           </svg>
         </button>

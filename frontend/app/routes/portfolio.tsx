@@ -84,7 +84,7 @@ function Empty() {
     <main id="main" className="dash">
       <section className="panel portfolio-gate" aria-labelledby="gate-title">
         <PawtomEmpty size={160} />
-        <h1 id="gate-title">Your swaps and positions, in one place</h1>
+        <h1 id="gate-title">See what your swaps paid and your positions earn</h1>
         <p>Connect to see the charges your swaps paid to LPs, and the share of every charge your positions earn.</p>
         <div className="empty-actions">
           <button type="button" className="btn btn-primary" onClick={() => connect()}>

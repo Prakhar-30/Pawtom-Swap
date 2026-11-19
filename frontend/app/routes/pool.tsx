@@ -35,7 +35,7 @@ function PoolHeader() {
         </div>
         <div>
           <h1 id="pool-title">USDC / WETH</h1>
-          <p className="pool-sub">The Pawtom pool on Unichain Sepolia. LPs earn the 4.5 bps fee plus every Pawtom charge while in range.</p>
+          <p className="pool-sub">The Pawtom pool on Unichain Sepolia.</p>
         </div>
         <Link to="/pool/new" className="btn btn-primary pool-cta" viewTransition>
           New position

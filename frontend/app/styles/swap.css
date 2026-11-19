@@ -687,3 +687,10 @@
 .charge-block[data-charged] .charge-note {
   color: var(--ink-2);
 }
+/* The computed field dims while its quote refreshes, so a stale number never looks final. */
+.amount {
+  transition: opacity var(--d-mid) var(--ease-out);
+}
+.amount[data-pending] {
+  opacity: 0.5;
+}

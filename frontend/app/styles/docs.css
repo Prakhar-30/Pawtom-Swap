@@ -15,13 +15,13 @@
   align-items: center;
   gap: var(--s-3);
 }
-.docs-badge {
-  margin-left: var(--s-1);
-  padding: 2px 8px;
-  border-radius: var(--r-chip);
-  border: 1px solid var(--line-strong);
-  font-size: var(--t-xs);
-  font-weight: 600;
+/* "Pawtom Docs": the section name joins the wordmark as plain text, separated by a hairline, not a badge. */
+.docs-label {
+  margin-left: var(--s-2);
+  padding-left: var(--s-3);
+  border-left: 1px solid var(--line-strong);
+  font-size: var(--t-lg);
+  font-weight: 500;
   color: var(--ink-2);
 }
 .docs {
@@ -193,7 +193,7 @@ h3:hover .anchor {
 .copy {
   min-height: 32px;
   padding: 0 10px;
-  border-radius: 8px;
+  border-radius: var(--r-inset);
   border: 1px solid var(--line-strong);
   background: var(--surface);
   color: var(--ink-2);
@@ -342,7 +342,7 @@ h3:hover .anchor {
   }
 }
 @media (max-width: 400px) {
-  .docs-badge {
+  .docs-label {
     display: none;
   }
   .docs-header-right {
@@ -355,4 +355,8 @@ h3:hover .anchor {
     mask-image: linear-gradient(to right, var(--ink) calc(100% - var(--s-7, 48px)), transparent);
     scroll-padding-inline: var(--s-4);
   }
+}
+.copy[data-done] {
+  color: var(--ink); /* ink, not green: green means value paid to LPs */
+  border-color: currentColor;
 }

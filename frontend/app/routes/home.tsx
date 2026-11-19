@@ -199,7 +199,7 @@ const ROUTES = [
 function Close() {
   return (
     <section className="close" aria-labelledby="close-title">
-      <h2 id="close-title">Start where you are</h2>
+      <h2 id="close-title">Swap, provide liquidity, or build on the hook</h2>
       <ul className="route-cards">
         {ROUTES.map((r) => (
           <li key={r.to}>
