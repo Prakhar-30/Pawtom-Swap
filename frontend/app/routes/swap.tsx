@@ -2,7 +2,7 @@ import "../styles/swap.css";
 
 import * as Tabs from "@radix-ui/react-tabs";
 import { useQuery } from "@tanstack/react-query";
-import { useDeferredValue, useEffect, useRef, useState } from "react";
+import { memo, useDeferredValue, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router";
 import { SurveyMap } from "../components/SurveyMap";
 import { SwapButton } from "../components/swap/SwapButton";
@@ -29,7 +29,8 @@ function useSize<T extends HTMLElement>(fallback = { width: 640, height: 420 }) 
   return { ref, ...size };
 }
 
-function CurveTab({ quote, w, z, cap }: { quote?: Quote; w: number; z: number; cap: number }) {
+// The tabs take stable props, so the page's one-second clock does not re-render them.
+const CurveTab = memo(function CurveTab({ quote, w, z, cap }: { quote?: Quote; w: number; z: number; cap: number }) {
   // K(x) beyond the dead zone, with this swap's path shaded: the shaded area over the path length is avgK.
   const W = 560;
   const H = 240;
@@ -74,9 +75,9 @@ function CurveTab({ quote, w, z, cap }: { quote?: Quote; w: number; z: number; c
       </figcaption>
     </figure>
   );
-}
+});
 
-function SwapsTab() {
+const SwapsTab = memo(function SwapsTab() {
   const { data, isLoading, isError } = useRecentSwaps();
   if (isLoading)
     return (
@@ -120,7 +121,7 @@ function SwapsTab() {
       })}
     </ul>
   );
-}
+});
 
 export default function SwapPage() {
   const { data: pool } = usePool();

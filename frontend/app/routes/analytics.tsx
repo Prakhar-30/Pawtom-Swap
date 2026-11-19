@@ -122,13 +122,24 @@ function RemeasureTable({ remeasures }: { remeasures: Remeasure[] }) {
   );
 }
 
+/** "Updated N s ago" ticks on its own, so the page and its charts don't re-render every second. */
+function DataAge({ updatedAt, refreshing }: { updatedAt: number; refreshing: boolean }) {
+  const now = useNow();
+  const age = updatedAt ? Math.max(0, now - Math.floor(updatedAt / 1000)) : null;
+  return (
+    <span className="filter-age num" aria-live="polite">
+      {refreshing ? "Refreshing…" : age !== null ? `Updated ${age} s ago` : ""}
+    </span>
+  );
+}
+
 export default function AnalyticsPage() {
   const { data: a, isLoading, isError, isFetching, dataUpdatedAt } = useAnalytics();
   const { data: pool } = usePool();
-  const now = useNow();
+  // The range is anchored to when the data was read, not to a ticking clock.
+  const now = Math.floor((dataUpdatedAt || Date.now()) / 1000);
   const [range, setRange] = useUrlState("range", "All", ["24h", "7d", "All"] as const);
   const [view, setView] = useUrlState("view", "who", ["who", "sigma", "big", "log"] as const);
-  const age = dataUpdatedAt ? Math.max(0, now - Math.floor(dataUpdatedAt / 1000)) : null;
   const span = RANGES.find((r) => r[0] === range)![1];
   const from = now - span;
   const swaps = a ? a.swaps.filter((s) => s.time >= from) : [];
@@ -153,9 +164,7 @@ export default function AnalyticsPage() {
             </button>
           ))}
         </div>
-        <span className="filter-age num" aria-live="polite">
-          {isFetching && a ? "Refreshing…" : age !== null ? `Updated ${age} s ago` : ""}
-        </span>
+        <DataAge updatedAt={dataUpdatedAt} refreshing={isFetching && !!a} />
       </div>
 
       <section className="pool-card" aria-labelledby="an-title">
