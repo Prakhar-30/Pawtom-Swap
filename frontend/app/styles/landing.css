@@ -655,3 +655,152 @@
     gap: var(--s-6);
   }
 }
+
+/* ===== The landing's own shell ===== */
+
+/* Header: frosted glass over the live map (and the bands as you scroll). Glass is used only where something live
+   sits behind it; the panel stays readable because its tint carries the contrast, not the blur. */
+.landing-header {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  height: var(--topbar-h);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-4);
+  padding: 0 max(var(--s-5), env(safe-area-inset-right)) 0 max(var(--s-5), env(safe-area-inset-left));
+  background: var(--glass);
+  border-bottom: 1px solid var(--line);
+  -webkit-backdrop-filter: blur(14px) saturate(1.4);
+  backdrop-filter: blur(14px) saturate(1.4);
+}
+.landing-header-right {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+}
+.landing-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  padding: 0 var(--s-3);
+  border-radius: var(--r-control);
+  color: var(--ink); /* full ink: on glass the background shifts as bands scroll under it */
+  font-weight: 550;
+  font-size: var(--t-sm);
+  text-decoration: none;
+  transition: background-color var(--d-fast) var(--ease-out), color var(--d-fast) var(--ease-out);
+}
+.landing-link:hover {
+  color: var(--ink);
+  background: var(--line);
+}
+
+/* The map runs to the top of the screen, under the glass header. */
+.landing > .hero {
+  margin-top: calc(-1 * var(--topbar-h));
+  height: max(660px, min(100dvh, 960px));
+}
+.landing > .hero .title-block {
+  top: calc(var(--topbar-h) + var(--s-6));
+}
+/* The title block and the live legend sit on the map as glass, so its contours stay visible through them. */
+.landing .title-block,
+.landing .legend {
+  background: var(--glass-strong);
+  -webkit-backdrop-filter: blur(10px) saturate(1.3);
+  backdrop-filter: blur(10px) saturate(1.3);
+}
+@media (max-width: 900px) {
+  .landing > .hero {
+    height: auto;
+    padding-top: var(--topbar-h);
+  }
+  .landing > .hero .title-block {
+    top: auto; /* stacked on phones: the block flows, no desktop offset */
+  }
+}
+.legend dt {
+  white-space: nowrap; /* "From μ" stays one label */
+}
+@media (prefers-reduced-transparency: reduce) {
+  .landing-header,
+  .landing .title-block,
+  .landing .legend {
+    background: var(--surface);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+/* A band is a full-width wrapper that paints the colour; the section inside keeps the page's column. */
+.band-inverse,
+.band-accent {
+  background: var(--bg);
+  color: var(--ink);
+}
+.band-inverse > section,
+.band-accent > section {
+  border-top: 0;
+}
+.band-accent .tg-w {
+  color: var(--tg-dim);
+}
+.band-accent .tg-w[data-on] {
+  color: var(--ink);
+}
+
+/* The mascot on the hero sheet: sitting on the floor under the title, the size of a figure, not an icon. Shown
+   where the sheet has room for it beside the title block; on phones and short screens the sheet keeps to the map. */
+.hero-cat {
+  display: none;
+}
+@media (min-width: 901px) and (min-height: 760px) {
+  .hero-cat {
+    display: block;
+    position: absolute;
+    left: calc(var(--gutter) + 232px); /* clear of the map's scale bar */
+    bottom: -6px;
+    width: clamp(220px, 20vw, 300px);
+    pointer-events: none;
+  }
+  .hero-cat svg {
+    width: 100%;
+    height: auto;
+    pointer-events: auto;
+  }
+}
+
+/* The tagline band: the statement, and the cat it lands on. The three lines are set by hand, so the cat never takes
+   width from them: on wide screens it sits in the band's right margin, beyond the text column; narrower, above it. */
+.tagline {
+  position: relative;
+  display: grid;
+  gap: var(--s-5);
+}
+.tg-cat {
+  order: -1;
+}
+.tg-cat svg {
+  width: 176px;
+  height: auto;
+}
+@media (min-width: 1180px) {
+  .tg-cat {
+    position: absolute;
+    top: 50%;
+    right: min(0px, calc((1180px - 100vw) / 2 + var(--gutter)));
+    transform: translateY(-50%);
+  }
+  .tg-cat svg {
+    width: clamp(300px, 25vw, 400px);
+  }
+}
+/* On the cyan band the uncertain half is drawn in ink: cyan contours would vanish into it. The eye shows the band
+   through it, so it still reads as an eye. */
+.band-accent .pawtom {
+  --accent: var(--ink);
+  --accent-text: var(--ink);
+  --pt-eye: var(--bg);
+}

@@ -132,10 +132,13 @@ function OuterRing({ id, d, t }: { id: string; d: number; t: number }) {
 export function PawtomFigure({
   detail = "full",
   mode = "split",
+  asleep = false,
 }: {
   detail?: "mid" | "full";
   /** split: half measured, half probability (the mascot). ghost: all probability, not here (404). */
   mode?: "split" | "ghost";
+  /** Both eyes shut: the empty states, where nothing has happened yet. */
+  asleep?: boolean;
 }) {
   const id = useId().replace(/[^a-zA-Z0-9_-]/g, "");
   const ghost = mode === "ghost";
@@ -186,6 +189,7 @@ export function PawtomFigure({
           {rings.map((r, i) => (
             <rect
               key={i}
+              className={`pt-ring pt-ring-${i}`}
               x={0}
               y={0}
               width={240}
@@ -239,7 +243,7 @@ export function PawtomFigure({
       </g>
 
       {/* ---- measured half ---- */}
-      <g clipPath={L} display={ghost ? "none" : undefined}>
+      <g clipPath={L} display={ghost ? "none" : undefined} className="pt-solid">
         <path d={FIG_BODY} fill={ink} />
         <path d={FIG_EAR_IN_L} fill="var(--bg)" opacity={0.2} />
         {/* rim light: the body minus itself nudged inward, a crescent along the far flank */}
@@ -252,10 +256,12 @@ export function PawtomFigure({
       </g>
 
       {/* ---- face, on top of both halves ---- */}
-      {ghost ? (
-        <path d={lid(FIG_EYE_L, 15)} fill="none" stroke="var(--accent-text, var(--accent))" strokeWidth={2.6 * k} strokeLinecap="round" />
+      {ghost || asleep ? (
+        <path d={lid(FIG_EYE_L, 15)} fill="none" stroke={ghost ? "var(--accent-text, var(--accent))" : "var(--bg)"} strokeWidth={2.6 * k} strokeLinecap="round" />
       ) : (
-        <Eye c={FIG_EYE_L} k={k} side="l" />
+        <g className="pt-eye-l">
+          <Eye c={FIG_EYE_L} k={k} side="l" />
+        </g>
       )}
       <g className="pt-lid">
         <path d={lid(FIG_EYE_R, 15)} fill="none" stroke="var(--accent-text, var(--accent))" strokeWidth={2.6 * k} strokeLinecap="round" />
@@ -285,8 +291,9 @@ function Eye({ c, k, side }: { c: readonly [number, number]; k: number; side: "l
   const h = 11 + (k - 1) * 2;
   return (
     <g>
-      <path d={almond(c, w, h, tilt)} fill="var(--accent)" />
+      <path d={almond(c, w, h, tilt)} fill="var(--pt-eye, var(--accent))" />
       <path
+        className="pt-pupil"
         d={`M${c[0]} ${c[1] - h * 0.38}C${c[0] + 1.9 * k} ${c[1] - 1} ${c[0] + 1.9 * k} ${c[1] + 1} ${c[0]} ${c[1] + h * 0.38}C${c[0] - 1.9 * k} ${c[1] + 1} ${c[0] - 1.9 * k} ${c[1] - 1} ${c[0]} ${c[1] - h * 0.38}Z`}
         fill="var(--ink, currentColor)"
       />

@@ -7,6 +7,7 @@ import { publicClient, readPool } from "../../lib/chain";
 import { formatAmount, getQuote, rateBps, type Quote } from "../../lib/quote";
 import { ReviewRow, TxSheet, type TxStep } from "../tx/TxSheet";
 import { useConnect } from "../wallet/Providers";
+import { useFaucet } from "../../lib/useFaucet";
 
 type Props = { quote: Quote | undefined; slippage: number; onSimulate: () => void; onSwapped: () => void; loading: boolean };
 
@@ -19,6 +20,7 @@ export function SwapButton({ quote, slippage, onSimulate, onSwapped, loading }: 
   const { switchChain } = useSwitchChain();
   const { writeContractAsync } = useWriteContract();
   const qc = useQueryClient();
+  const faucet = useFaucet();
   const [open, setOpen] = useState(false);
   const [unlimited, setUnlimited] = useState(false);
   const [paid, setPaid] = useState<string | null>(null);
@@ -49,7 +51,9 @@ export function SwapButton({ quote, slippage, onSimulate, onSwapped, loading }: 
     if (chainId !== unichainSepolia.id) return { label: "Switch to Unichain Sepolia", act: () => switchChain({ chainId: unichainSepolia.id }) };
     if (eth.data && eth.data.value < MIN_GAS)
       return { label: "Get test ETH for gas", act: () => window.open("https://docs.unichain.org/docs/tools/faucets", "_blank", "noreferrer") };
-    if (bal.data !== undefined && bal.data < quote.amountIn) return { label: `Not enough ${tokenIn.symbol}`, act: undefined, short: true };
+    // Short of the token: the fix is one click away, so the button is the fix (test tokens come from their own faucet).
+    if (bal.data !== undefined && bal.data < quote.amountIn)
+      return { label: faucet.busy ? `Getting test ${tokenIn.symbol}…` : `Get test ${tokenIn.symbol}`, act: faucet.busy ? undefined : () => faucet.claim([tokenIn]).then(() => bal.refetch()) };
     const high = quote.impact >= 0.03 || quote.rate + quote.impact >= 0.01;
     return {
       label: high ? "Review high-cost swap" : "Review swap",
@@ -126,7 +130,6 @@ export function SwapButton({ quote, slippage, onSimulate, onSwapped, loading }: 
       <button
         type="button"
         className="btn btn-primary btn-block"
-        data-short={"short" in block ? true : undefined}
         disabled={!block.act}
         onClick={block.act}
       >

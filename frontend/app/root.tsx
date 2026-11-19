@@ -14,11 +14,12 @@ import { TopBar } from "./components/TopBar";
 import { WalletProviders } from "./components/wallet/Providers";
 import { ChainBar } from "./components/wallet/AccountButton";
 import { NotFound } from "./components/NotFound";
+import { LandingHeader } from "./components/LandingHeader";
 import { CommandProvider } from "./components/CommandMenu";
 import { MobileTabBar } from "./components/MobileTabBar";
 
 // Applied before first paint, in the pre-rendered HTML: stored choice, else the OS preference. No flash.
-const THEME_SCRIPT = `try{var t=localStorage.getItem("pawtom-theme");if(t!=="light"&&t!=="dark")t=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";document.documentElement.dataset.theme=t}catch(e){}`;
+const THEME_SCRIPT = `document.documentElement.classList.add("js");try{var t=localStorage.getItem("pawtom-theme");if(t!=="light"&&t!=="dark")t=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";document.documentElement.dataset.theme=t}catch(e){}`;
 
 export const links: Route.LinksFunction = () => [
   { rel: "icon", href: "/favicon.svg", type: "image/svg+xml" },
@@ -88,16 +89,21 @@ export default function App() {
 /** Docs are a separate area with their own header; the app's top bar and tab bar stay out of it. */
 function AppChrome() {
   const { pathname } = useLocation();
+  // Three areas, three shells: the landing (a front door with its own header), the docs (their own header), and
+  // the app (top bar, network bar, phone tab bar).
   const docs = pathname === "/docs" || pathname.startsWith("/docs/");
+  const landing = pathname === "/";
+  const app = !docs && !landing;
   return (
     <>
       <a href="#main" className="skip-link">
         Skip to content
       </a>
-      {docs ? null : <TopBar />}
-      {docs ? null : <ChainBar />}
+      {landing ? <LandingHeader /> : null}
+      {app ? <TopBar /> : null}
+      {app ? <ChainBar /> : null}
       <Outlet />
-      {docs ? null : <MobileTabBar />}
+      {app ? <MobileTabBar /> : null}
     </>
   );
 }

@@ -239,6 +239,12 @@ dataviz palette validator (separation and contrast pass in light and dark).
 - **Token marks** (`token-usdc`, `token-weth`): the two coins' circular marks and the deposit ratio bar, same in both themes.
 - **Scrim** (`scrim`): the dimming behind the review sheet. **Accent Edge** (`accent-edge`): the primary button's hairline.
 
+### Bands (landing)
+The landing page changes ground in sudden, full-width bands: **inverse** (`.band-inverse`: graphite in the light theme,
+paper in the dark theme) behind the live review step and the closing call to action, and **accent** (`.band-accent`:
+Cherenkov cyan with ink text, 9.96:1) once, behind the tagline. A band re-declares the colour tokens, so everything
+inside it adapts. The app pages have no bands.
+
 ### Named Rules
 **The One Accent Rule.** Cyan means "act here" or "the measured price". It is never decoration, never a series colour for
 ordinary data, and never a status.
@@ -291,7 +297,7 @@ Spacing follows a 4 px base: 4, 8, 12, 16, 24, 32, 48, 72, 112 px (`s-1` to `s-9
 64 px plus the safe-area inset of bottom padding. The swap card's action bar is sticky at the bottom edge (above the tab
 bar on phones), so the primary button is never scrolled out of reach. Panels are `minmax(0, 1fr)` grids: tables and tab
 rows scroll inside them with a faded right edge (`scroll-mask-x`), and the page never widens. At 360 px and below the
-wordmark steps aside for the head mark alone. On coarse pointers every control is at least 44 px; inline links get an
+wordmark steps aside for the cat "o" alone. On coarse pointers every control is at least 44 px; inline links get an
 invisible hit area instead.
 
 ### Named Rules
@@ -313,7 +319,11 @@ one level; buttons rise one step on hover and settle on press; the review sheet 
 **The One Elevation Rule.** A panel has one elevation. Anything nested in it (swap fields, review values, position rows)
 is inset by tone, never by a second shadow.
 
-**The No Decorative Blur Rule.** No backdrop blur, glass or glows. The scrim behind a sheet is a flat tint.
+**The Glass Rule.** Glass (a translucent tint with backdrop blur) is used only where something live sits behind it:
+the landing header over the live map and the bands, the hero's title block and legend set into the map, and a light
+blur on the scrim behind the review sheet. Never on app panels or cards, where numbers must read instantly. The tint
+carries the contrast (`--glass`, `--glass-strong`), not the blur; under `prefers-reduced-transparency` glass becomes a
+solid surface.
 
 ## Shapes
 
@@ -340,7 +350,7 @@ progressive enhancement through the `squircle` utility.
 - **Text link:** underlined in line-strong, darkening to currentColor on hover.
 
 ### Navigation and shell
-- **Top bar:** 56 px, sticky; Pawtom head mark (24 px) and wordmark, a Testnet tag, nav (Swap, Pool, Portfolio,
+- **Top bar:** 56 px, sticky; the logo (below), a Testnet tag, nav (Swap, Pool, Portfolio,
   Analytics; the active link carries a 2 px underline), then search (⌘K), a live status dot with a tooltip, the theme
   toggle and the account button. Docs is not in the nav; it opens only from explicit links.
 - **Account popover:** address with copy, balances, "Get test USDC and WETH", Portfolio, explorer links, Disconnect.
@@ -386,12 +396,35 @@ is "4, an unmeasured cat, 4" with "Nothing measured here", then Go to Swap and H
 ### Skeleton
 Inline 9ch × 0.9em, 4 px radius, a line-to-line-strong shimmer. Every async value has one.
 
+### Logo
+The word in lowercase, "paw" and "tom" in Schibsted Grotesk 700 at −0.035em, with the split cat as the "o": its left half
+solid ink with an open eye, its right half two contour lines in the accent. The name carries the mascot, so there is no
+separate glyph beside it. The cat sits on the baseline at x-height with its ears rising like ascenders (0.86em square,
+0.1em clear of the "w"). Colours are tokens (ink, accent, bg as the eye), so it follows the theme. The cat alone is the
+icon wherever the word won't fit: the favicon (with an opposite-tone halo so the ink half reads on any tab colour, and
+a darker contour on light schemes), the app icons (a graphite tile) and headers at 360 px and below. Code:
+`app/components/art/Logo.tsx` (`Wordmark`, `CatO`).
+
 ### Pawtom (mascot and illustration)
 A cat split down its axis of symmetry: the left half measured (solid ink, eye open), the right half still a probability
 (contour rings in the accent, eye shut, tail curled like a question mark). Measuring fills the right half in. Size ladder:
-40 px and under, the head mark (the brand mark and favicon); up to 112 px, a simplified figure; larger, full detail. The
+40 px and under, the head mark; up to 112 px, a simplified figure; larger, full detail. The
 three story beats (Measurement, Uncertainty, Payment) share one 480 × 320 sheet and play from idle to active as they
 scroll into view. The map's drag handle keeps the paw glyph, because it is the thing you drag.
+
+**Pawtom in motion** (`PawtomLive`, `art/motion.css`). The cat is a figure, not an icon: about 300 px on the hero's
+floor under the title, up to 400 px in the cyan tagline band. Its moods, all transform and opacity:
+- *idle*: enters once (solid half settles, rings draw outward, eye opens), one breath and one blink, then still.
+  Every automatic loop ends within five seconds (WCAG 2.2.2). On the hero, the pupils follow the pointer by at most
+  3 units and pointing at the cat measures it.
+- *measured*: the tagline cat collapses to solid ink when the statement's last word lights.
+- *pending*: the outer rings ripple while a transaction waits (a loading indicator, so it runs until done).
+- *happy*: success in the review sheet replaces the tick: the rings collapse into ink, expo-out, with a small hop.
+- *error*: a short head shake, the eye narrowed.
+- *asleep*: empty states, both eyes shut, one slow breath. The 404's rings drift a few units with the pointer.
+- The logo's cat "o" measures on hover and focus.
+Hidden pre-entrance states apply only under `html.js`, so the drawing is there without scripts. Reduced motion turns
+every animation off and shows each mood as a still pose.
 
 ### Motion
 Strong ease-out `cubic-bezier(0.23, 1, 0.32, 1)` for everything interactive; ease-in-out only for the skeleton
@@ -413,7 +446,7 @@ interruptible. Under `prefers-reduced-motion` transitions collapse to 1 ms and t
 - **Don't** colour a charge red; it is a payment to LPs.
 - **Don't** put a second accent colour or a gradient on a button.
 - **Don't** stack a second shadow inside an elevated panel.
-- **Don't** use backdrop blur, glass or glows.
+- **Don't** use glass where nothing live sits behind it, and never on app panels; no glows.
 - **Don't** put two y-scales on one chart.
 - **Don't** set Greek or maths in a system face.
 - **Don't** use rounded typefaces, Uniswap pink, or the split hero of headline + swap widget + badge row.

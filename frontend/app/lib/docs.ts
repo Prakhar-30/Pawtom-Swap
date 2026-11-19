@@ -1,4 +1,5 @@
 import { Marked, type Tokens } from "marked";
+import { codeBlockHtml } from "./highlight";
 
 import mechanismMd from "../../../MECHANISM.md?raw";
 import integratingMd from "../../../INTEGRATING.md?raw";
@@ -24,6 +25,7 @@ export const DOCS: DocPage[] = [
   { slug: "mechanism", title: "The mechanism", group: "Mechanism", source: "MECHANISM.md", md: mechanismMd },
   { slug: "integrating", title: "Integrating", group: "Build", source: "INTEGRATING.md", md: integratingMd },
   { slug: "contracts", title: "Contracts", group: "Build", source: null },
+  { slug: "strategies", title: "Strategy examples", group: "Build", source: null },
   { slug: "audit", title: "Internal review", group: "Trust", source: "audit/2026-11-internal-review.md", md: auditMd },
   {
     slug: "deployments",
@@ -65,6 +67,8 @@ export type TocItem = { id: string; text: string; depth: number };
 export function renderDoc(md: string, source: string): { html: string; toc: TocItem[] } {
   const toc: TocItem[] = [];
   const seen = new Map<string, number>();
+  let section = ""; // the last heading, to name tables after it
+  let tables = 0;
   const m = new Marked({ gfm: true });
   m.use({
     renderer: {
@@ -75,6 +79,7 @@ export function renderDoc(md: string, source: string): { html: string; toc: TocI
         seen.set(id, n + 1);
         if (n) id = `${id}-${n}`;
         if (depth === 2 || depth === 3) toc.push({ id, text: text.replace(/<[^>]+>/g, ""), depth });
+        section = text.replace(/<[^>]+>/g, "").replace(/"/g, "&quot;");
         if (depth === 1) return ""; // the page title comes from the docs shell
         return `<h${depth} id="${id}"><a class="anchor" href="#${id}" aria-label="Link to this section">#</a>${text}</h${depth}>`;
       },
@@ -85,18 +90,26 @@ export function renderDoc(md: string, source: string): { html: string; toc: TocI
         return `<a href="${url}"${t}${ext ? ' target="_blank" rel="noreferrer"' : ""}>${this.parser.parseInline(tokens)}</a>`;
       },
       code({ text, lang }: Tokens.Code) {
-        // Code blocks can scroll sideways, so they are focusable for keyboard scrolling.
-        const esc = text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-        return `<pre tabindex="0"><code${lang ? ` class="language-${lang}"` : ""}>${esc}</code></pre>`;
+        // Editor-style block: language header, copy button, highlighted code (focusable, as it can scroll sideways).
+        return codeBlockHtml(text, lang ?? "");
       },
       table(this: { parser: unknown }, token: Tokens.Table) {
-        // Wrap tables so wide ones scroll inside the column instead of the page.
+        // Wrap tables so wide ones scroll inside the column instead of the page; the wrapper is focusable so the
+        // table can be scrolled from the keyboard.
         const self = this as unknown as { parser: { parseInline: (t: Tokens.Generic[]) => string } };
-        const head = token.header.map((c) => `<th${c.align ? ` style="text-align:${c.align}"` : ""}>${self.parser.parseInline(c.tokens)}</th>`).join("");
+        // An empty header cell still gets a name for screen readers (the first column names the row).
+        const head = token.header
+          .map((c) => {
+            const inner = self.parser.parseInline(c.tokens);
+            return `<th${c.align ? ` style="text-align:${c.align}"` : ""}>${inner.trim() ? inner : '<span class="visually-hidden">Name</span>'}</th>`;
+          })
+          .join("");
+        tables += 1;
+        const label = `Table ${tables}${section ? `, ${section}` : ""}`;
         const rows = token.rows
           .map((r) => `<tr>${r.map((c) => `<td${c.align ? ` style="text-align:${c.align}"` : ""}>${self.parser.parseInline(c.tokens)}</td>`).join("")}</tr>`)
           .join("");
-        return `<div class="doc-table scroll-mask"><table><thead><tr>${head}</tr></thead><tbody>${rows}</tbody></table></div>`;
+        return `<div class="doc-table scroll-mask" tabindex="0" role="region" aria-label="${label}"><table><thead><tr>${head}</tr></thead><tbody>${rows}</tbody></table></div>`;
       },
     },
   });

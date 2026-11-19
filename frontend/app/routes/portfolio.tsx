@@ -9,6 +9,7 @@ import { resolveAddress, useMyPositions, useMySwaps, type MySwap } from "../lib/
 import { formatAmount } from "../lib/quote";
 import { usePool } from "../lib/usePool";
 import { useUrlState } from "../lib/urlState";
+import { useFaucet } from "../lib/useFaucet";
 import { PawtomEmpty } from "../components/art/Scenes";
 import { PositionRow, PositionSkeleton } from "../components/pool/PositionRow";
 import { LoadError } from "../components/LoadError";
@@ -143,6 +144,7 @@ export default function Portfolio() {
   const chargedOnly = filter === "charged";
   const setChargedOnly = (v: boolean) => setFilter(v ? "charged" : "all");
   const { address: me } = useAccount();
+  const faucet = useFaucet();
 
   if (!raw) return <Empty />;
   if (!address)
@@ -186,9 +188,14 @@ export default function Portfolio() {
             </p>
           </div>
           {isMe ? (
-            <Link to="/pool/new" className="btn btn-primary pool-cta" viewTransition>
-              New position
-            </Link>
+            <div className="pf-actions">
+              <button type="button" className="btn" onClick={() => void faucet.claim()} disabled={faucet.busy}>
+                {faucet.busy ? "Getting test tokens…" : "Get test USDC and WETH"}
+              </button>
+              <Link to="/pool/new" className="btn btn-primary pool-cta" viewTransition>
+                New position
+              </Link>
+            </div>
           ) : null}
         </div>
         <dl className="pool-facts">

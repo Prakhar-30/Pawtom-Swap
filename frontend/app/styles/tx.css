@@ -188,22 +188,11 @@
 .tx-done-mark {
   display: grid;
   place-items: center;
-  width: 56px;
-  height: 56px;
-  border-radius: 50%;
-  background: var(--ink); /* success is ink: green means value paid to LPs */
-  color: var(--bg);
-  font-size: var(--t-xl);
-  font-weight: 700;
-  animation: tx-pop var(--d-slow) var(--ease-out);
 }
-@keyframes tx-pop {
-  from {
-    transform: scale(0.6);
-    opacity: 0;
-  }
+.tx-cat {
+  display: flex;
+  justify-content: center;
 }
-
 .tx-done-title {
   font-size: var(--t-lg);
   font-weight: 650;
@@ -219,4 +208,15 @@
 /* A review row's label stays on one line; a long value wraps under its own right edge. */
 .review-row span:first-child {
   white-space: nowrap;
+}
+/* While you review, the page behind stays in place but out of focus. */
+.tx-overlay {
+  -webkit-backdrop-filter: blur(3px);
+  backdrop-filter: blur(3px);
+}
+@media (prefers-reduced-transparency: reduce) {
+  .tx-overlay {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
 }

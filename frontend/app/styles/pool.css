@@ -574,3 +574,9 @@ a.pos-row:hover {
     bottom: calc(64px + env(safe-area-inset-bottom));
   }
 }
+
+.pf-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-2);
+}

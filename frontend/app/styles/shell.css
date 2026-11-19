@@ -19,11 +19,6 @@
   color: var(--ink);
   --glyph-inner: var(--bg);
 }
-.wordmark {
-  font-weight: 700;
-  font-size: var(--t-lg);
-  letter-spacing: -0.03em;
-}
 
 .topnav {
   display: flex;
@@ -326,13 +321,6 @@
     inset: -10px -6px;
   }
 }
-/* The narrowest phones: the glyph alone carries the brand (the link keeps its "Pawtom home" name), so the 44px
-   controls fit. */
-@media (max-width: 360px) {
-  .wordmark {
-    display: none;
-  }
-}
 
 /* Disabled buttons, everywhere: dimmed, flat, no press. */
 .btn:disabled {
@@ -357,4 +345,88 @@
 }
 ::view-transition-group(topbar) {
   animation: none;
+}
+
+/* Token marks, used across the app (swap, pool, portfolio, the account menu). */
+.token-mark {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--bg);
+}
+.token-usdc {
+  background: var(--token-usdc); /* USDC's own brand blue: token marks never borrow the app's meaning colours */
+  color: var(--token-ink);
+}
+.token-weth {
+  background: var(--token-weth);
+  color: var(--token-ink);
+}
+.token-eth {
+  background: var(--token-eth);
+  color: var(--token-ink);
+}
+
+/* The logo: "paw", the cat "o", "tom". The cat sits on the baseline at x-height, its ears rising like ascenders. */
+.wordmark-logo {
+  display: inline-flex;
+  align-items: baseline;
+  font-weight: 700;
+  font-size: var(--t-xl);
+  letter-spacing: -0.035em;
+  line-height: 1;
+  color: var(--ink);
+  white-space: nowrap;
+}
+.wordmark-o {
+  display: inline-block;
+  width: 0.86em;
+  height: 0.86em;
+  margin: 0 0.05em 0 0.1em;
+  transform: translateY(0.07em);
+}
+.wordmark-o svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.brand-icon {
+  display: none;
+}
+/* The narrowest phones: the cat alone carries the brand. */
+@media (max-width: 360px) {
+  .brand .wordmark-logo {
+    display: none;
+  }
+  .brand .brand-icon {
+    display: block;
+  }
+}
+.wordmark-sm {
+  font-size: var(--t-lg);
+}
+/* Pointing at the logo measures its cat: the right half fills in and opens its eye. */
+.cat-o-fill {
+  opacity: 0;
+  transition: opacity var(--d-mid) var(--ease-out);
+}
+.cat-o-rings {
+  transition: opacity var(--d-mid) var(--ease-out);
+}
+.brand:is(:hover, :focus-visible) .cat-o-fill {
+  opacity: 1;
+}
+.brand:is(:hover, :focus-visible) .cat-o-rings {
+  opacity: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  .cat-o-fill,
+  .cat-o-rings {
+    transition: none;
+  }
 }

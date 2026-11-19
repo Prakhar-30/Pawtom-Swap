@@ -1,14 +1,16 @@
 import "../styles/docs.css";
 
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type MouseEvent, type ReactNode } from "react";
 import { Link, NavLink, useParams } from "react-router";
 import { ADDR, EXPLORER, USDC, WETH } from "../lib/contracts";
 import { DOCS, REPO, renderDoc, type TocItem } from "../lib/docs";
 import { FAQ, faqId } from "../lib/faq";
+import { codeBlockHtml } from "../lib/highlight";
+import restoringFlowSrc from "../../../examples/strategies/restoring-flow.ts?raw";
 import { BPS, avgK, kernel } from "../lib/pawtom-math";
 import { POSITION_MANAGER } from "../lib/dashboard";
-import { useTheme } from "../lib/theme";
-import { Pawtom } from "../components/art/Pawtom";
+import { ThemeToggle } from "../components/ThemeToggle";
+import { CatO, Wordmark } from "../components/art/Logo";
 import { SwapSequence } from "../components/art/SwapSequence";
 
 export const meta = ({ params }: { params: { slug?: string } }) => {
@@ -73,6 +75,25 @@ function CurveWidget() {
 
 /* ---------- Pages written in TSX ---------- */
 
+/** An editor-style code block from TSX pages, the same markup the Markdown pages get. */
+function CodeBlock({ code, lang, file }: { code: string; lang: string; file?: string }) {
+  return <div dangerouslySetInnerHTML={{ __html: codeBlockHtml(code, lang, file) }} />;
+}
+
+/** Copy buttons inside code blocks: one listener for the page; the button says "Copied" for a moment. */
+function onCodeCopy(e: MouseEvent) {
+  const btn = (e.target as HTMLElement).closest<HTMLButtonElement>(".cb-copy");
+  if (!btn) return;
+  navigator.clipboard?.writeText(btn.dataset.code ?? "").then(() => {
+    btn.textContent = "Copied";
+    btn.dataset.done = "";
+    setTimeout(() => {
+      btn.textContent = "Copy";
+      delete btn.dataset.done;
+    }, 1600);
+  });
+}
+
 function Copy({ value }: { value: string }) {
   // Feedback at the point of action: the button itself says "Copied" for a moment.
   const [done, setDone] = useState(false);
@@ -118,6 +139,7 @@ function Introduction() {
         <li><Link to="/docs/mechanism">The mechanism</Link>: exact formulas, properties and the tests that check them, with a live widget.</li>
         <li><Link to="/docs/integrating">Integrating</Link>: quoting, slippage, events and the allowlist checklist for routers and indexers.</li>
         <li><Link to="/docs/contracts">Contracts</Link>: addresses on Unichain Sepolia, and a quote in a few lines of viem.</li>
+        <li><Link to="/docs/strategies">Strategy examples</Link>: a restoring-flow trader you can run, and patient execution across windows.</li>
         <li><Link to="/docs/audit">Internal review</Link> and <Link to="/docs/deployments">deployments</Link>: what was found and what is live.</li>
       </ul>
       <h2 id="honest-limits">Honest limits</h2>
@@ -165,7 +187,9 @@ function Contracts() {
             <tr>
               <th>Contract</th>
               <th>Address</th>
-              <th />
+              <th>
+                <span className="visually-hidden">Copy</span>
+              </th>
             </tr>
           </thead>
           <tbody>
@@ -187,8 +211,7 @@ function Contracts() {
       </div>
       <h2 id="quote-in-viem">Quote a swap in viem</h2>
       <p>The V4Quoter simulates the swap through the hook, so the amount it returns already includes the charge.</p>
-      <pre className="code">
-        <code>{`import { createPublicClient, http, parseAbi } from "viem";
+      <CodeBlock lang="ts" file="quote.ts" code={`import { createPublicClient, http, parseAbi } from "viem";
 
 const client = createPublicClient({ transport: http("https://sepolia.unichain.org") });
 const quoter = "${ADDR.quoter}";
@@ -207,11 +230,83 @@ const { result } = await client.simulateContract({
   functionName: "quoteExactInputSingle",
   args: [{ poolKey: key, zeroForOne: true, exactAmount: 1_000n * 10n ** 6n, hookData: "0x" }],
 });
-// result[0]: WETH out for 1,000 USDC in, after the Pawtom charge`}</code>
-      </pre>
+// result[0]: WETH out for 1,000 USDC in, after the Pawtom charge`} />
       <p>
         Source: <a href={REPO} target="_blank" rel="noreferrer">{REPO.replace("https://", "")}</a>
       </p>
+    </>
+  );
+}
+
+/* ---------- Strategy examples ---------- */
+
+const SLICE_SRC = `// One slice per window: the largest USDC input that keeps a swap inside the dead zone,
+// measured from a just-collapsed μc (the first swap of a window re-measures μc at the
+// current price before it runs, so the slice starts at u = μc).
+// L: in-range liquidity, u: pool log-price, z: dead zone (both read as in restoring-flow.ts).
+function sliceUsdc(L: number, u: number, z: number): number {
+  const s0 = Math.exp(u / 2);
+  const s1 = Math.exp((u - z) / 2); // selling USDC (token0) lowers u
+  const rawIn = (L * (1 / s1 - 1 / s0)) / (1 - 450 / 1e6); // gross of the 4.5 bps LP fee
+  return rawIn / 1e6;
+}`;
+
+function Strategies() {
+  return (
+    <>
+      <p className="doc-lede">
+        Two strategies that follow from how the charge works, with code you can run against the testnet pool. Both use the properties in{" "}
+        <Link to="/docs/mechanism">the mechanism</Link>: only moves away from μc are charged, and only beyond the dead zone.
+      </p>
+
+      <h2 id="restoring-flow">Restoring flow: trade the pool back toward μc</h2>
+      <p>
+        When a trade pushes the pool away from its measured price μc, it pays the charge. A later trade that pulls the price back toward μc pays the
+        LP fee and nothing else (property 3). If your outside price says μc was right, closing that gap is the cheapest trade on the pool: you earn
+        the gap, and the pool returns to where the market is.
+      </p>
+      <ol>
+        <li>Read the pool price u, the hook's μc, the window and the dead zone, at one block.</li>
+        <li>
+          Skip if the window is due. The next swap re-measures μc at the current price first, so a trade back toward the old μc would be measured
+          from the new one and could be charged.
+        </li>
+        <li>Take your reference price as the target, clamped at μc: past it, the trade moves away again.</li>
+        <li>Skip unless the gap beats the 4.5 bps LP fee by a margin.</li>
+        <li>Size the swap from the in-range liquidity, quote it through the hook with the V4Quoter, and send it only when asked.</li>
+      </ol>
+      <CodeBlock lang="ts" file="examples/strategies/restoring-flow.ts" code={restoringFlowSrc} />
+      <CodeBlock
+        lang="bash"
+        code={`cd examples/strategies
+npm install
+REFERENCE_PRICE=3010.5 node restoring-flow.ts                    # dry run
+REFERENCE_PRICE=3010.5 PRIVATE_KEY=0x… node restoring-flow.ts --send`}
+      />
+      <p>
+        It runs on Node 22.18 or 23.6 and later, which run TypeScript directly. The reference price is yours to supply: on testnet there is no outside market,
+        so pass the price you want to test against.
+      </p>
+
+      <h2 id="patient-execution">Patient execution: one slice per window</h2>
+      <p>
+        Within a window, splitting a trade saves nothing: one swap or twenty through the same prices pay the same total (property 4). Across windows
+        it is different. At the first swap after each window, μc is measured again at the current price, so a slice that moves the price no further
+        than the dead zone from the new μc pays only the LP fee.
+      </p>
+      <p>
+        A large order can therefore move the price slowly, one slice per window, instead of paying the charge to move it at once. That is the
+        behaviour the mechanism is built to allow: slow drift is free, fast moves pay. The cost is time (this pool's window is 60 seconds) and the
+        risk that the price moves while you wait.
+      </p>
+      <CodeBlock lang="ts" file="slice.ts" code={SLICE_SRC} />
+
+      <h2 id="what-does-not-work">What does not work</h2>
+      <ul>
+        <li>Splitting inside a window: the charge is the same, by construction.</li>
+        <li>Crossing μc: the swap pays for the part of its path beyond μc on the far side.</li>
+        <li>Re-measuring at a pushed price without liquidity in range: the hook does not collapse then, so μc stays put.</li>
+      </ul>
     </>
   );
 }
@@ -237,26 +332,19 @@ function useActiveHeading(ids: string[]) {
 
 /** The docs' own header: the docs are a separate area, kept apart from the app's navigation. */
 function DocsHeader() {
-  const { theme, toggle } = useTheme();
   return (
     <header className="docs-header">
       <Link to="/docs" className="brand" aria-label="Pawtom docs home">
-        <Pawtom size={24} />
-        <span className="wordmark" translate="no">Pawtom</span>
+        <Wordmark className="wordmark-sm" />
+        <span className="brand-icon">
+          <CatO size={28} />
+        </span>
         <span className="docs-label">Docs</span>
       </Link>
       <div className="docs-header-right">
-        <button type="button" className="icon-btn" onClick={toggle} aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} theme`}>
-          <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden>
-            {theme === "dark" ? (
-              <path d="M12 4V2M12 22v-2M4 12H2m20 0h-2M6.3 6.3 4.9 4.9m14.2 14.2-1.4-1.4M6.3 17.7l-1.4 1.4M19.1 4.9l-1.4 1.4M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0Z" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
-            ) : (
-              <path d="M20.5 14.2A8.5 8.5 0 0 1 9.8 3.5a8.5 8.5 0 1 0 10.7 10.7Z" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" />
-            )}
-          </svg>
-        </button>
+        <ThemeToggle />
         <Link to="/swap" className="btn btn-primary btn-sm" viewTransition>
-          Open the app
+          Launch app
         </Link>
       </div>
     </header>
@@ -303,13 +391,15 @@ export default function Docs() {
           </p>
         ) : null}
         {page.slug === "mechanism" ? <CurveWidget /> : null}
-        <div className="doc-body">
+        <div className="doc-body" onClick={onCodeCopy}>
           {rendered ? (
             <div dangerouslySetInnerHTML={{ __html: rendered.html }} />
           ) : page.slug === "faq" ? (
             <Faq />
           ) : page.slug === "contracts" ? (
             <Contracts />
+          ) : page.slug === "strategies" ? (
+            <Strategies />
           ) : (
             <Introduction />
           )}

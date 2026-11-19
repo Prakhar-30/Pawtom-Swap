@@ -439,3 +439,107 @@ h3:hover .anchor {
 .sq-return {
   stroke-dasharray: 5 4;
 }
+
+/* Code blocks: an editor panel with a header naming the language (or the file) and a copy button. Shell commands
+   carry a prompt drawn by CSS, so copying never includes it. No window chrome. */
+.codeblock {
+  margin: 0 0 var(--s-5);
+  border-radius: var(--r-control);
+  background: var(--code-bg);
+  border: 1px solid var(--code-line);
+  overflow: hidden;
+  color: var(--code-ink);
+}
+.cb-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-3);
+  min-height: 40px;
+  padding: 0 var(--s-2) 0 var(--s-4);
+  background: var(--code-head);
+  border-bottom: 1px solid var(--code-line);
+  font-size: var(--t-xs);
+  color: var(--code-muted);
+}
+.cb-lang {
+  font-family: var(--font-mono);
+}
+.cb-copy {
+  min-height: 28px;
+  padding: 0 var(--s-3);
+  border: 1px solid var(--code-line);
+  border-radius: var(--r-tight);
+  background: transparent;
+  color: var(--code-ink);
+  font: inherit;
+  cursor: pointer;
+  transition:
+    background-color var(--d-fast) var(--ease-out),
+    transform var(--d-fast) var(--ease-out);
+}
+.cb-copy:hover {
+  background: var(--code-line);
+}
+.cb-copy:active {
+  transform: scale(0.96);
+}
+.cb-copy:focus-visible {
+  outline: 2px solid var(--code-key);
+  outline-offset: 2px;
+}
+.cb-copy[data-done] {
+  color: var(--code-key);
+}
+.doc-body .codeblock pre {
+  margin: 0;
+  padding: var(--s-4);
+  border: 0;
+  border-radius: 0;
+  background: none;
+  overflow: auto;
+  font-size: var(--t-sm);
+  line-height: 1.6;
+  tab-size: 2;
+}
+.doc-body .codeblock pre:focus-visible {
+  outline: 2px solid var(--code-key);
+  outline-offset: -2px;
+}
+.doc-body .codeblock code {
+  font-family: var(--font-mono);
+  color: var(--code-ink);
+}
+.codeblock .ln-cmd::before {
+  content: "$ ";
+  color: var(--code-key);
+  user-select: none;
+}
+.tk-com {
+  color: var(--code-muted);
+  font-style: normal;
+}
+.tk-key,
+.tk-flag {
+  color: var(--code-key);
+}
+.tk-str {
+  color: var(--code-str);
+}
+.tk-num,
+.tk-var {
+  color: var(--code-num);
+}
+.tk-fn {
+  color: var(--code-fn);
+  font-weight: 600;
+}
+@media (pointer: coarse) {
+  .cb-copy {
+    min-height: 44px;
+  }
+}
+.doc-table:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
