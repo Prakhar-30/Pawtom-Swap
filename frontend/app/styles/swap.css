@@ -4,7 +4,7 @@
   display: grid;
   /* The mechanism on the left, the swap card on the right (where trading platforms put the order entry); the card
      stays first in the DOM, so phones and keyboard users meet it first. */
-  grid-template-columns: minmax(0, 1fr) 440px;
+  grid-template-columns: minmax(0, 1fr) 480px; /* the swap card is the main thing here */
   gap: var(--s-6);
   max-width: 1320px;
   margin: 0 auto;
@@ -89,7 +89,7 @@
   background: transparent;
   color: var(--ink);
   font: inherit;
-  font-size: 2rem;
+  font-size: clamp(2rem, 1.4rem + 1.2vw, var(--t-2xl)); /* larger on desktop; 32px on phones, where 6 decimals need room */
   font-weight: 550;
   letter-spacing: -0.02em;
   padding: 0;
@@ -227,7 +227,7 @@
   height: 8px;
   border-radius: var(--r-chip);
   background: var(--line);
-  overflow: visible;
+  overflow-x: clip; /* the tick rail slides right; clip it to the track, keep the tick's overhang above and below */
 }
 .meter-clip {
   position: absolute;

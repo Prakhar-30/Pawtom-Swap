@@ -156,3 +156,9 @@ label,
 [role="radio"] {
   touch-action: manipulation;
 }
+
+/* A safety net: nothing can widen the page sideways. clip, not hidden, so sticky headers keep working. */
+html,
+body {
+  overflow-x: clip;
+}
