@@ -2,9 +2,8 @@ import "./companion.css";
 
 import { useCallback, useEffect, useState } from "react";
 import { useLocation } from "react-router";
-import { onCatMood, setCompanion, useCompanion } from "../../lib/companion";
+import { onCatMood } from "../../lib/companion";
 import { CatActor, type CatMode } from "../art/CatActor";
-import { CatO } from "../art/Logo";
 
 // The corner cat (desktop). It does not travel around the page: the cats in the hero and the cyan band are drawn in
 // place, inside the page. This one sits in the bottom-left gutter, peeking up from the edge, and ducks down out of
@@ -25,22 +24,17 @@ function toneAt(x: number, y: number): string | undefined {
 }
 
 export function Companion({ shell }: { shell: "landing" | "app" | "docs" }) {
-  const prefs = useCompanion();
   const loc = useLocation();
   const [mounted, setMounted] = useState(false);
   const [dock, setDock] = useState(0);
-  const [wide, setWide] = useState(false);
   const [pageCat, setPageCat] = useState(false);
   const [tone, setTone] = useState<string | undefined>();
   const [mode, setMode] = useState<CatMode>("live");
   const [lift, setLift] = useState(false);
-  const hidden = prefs.cat === "hidden";
-  const paused = prefs.motion === "paused";
 
   // Dock size: the gutter beside the page column (desktop only; phones have no room for a corner cat).
   const measure = useCallback(() => {
     const W = window.innerWidth;
-    setWide(W >= 900);
     setDock(shell === "docs" || W < 900 ? 0 : Math.round(Math.max(88, Math.min(160, ((W - PAGE) / 2) * 1.15))));
   }, [shell]);
   useEffect(() => {
@@ -107,10 +101,8 @@ export function Companion({ shell }: { shell: "landing" | "app" | "docs" }) {
   }, [mounted]);
 
   if (!mounted) return null;
-  const shown = dock > 0 && !hidden;
+  const shown = dock > 0;
   const down = pageCat && mode === "live"; // a mood always shows, even with a page cat on screen
-  // The controls stand wherever something loops: beside the dock, and on the landing on larger screens.
-  const showControls = dock > 0 || (shell === "landing" && wide);
 
   return (
     <>
@@ -124,40 +116,6 @@ export function Companion({ shell }: { shell: "landing" | "app" | "docs" }) {
           onPointerLeave={() => setLift(false)}
         >
           <CatActor mode={mode} size="fill" track interactive />
-        </div>
-      ) : null}
-      {showControls ? (
-        <div className="companion-controls" style={{ left: shown ? 12 + dock + 8 : 12 }}>
-          <button
-            type="button"
-            className="cc-btn"
-            aria-pressed={paused}
-            onClick={() => setCompanion({ motion: paused ? "on" : "paused" })}
-            title={paused ? "Play motion" : "Pause motion"}
-          >
-            <span className="visually-hidden">{paused ? "Play motion" : "Pause motion"}</span>
-            {paused ? (
-              <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden>
-                <path d="M5 3.5v9l7-4.5z" fill="currentColor" />
-              </svg>
-            ) : (
-              <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden>
-                <path d="M5 3.5v9M11 3.5v9" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" />
-              </svg>
-            )}
-          </button>
-          {dock > 0 ? (
-            <button type="button" className="cc-btn" onClick={() => setCompanion({ cat: hidden ? "shown" : "hidden" })} title={hidden ? "Show the cat" : "Hide the cat"}>
-              <span className="visually-hidden">{hidden ? "Show the cat" : "Hide the cat"}</span>
-              {hidden ? (
-                <CatO size={16} />
-              ) : (
-                <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden>
-                  <path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-                </svg>
-              )}
-            </button>
-          ) : null}
         </div>
       ) : null}
     </>
