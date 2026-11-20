@@ -10,6 +10,8 @@ import { Links, Meta, Outlet, Scripts, ScrollRestoration, isRouteErrorResponse, 
 import type { Route } from "./+types/root";
 import * as Tooltip from "@radix-ui/react-tooltip";
 import { Toaster } from "sonner";
+import { toastIcons } from "./lib/notify";
+import { GlobalTxLoader } from "./components/tx/GlobalTxLoader";
 import { TopBar } from "./components/TopBar";
 import { WalletProviders } from "./components/wallet/Providers";
 import { ChainBar } from "./components/wallet/AccountButton";
@@ -83,7 +85,25 @@ export default function App() {
           <AppChrome />
         </CommandProvider>
         </Tooltip.Provider>
-        <Toaster position="bottom-center" toastOptions={{ className: "toast" }} />
+        {/* Toasts in our own style (lib/notify): the loader's glass and marks, body type, one action at most. */}
+        <Toaster
+          position="bottom-center"
+          icons={toastIcons}
+          gap={8}
+          toastOptions={{
+            unstyled: true,
+            classNames: {
+              toast: "toast",
+              icon: "toast-icon",
+              content: "toast-content",
+              title: "toast-title",
+              description: "toast-desc",
+              actionButton: "toast-action",
+              cancelButton: "toast-cancel",
+            },
+          }}
+        />
+        <GlobalTxLoader />
       </WalletProviders>
     </QueryClientProvider>
   );
