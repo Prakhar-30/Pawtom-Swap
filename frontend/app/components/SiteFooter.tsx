@@ -4,11 +4,10 @@ import { publicClient } from "../lib/chain";
 import { ADDR, EXPLORER, USDC, WETH } from "../lib/contracts";
 import { Wordmark } from "./art/Logo";
 
-// One footer for the whole site: the landing, the app and the docs.
-//   - a short line on what Pawtom is, and the network's live status (the latest block, linked to the explorer)
+// One compact footer for the whole site: the landing, the app and the docs.
+//   - the logo, a short line on what Pawtom is, and the network's live status (the latest block, linked)
 //   - link columns grouped as on DeFi apps: the app itself, learning, building, the source
-//   - the wordmark set very large across the bottom, with the cat as the "o"
-//   - the testnet notice and a way back to the top
+//   - one slim line: the testnet notice and a way back to the top
 
 const COLS: { title: string; links: { label: string; to?: string; href?: string }[] }[] = [
   {
@@ -76,7 +75,10 @@ export function SiteFooter({ withTabBar = false }: { withTabBar?: boolean }) {
       <div className="sf-inner">
         <div className="sf-top">
           <div className="sf-about">
-            <p className="sf-line">A Uniswap v4 hook that charges a swap for the information it takes, and pays it to the pool’s LPs.</p>
+            <Link to="/" className="sf-mark" aria-label="Pawtom home" viewTransition>
+              <Wordmark />
+            </Link>
+            <p className="sf-line">A Uniswap v4 hook that charges a swap for the information it takes, and pays it to LPs.</p>
             <NetworkStatus />
           </div>
           <nav className="sf-cols" aria-label="Footer">
@@ -102,9 +104,6 @@ export function SiteFooter({ withTabBar = false }: { withTabBar?: boolean }) {
             ))}
           </nav>
         </div>
-        <Link to="/" className="sf-mark" aria-label="Pawtom home" viewTransition>
-          <Wordmark />
-        </Link>
         <div className="sf-bottom">
           <p>Testnet only: the tokens here have no value.</p>
           <a href="#main" className="sf-top-link">

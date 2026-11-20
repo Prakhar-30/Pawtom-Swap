@@ -472,39 +472,45 @@ body:has(.topbar) :is(.swap-card, .mech, .swaps-panel, .panel, .pool-card, .kpi)
   }
 }
 
-/* ===== The site footer: one for the landing, the app and the docs =====
-   What Pawtom is and the network's live block, four link columns, the wordmark set very large across the bottom
-   (the cat is its "o"; pointing at it measures the cat), then the testnet notice and a way back to the top. */
+/* ===== The site footer: one compact footer for the landing, the app and the docs =====
+   The logo, one line on what Pawtom is and the network's live block beside four short link columns, then one slim
+   line with the testnet notice and a way back to the top. */
 .site-footer {
-  margin-top: var(--s-8);
+  margin-top: var(--s-7);
   border-top: 1px solid var(--line);
-  padding: var(--s-7) max(var(--s-5), env(safe-area-inset-right)) calc(var(--s-5) + env(safe-area-inset-bottom))
+  padding: var(--s-6) max(var(--s-5), env(safe-area-inset-right)) calc(var(--s-4) + env(safe-area-inset-bottom))
     max(var(--s-5), env(safe-area-inset-left));
 }
 /* Over the phone tab bar, the last line stays reachable. */
 .site-footer[data-tabbar] {
-  padding-bottom: calc(var(--s-5) + 64px + env(safe-area-inset-bottom));
+  padding-bottom: calc(var(--s-4) + 64px + env(safe-area-inset-bottom));
 }
 .sf-inner {
   max-width: 1280px;
   margin: 0 auto;
   display: grid;
-  gap: var(--s-7);
+  gap: var(--s-5);
 }
 .sf-top {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
-  gap: var(--s-7);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr);
+  gap: var(--s-6);
 }
 .sf-about {
   display: grid;
   align-content: start;
-  gap: var(--s-4);
+  justify-items: start;
+  gap: var(--s-2);
+}
+.sf-mark {
+  display: inline-flex;
+  text-decoration: none;
+  border-radius: var(--r-control);
 }
 .sf-line {
-  font-size: var(--t-md);
-  color: var(--ink);
-  max-width: 34ch;
+  font-size: var(--t-sm);
+  color: var(--ink-2);
+  max-width: 40ch;
   text-wrap: pretty;
 }
 .sf-status {
@@ -512,7 +518,7 @@ body:has(.topbar) :is(.swap-card, .mech, .swaps-panel, .panel, .pool-card, .kpi)
   flex-wrap: wrap;
   align-items: center;
   gap: 0 var(--s-2);
-  font-size: var(--t-sm);
+  font-size: var(--t-xs);
   color: var(--ink-2);
 }
 .sf-status i {
@@ -535,26 +541,25 @@ body:has(.topbar) :is(.swap-card, .mech, .swaps-panel, .panel, .pool-card, .kpi)
 .sf-cols {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: var(--s-5);
+  gap: var(--s-4);
 }
 .sf-col h2 {
-  font-size: var(--t-sm);
+  font-size: var(--t-xs);
   color: var(--ink);
-  margin-bottom: var(--s-3);
+  margin-bottom: var(--s-1);
 }
 .sf-col ul {
   list-style: none;
   margin: 0;
   padding: 0;
   display: grid;
-  gap: var(--s-1);
 }
 .sf-col a,
 .sf-top-link {
   display: inline-flex;
   align-items: center;
-  min-height: 32px;
-  font-size: var(--t-sm);
+  min-height: 28px;
+  font-size: var(--t-xs);
   color: var(--ink-2);
   text-decoration: none;
   transition: color var(--d-fast) var(--ease-out);
@@ -573,26 +578,13 @@ body:has(.topbar) :is(.swap-card, .mech, .swaps-panel, .panel, .pool-card, .kpi)
   outline-offset: 2px;
   border-radius: var(--r-control);
 }
-/* The wordmark, as wide as the footer column. */
-.sf-mark {
-  display: block;
-  text-decoration: none;
-  line-height: 0.8;
-  container-type: inline-size; /* the wordmark is sized to the footer's width, not the window's */
-}
-.sf-mark .wordmark-logo {
-  /* The word is about 4.6 em wide, so 21% of the column makes it span the column exactly at every width. */
-  font-size: var(--t-3xl); /* without container units: the largest step of the type ramp */
-  font-size: 21cqi;
-  letter-spacing: -0.06em;
-}
 .sf-bottom {
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
   gap: var(--s-3);
-  padding-top: var(--s-4);
+  padding-top: var(--s-3);
   border-top: 1px solid var(--line);
   font-size: var(--t-xs);
   color: var(--ink-2);
@@ -600,6 +592,7 @@ body:has(.topbar) :is(.swap-card, .mech, .swaps-panel, .panel, .pool-card, .kpi)
 @media (max-width: 900px) {
   .sf-top {
     grid-template-columns: minmax(0, 1fr);
+    gap: var(--s-5);
   }
   .sf-cols {
     grid-template-columns: repeat(2, minmax(0, 1fr));
