@@ -1,7 +1,6 @@
 import "../styles/pool.css";
 import "../styles/analytics.css";
 
-import * as Tabs from "@radix-ui/react-tabs";
 import { PriceChart, SigmaChart } from "../components/analytics/PriceChart";
 import { LoadError } from "../components/LoadError";
 import { EXPLORER } from "../lib/contracts";
@@ -27,8 +26,8 @@ function DirectionChart({ byDirection }: { byDirection: ReturnType<typeof summar
   });
   const max = Math.max(0.0001, ...rows.map((r) => r.per));
   return (
-    <div className="chart-panel">
-      <h2 className="tab-title">Moves away from the measured price pay; moves back toward it don’t</h2>
+    <section className="panel" aria-labelledby="who-title">
+      <h2 id="who-title">Who pays: moves away from μ pay, moves back toward it don’t</h2>
       <div className="bars">
         {rows.map((r) => (
           <div key={r.k} className="bar-row" data-kind={r.k}>
@@ -43,7 +42,7 @@ function DirectionChart({ byDirection }: { byDirection: ReturnType<typeof summar
         ))}
       </div>
       <p className="panel-foot">
-        Testnet, live: a swap counts as “away” when it ends farther from the μ in force than it started. By design only moves away from μ pay. A charge per 1,000 USDC traded, valued at each swap's price.
+        Testnet, live: a swap counts as “away” when it ends farther from the μ in force than it started. By design only moves away from μ pay. A charge per 1,000 USDC traded, valued at each swap’s price.
       </p>
       <div className="reference">
         <h3>For comparison: real flow on Unichain mainnet</h3>
@@ -53,7 +52,7 @@ function DirectionChart({ byDirection }: { byDirection: ReturnType<typeof summar
           definition (distance from the exchange price, not from μ), and it’s here because it cuts against the design.
         </p>
       </div>
-    </div>
+    </section>
   );
 }
 
@@ -78,8 +77,8 @@ function LargestCharges({ swaps }: { swaps: PoolSwap[] }) {
           </tr>
         </thead>
         <tbody>
-          {rows.map((s) => (
-            <tr key={s.tx} data-charged>
+          {rows.map((s, i) => (
+            <tr key={`${s.tx}-${i}`} data-charged>
               <td className="num">{when(s.time)}</td>
               <td className="num charge-cell">{usdc(s.chargeUsdc)}</td>
               <td className="num">{fmt(s.volumeUsdc, 2)} USDC</td>
@@ -143,7 +142,6 @@ export default function AnalyticsPage() {
   // The range is anchored to when the data was read, not to a ticking clock.
   const now = Math.floor((dataUpdatedAt || Date.now()) / 1000);
   const [range, setRange] = useUrlState("range", "All", ["24h", "7d", "All"] as const);
-  const [view, setView] = useUrlState("view", "who", ["who", "sigma", "big", "log"] as const);
   const span = RANGES.find((r) => r[0] === range)![1];
   const from = now - span;
   const swaps = a ? a.swaps.filter((s) => s.time >= from) : [];
@@ -151,56 +149,55 @@ export default function AnalyticsPage() {
   const sum = summarize(swaps);
   const avgBps = sum.totals.volumeUsdc > 0 ? (sum.totals.chargeUsdc / sum.totals.volumeUsdc) * 1e4 : 0;
   const facts: [string, string][] = [
-    ["Swaps", sum.totals.swaps.toLocaleString("en-US")],
-    ["Charged", `${sum.totals.charged} of ${sum.totals.swaps}`],
+    ["Charged swaps", `${sum.totals.charged} of ${sum.totals.swaps.toLocaleString("en-US")}`],
     ["Paid to LPs", `${fmt(sum.totals.chargeUsdc)} USDC`],
     ["Volume", `${fmt(sum.totals.volumeUsdc, 0)} USDC`],
     ["Average charge", `${fmt(avgBps, 1)} bps`],
   ];
 
+  // Laid out like an analytics page on Uniswap or DefiLlama: the pair with its range control, headline tiles, the main
+  // chart full width, then the secondary charts and tables side by side, all visible at once rather than behind tabs.
   return (
-    <main id="main" className="dash analytics">
-      <div className="filter-row">
-        <div className="seg seg-compact seg-3" role="radiogroup" aria-label="Time range">
-          {RANGES.map(([k]) => (
-            <button key={k} type="button" role="radio" aria-checked={range === k} className="seg-btn" data-on={range === k || undefined} onClick={() => setRange(k)}>
-              {k}
-            </button>
+    <main id="main" className="dash analytics" aria-labelledby="an-title">
+      <header className="an-header">
+        <div className="pool-line">
+          <span className="pair-marks" aria-hidden>
+            <TokenIcon symbol="USDC" />
+            <TokenIcon symbol="WETH" />
+          </span>
+          <div>
+            <h1 id="an-title">USDC / WETH analytics</h1>
+            <p className="pool-sub">From the pool’s full on-chain history on Unichain Sepolia. Test tokens, no market value.</p>
+          </div>
+        </div>
+        <div className="an-controls">
+          <DataAge updatedAt={dataUpdatedAt} refreshing={isFetching && !!a} />
+          <div className="seg seg-compact seg-3" role="radiogroup" aria-label="Time range">
+            {RANGES.map(([k]) => (
+              <button key={k} type="button" role="radio" aria-checked={range === k} className="seg-btn" data-on={range === k || undefined} onClick={() => setRange(k)}>
+                {k}
+              </button>
+            ))}
+          </div>
+        </div>
+      </header>
+
+      {isLoading ? (
+        <div className="kpis" aria-busy="true">
+          {Array.from({ length: 4 }, (_, i) => (
+            <span key={i} className="kpi skeleton" />
           ))}
         </div>
-        <DataAge updatedAt={dataUpdatedAt} refreshing={isFetching && !!a} />
-      </div>
-
-      <section className="pool-card" aria-labelledby="an-title">
-        <div className="pf-head">
-          <div className="pool-line">
-            <span className="pair-marks" aria-hidden>
-              <TokenIcon symbol="USDC" />
-              <TokenIcon symbol="WETH" />
-            </span>
-            <div>
-              <h1 id="an-title">USDC / WETH</h1>
-              <p className="pool-sub">Pool analytics from the full on-chain history, on Unichain Sepolia. Test tokens, no market value.</p>
+      ) : a ? (
+        <dl className="kpis" data-stale={(isFetching && !!a) || undefined} aria-label="Summary for this range">
+          {facts.map(([k, v]) => (
+            <div key={k} className="kpi" data-lp={k === "Paid to LPs" || undefined}>
+              <dt>{k}</dt>
+              <dd className="num">{v}</dd>
             </div>
-          </div>
-        </div>
-        {isLoading ? (
-          <div className="pool-facts">
-            {Array.from({ length: 5 }, (_, i) => (
-              <span key={i} className="skeleton" />
-            ))}
-          </div>
-        ) : a ? (
-          <dl className="pool-facts" data-stale={(isFetching && !!a) || undefined}>
-            {facts.map(([k, v]) => (
-              <div key={k}>
-                <dt>{k}</dt>
-                <dd className="num">{v}</dd>
-              </div>
-            ))}
-          </dl>
-        ) : null}
-      </section>
+          ))}
+        </dl>
+      ) : null}
 
       {failed ? (
         <LoadError what="the pool’s history from Blockscout" onRetry={() => refetch({ cancelRefetch: true })} />
@@ -212,30 +209,26 @@ export default function AnalyticsPage() {
           </section>
 
           {a ? (
-            <section className="panel" aria-label="Details">
-              <Tabs.Root value={view} onValueChange={(v) => setView(v as typeof view)} className="an-tabs">
-                <Tabs.List className="tabs-list" aria-label="Detail views">
-                  <Tabs.Trigger value="who" className="tab">Who pays</Tabs.Trigger>
-                  <Tabs.Trigger value="sigma" className="tab">Volatility</Tabs.Trigger>
-                  <Tabs.Trigger value="big" className="tab">Largest charges</Tabs.Trigger>
-                  <Tabs.Trigger value="log" className="tab">Re-measures</Tabs.Trigger>
-                </Tabs.List>
-                <Tabs.Content value="who" className="tab-panel">
-                  <DirectionChart byDirection={sum.byDirection} />
-                </Tabs.Content>
-                <Tabs.Content value="sigma" className="tab-panel">
-                  <h2 className="tab-title">Volatility σ, measured at each re-measure</h2>
+            <>
+              <div className="an-grid">
+                <DirectionChart byDirection={sum.byDirection} />
+                <section className="panel" aria-labelledby="sigma-title">
+                  <h2 id="sigma-title">Volatility σ at each re-measure</h2>
                   <SigmaChart remeasures={remeasures} />
                   <p className="panel-foot">σ sets the width of the charge curve: w = σ√T. Calmer markets mean a narrower curve, so smaller moves start paying.</p>
-                </Tabs.Content>
-                <Tabs.Content value="big" className="tab-panel">
+                </section>
+              </div>
+              <div className="an-grid">
+                <section className="panel" aria-labelledby="big-title">
+                  <h2 id="big-title">Largest charges</h2>
                   <LargestCharges swaps={swaps} />
-                </Tabs.Content>
-                <Tabs.Content value="log" className="tab-panel">
+                </section>
+                <section className="panel" aria-labelledby="log-title">
+                  <h2 id="log-title">Re-measures</h2>
                   <RemeasureTable remeasures={remeasures} />
-                </Tabs.Content>
-              </Tabs.Root>
-            </section>
+                </section>
+              </div>
+            </>
           ) : null}
         </>
       )}

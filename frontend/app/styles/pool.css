@@ -166,7 +166,7 @@ a.pos-row:hover {
   color: var(--ink);
 }
 .positions-empty p {
-  max-width: 44ch;
+  max-width: 46ch;
 }
 .empty-actions {
   display: flex;
@@ -516,7 +516,7 @@ a.pos-row:hover {
 }
 .portfolio-gate > p {
   color: var(--ink-2);
-  max-width: 44ch;
+  max-width: 46ch;
 }
 .gate-lookup {
   width: 100%;
@@ -594,4 +594,207 @@ a.pos-row:hover {
 .positions-empty > * {
   min-width: 0;
   max-width: 100%;
+}
+
+/* ===== Pool page: a pool-detail layout (as on Uniswap and Orca) =====
+   The pair and its actions across the top; the chart, your positions and the transactions in the main column; the
+   numbers, how LPs earn and the contracts in a side column that stays in view while the main column scrolls. */
+.pp-layout {
+  max-width: 1280px;
+  grid-template-columns: minmax(0, 1fr) 360px;
+  grid-template-areas:
+    "head head"
+    "main side";
+  align-items: start;
+  column-gap: var(--s-6);
+}
+.pp-header {
+  grid-area: head;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--s-4);
+}
+.pp-header h1 {
+  font-size: var(--t-2xl);
+  letter-spacing: -0.02em;
+}
+.pp-header .pair-marks .token-icon {
+  width: 40px;
+  height: 40px;
+}
+.pp-main {
+  grid-area: main;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--s-5);
+  min-width: 0;
+}
+.pp-aside {
+  grid-area: side;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--s-5);
+  position: sticky;
+  top: calc(var(--topbar-h) + var(--s-5));
+  min-width: 0;
+}
+.side-copy {
+  font-size: var(--t-sm);
+  color: var(--ink-2);
+}
+.pp-main .act-wrap {
+  max-height: 520px;
+}
+/* One column: the pair, then the numbers, then the chart and your positions; the explainer and contracts last. */
+@media (max-width: 1000px) {
+  .pp-layout {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .pp-aside,
+  .pp-main {
+    display: contents;
+  }
+  .pp-header {
+    order: 0;
+  }
+  .pp-aside > :first-child {
+    order: 1;
+  }
+  .pp-main > * {
+    order: 2;
+  }
+  .pp-aside > * {
+    order: 3;
+  }
+  .pp-aside > :first-child {
+    order: 1;
+  }
+}
+
+/* ===== Portfolio: a wallet layout (as on Uniswap and Zerion) =====
+   Who this is and what they hold in a profile column on the left; the numbers, positions and activity on the right. */
+.pf-layout {
+  max-width: 1240px;
+  grid-template-columns: 320px minmax(0, 1fr);
+  align-items: start;
+  column-gap: var(--s-6);
+}
+.pf-profile {
+  position: sticky;
+  top: calc(var(--topbar-h) + var(--s-5));
+  gap: var(--s-4);
+  justify-items: start;
+}
+.pf-profile > svg {
+  border-radius: 50%;
+}
+.pf-who {
+  display: grid;
+  gap: var(--s-1);
+}
+.pf-who h1 {
+  font-size: var(--t-xl);
+  letter-spacing: -0.02em;
+}
+.pf-addr {
+  font-size: var(--t-sm);
+  color: var(--ink-2);
+}
+.pf-sub {
+  font-size: var(--t-sm);
+  padding-top: var(--s-3);
+  border-top: 1px solid var(--line);
+  width: 100%;
+}
+.holdings {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  display: grid;
+  gap: var(--s-3);
+}
+.holdings li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--s-3);
+}
+.h-name {
+  display: grid;
+  line-height: 1.25;
+}
+.h-name b {
+  font-size: var(--t-sm);
+}
+.h-name small {
+  font-size: var(--t-xs);
+  color: var(--ink-2);
+}
+.h-val {
+  font-weight: 600;
+  font-size: var(--t-sm);
+}
+.pf-lookup {
+  width: 100%;
+  font-size: var(--t-sm);
+  padding-top: var(--s-3);
+  border-top: 1px solid var(--line);
+}
+.pf-lookup summary {
+  cursor: pointer;
+  color: var(--ink-2);
+  min-height: 32px;
+  display: flex;
+  align-items: center;
+}
+.pf-lookup summary:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+  border-radius: var(--r-control);
+}
+.pf-lookup .addr-form {
+  margin-top: var(--s-2);
+}
+.pf-main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--s-5);
+  min-width: 0;
+}
+@media (max-width: 960px) {
+  .pf-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .pf-profile {
+    position: static;
+  }
+}
+
+/* Paid to LPs over time: the LP fee underneath in gray, the Pawtom charges on top in the LP green. */
+.earn {
+  display: grid;
+  gap: var(--s-3);
+}
+.earn-fee {
+  fill: var(--line-strong);
+}
+.earn-charge {
+  fill: var(--lp);
+}
+.legend-row .k-earn-fee,
+.legend-row .k-earn-charge {
+  width: 12px;
+  height: 12px;
+  border-radius: var(--r-mark);
+}
+.k-earn-fee {
+  background: var(--line-strong);
+}
+.k-earn-charge {
+  background: var(--lp);
 }

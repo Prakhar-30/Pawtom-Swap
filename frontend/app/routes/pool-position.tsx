@@ -158,7 +158,7 @@ export default function PositionPage() {
               </div>
             </section>
           ) : !mine ? (
-            <p className="pp-note">Read-only: connect the owner's wallet to manage this position.</p>
+            <p className="pp-note">Read-only: connect the owner’s wallet to manage this position.</p>
           ) : null}
           {adding && mine ? (
             <section className="panel">
@@ -173,6 +173,7 @@ export default function PositionPage() {
         onOpenChange={(o) => !o && setSheet(null)}
         title="Review: collect earnings"
         confirmLabel="Collect"
+        doneToast={`Collected earnings from position #${pos.tokenId}`}
         steps={[{ key: "collect", label: "Collect fees and charges", run: () => send(decreaseCalldata({ tokenId: pos.tokenId, liquidity: 0n, amount0Min: 0n, amount1Min: 0n, owner: address! })) }]}
         onDone={done}
         review={
@@ -189,6 +190,7 @@ export default function PositionPage() {
         onOpenChange={(o) => !o && setSheet(null)}
         title={pct === 100 ? "Review: close position" : `Review: remove ${pct}%`}
         confirmLabel={pct === 100 ? "Remove all and close" : `Remove ${pct}%`}
+        doneToast={pct === 100 ? `Closed position #${pos.tokenId}` : `Removed ${pct}% of position #${pos.tokenId}`}
         warning="This returns tokens to your wallet. The removed liquidity stops earning immediately."
         steps={[
           {

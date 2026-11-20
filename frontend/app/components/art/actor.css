@@ -19,13 +19,37 @@
   fill: var(--accent);
   opacity: 0;
 }
+/* Idle play props: a butterfly to chase and the nap's Zzz. Hidden until the actor shows them. */
+.cat-fly,
+.cat-z {
+  opacity: 0;
+}
+.cat-wing {
+  fill: var(--accent);
+  stroke: var(--ink);
+  stroke-width: 1.2;
+  stroke-linejoin: round;
+}
+.cat-fly-body {
+  stroke: var(--ink);
+  stroke-width: 2.2;
+  stroke-linecap: round;
+}
+.cat-z {
+  fill: none;
+  stroke: var(--ink-2);
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
 /* On the cyan band the uncertain half is drawn in ink (cyan contours would vanish); the eye shows the band. */
 .band-accent .pawtom {
   --accent: var(--ink);
   --accent-text: var(--ink);
   --pt-eye: var(--bg);
 }
-.band-accent .cat-spark {
+.band-accent .cat-spark,
+.band-accent .cat-wing {
   fill: var(--ink);
 }
 @media (prefers-reduced-motion: reduce) {

@@ -216,6 +216,7 @@ export function Deposit({ pool, lower, upper, tokenId }: Props) {
         onOpenChange={setOpen}
         title={tokenId ? "Review: add liquidity" : "Review: new position"}
         confirmLabel={tokenId ? "Add liquidity" : "Create position"}
+        doneToast={tokenId ? `Added ${formatAmount(a0, 6, 2)} USDC and ${formatAmount(a1, 18, 6)} WETH to position #${tokenId}` : "Position created"}
         steps={steps}
         onDone={() => {
           qc.invalidateQueries({ queryKey: ["myPositions"] });

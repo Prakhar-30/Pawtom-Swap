@@ -145,6 +145,7 @@ export function SwapButton({ quote, slippage, onSimulate, onSwapped, loading }: 
           onOpenChange={setOpen}
           title="Review swap"
           confirmLabel="Confirm swap"
+          doneToast={`Swapped ${formatAmount(q.amountIn, q.tokenIn.decimals)} ${q.tokenIn.symbol} for ${formatAmount(q.amountOut, q.tokenOut.decimals)} ${q.tokenOut.symbol}`}
           steps={steps}
           onDone={() => {
             qc.invalidateQueries({ queryKey: ["pool"] });

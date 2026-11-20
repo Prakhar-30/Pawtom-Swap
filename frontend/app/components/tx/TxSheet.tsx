@@ -5,10 +5,13 @@ import { Drawer } from "vaul";
 import { TxLoader, type LoaderStep } from "./TxLoader";
 import { catMood } from "../../lib/companion";
 import { publicClient } from "../../lib/chain";
+import { notify } from "../../lib/notify";
+import { errorText } from "../../lib/txRunner";
 
 // One review sheet for every transaction (swap, add, collect, remove). It shows what will happen; confirming opens
-// the glass loader (TxLoader), which runs each step in order with its own state and the cat acting it out. A bottom sheet on phones (swipe
-// to dismiss), a side sheet on desktop. The system back gesture closes it.
+// the glass loader (TxLoader), which runs each step in order with its own state and the cat acting it out. Closing the
+// loader after success leaves a toast saying what happened, linked to the transaction. A bottom sheet on phones
+// (swipe to dismiss), a side sheet on desktop. The system back gesture closes it.
 
 export type TxStep = {
   key: string;
@@ -29,6 +32,8 @@ type Props = {
   steps: TxStep[];
   confirmLabel: string;
   success: ReactNode;
+  /** The toast left behind when the person closes the loader after success: what happened, linked to the transaction. */
+  doneToast?: string;
   warning?: ReactNode;
   onDone?: () => void;
 };
@@ -45,14 +50,8 @@ function useIsPhone() {
   return phone;
 }
 
-const errorText = (e: unknown) => {
-  const m = e instanceof Error ? e.message : String(e);
-  if (/rejected|denied/i.test(m)) return "You cancelled it in your wallet. Nothing was sent.";
-  if (/insufficient funds/i.test(m)) return "Not enough ETH for gas. Get test ETH from a Unichain Sepolia faucet.";
-  return m.split("\n")[0].slice(0, 220);
-};
 
-export function TxSheet({ open, onOpenChange, title, review, steps, confirmLabel, success, warning, onDone }: Props) {
+export function TxSheet({ open, onOpenChange, title, review, steps, confirmLabel, success, doneToast, warning, onDone }: Props) {
   const phone = useIsPhone();
   const [states, setStates] = useState<Record<string, State>>({});
   const [hashes, setHashes] = useState<Record<string, string>>({});
@@ -167,7 +166,13 @@ export function TxSheet({ open, onOpenChange, title, review, steps, confirmLabel
             success={success}
             onRetry={go}
             onBack={() => setPhase("review")}
-            onDone={close}
+            onDone={() => {
+              if (doneToast) {
+                const last = [...steps].reverse().find((st) => hashes[st.key]);
+                notify.done(doneToast, last ? hashes[last.key] : undefined);
+              }
+              close();
+            }}
           />
         </Drawer.Content>
       </Drawer.Portal>

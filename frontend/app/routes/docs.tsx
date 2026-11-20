@@ -122,14 +122,14 @@ function Introduction() {
   return (
     <>
       <p className="doc-lede">
-        Pawtom is a Uniswap v4 hook. It charges swaps for how far they move the pool's price away from where it was last
-        measured, and pays that charge to the pool's in-range liquidity providers in the same swap.
+        Pawtom is a Uniswap v4 hook. It charges swaps for how far they move the pool’s price away from where it was last
+        measured, and pays that charge to the pool’s in-range liquidity providers in the same swap.
       </p>
       <h2 id="in-one-minute">In one minute</h2>
       <ul>
         <li>At the first swap after each window (60 s by default), the hook records the price as the reference μ.</li>
         <li>Moves within the dead zone, equal to the LP fee, pay only the LP fee.</li>
-        <li>Beyond it, each part of the path pays a share K = 1 − exp(−x²/2w²) of a 40 bps cap, with w = σ√T measured from the pool's own volatility.</li>
+        <li>Beyond it, each part of the path pays a share K = 1 − exp(−x²/2w²) of a 40 bps cap, with w = σ√T measured from the pool’s own volatility.</li>
         <li>The charge is donated to in-range LPs before the swap ends. Moves back toward μ are free.</li>
         <li>Splitting a move into many swaps doesn’t lower the charge: the charge is an integral over the path.</li>
       </ul>
@@ -266,7 +266,7 @@ function Strategies() {
         the gap, and the pool returns to where the market is.
       </p>
       <ol>
-        <li>Read the pool price u, the hook's μc, the window and the dead zone, at one block.</li>
+        <li>Read the pool price u, the hook’s μc, the window and the dead zone, at one block.</li>
         <li>
           Skip if the window is due. The next swap re-measures μc at the current price first, so a trade back toward the old μc would be measured
           from the new one and could be charged.

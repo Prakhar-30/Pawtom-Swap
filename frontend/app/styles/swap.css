@@ -102,7 +102,8 @@
   display: inline-flex;
   align-items: center;
   gap: var(--s-2);
-  padding: 6px 12px 6px 6px;
+  padding: var(--s-1) var(--s-3) var(--s-1) var(--s-1); /* the coin sits close to the left edge, the label has air */
+  min-height: 40px;
   border-radius: var(--r-chip);
   background: var(--surface);
   border: 1px solid var(--line);
@@ -122,7 +123,7 @@
   /* 40 px visual, 44 px hit area via the transparent border */
   width: 44px;
   height: 44px;
-  margin: -22px 0;
+  margin: -22px 0; /* half its height: centred on the seam between the two fields */
   border-radius: var(--r-control);
   border: 4px solid var(--surface);
   background: var(--raised);
@@ -480,45 +481,6 @@
   color: var(--ink-2);
 }
 
-.feed {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  max-height: 460px;
-  display: grid;
-  gap: 2px;
-}
-.feed-row {
-  display: grid;
-  grid-template-columns: 1.3fr 1.2fr auto;
-  gap: var(--s-3);
-  align-items: center;
-  padding: var(--s-3);
-  border-radius: var(--r-control);
-  font-size: var(--t-sm);
-}
-.feed-row:nth-child(odd) {
-  background: var(--bg);
-}
-.feed-row[data-charged] .feed-charge {
-  color: var(--lp);
-  font-weight: 600;
-}
-.feed-charge {
-  color: var(--muted);
-}
-.feed-link {
-  color: var(--ink-2);
-  font-size: var(--t-xs);
-}
-.feed-empty {
-  padding: var(--s-6) var(--s-4);
-  display: grid;
-  gap: var(--s-2);
-  color: var(--ink-2);
-  max-width: 52ch;
-}
-
 @media (max-width: 1100px) {
   .swap-page {
     grid-template-columns: minmax(0, 1fr);
@@ -577,6 +539,7 @@
   justify-self: center;
   min-height: 40px;
   font-size: var(--t-sm);
+  white-space: nowrap;
 }
 .sim-link:disabled {
   color: var(--muted);
@@ -685,7 +648,11 @@
 }
 .field-out:focus-within {
   background: var(--raised);
-  border-color: var(--line);
+}
+/* Typing in either field shows the focus ring on the field itself (the input inside draws none). */
+.swap-card .field:focus-within {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
 }
 .field-out .amount {
   color: var(--ink-2);
@@ -698,21 +665,22 @@
   color: var(--ink-2); /* the muted grey falls just under 4.5:1 on the dimmer panel */
 }
 
-/* ===== Swap page, one composed sheet =====
-   Row 1: the chart and the swap card side by side, stretched to the same height (the chart fills its panel, so no gap
-   under it and nothing hanging below the card). Row 2: recent swaps, full width. */
+/* ===== Swap page: the card on the right, the chart and the trade tape on the left =====
+   As on trading screens, the swap card spans both rows and stays in view while you scroll. The chart beside it grows
+   to the card's measured height (--card-h), so the two line up, and recent swaps sit right under the chart: the
+   swaps that moved that price. Phones: card, chart, swaps. */
 .swap-page {
   grid-template-rows: auto auto;
-  align-items: stretch;
+  align-items: start;
 }
 .swap-col {
-  position: static;
-  align-content: start;
+  grid-row: 1 / span 2;
+  align-self: start;
 }
 .mech {
   display: flex;
   flex-direction: column;
-  min-height: 0;
+  min-height: var(--card-h, 0px);
 }
 .mech .mech-tabs {
   flex: 1;
@@ -730,19 +698,31 @@
   min-height: 360px;
 }
 .swaps-panel {
-  grid-column: 1 / -1;
+  grid-column: 1;
+  grid-row: 2;
   padding: var(--s-5);
   border-radius: var(--r-card);
   display: grid;
+  align-content: start;
   gap: var(--s-3);
+  min-width: 0;
 }
 .swaps-panel h2 {
   font-size: var(--t-md);
   letter-spacing: -0.01em;
 }
+.swaps-panel .act-wrap {
+  max-height: 440px; /* about nine rows; the rest scroll inside */
+}
 @media (max-width: 1100px) {
+  .swap-col {
+    grid-row: auto;
+  }
+  .mech {
+    min-height: 0;
+  }
   .swaps-panel {
-    grid-column: 1;
+    grid-row: auto;
   }
   .mech .mech-map {
     min-height: 340px;

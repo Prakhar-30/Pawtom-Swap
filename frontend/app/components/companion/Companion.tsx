@@ -101,11 +101,16 @@ export function Companion({ shell }: { shell: "landing" | "app" | "docs" }) {
     };
     check();
     const late = setTimeout(check, 400); // after the route's content has rendered
+    // Data arrives later still (a table replacing its skeleton): re-check whenever the page's content changes.
+    // check() is coalesced to one read per frame, so a burst of mutations costs one measurement.
+    const mo = new MutationObserver(check);
+    mo.observe(document.getElementById("main") ?? document.body, { childList: true, subtree: true });
     window.addEventListener("scroll", check, { passive: true });
     window.addEventListener("resize", check);
     return () => {
       cancelAnimationFrame(raf);
       clearTimeout(late);
+      mo.disconnect();
       window.removeEventListener("scroll", check);
       window.removeEventListener("resize", check);
     };

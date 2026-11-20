@@ -20,6 +20,8 @@ type Props = {
   success: ReactNode;
   onRetry: () => void;
   onBack: () => void;
+  /** The secondary action after a failure: back to the review sheet, or just close when there is none. */
+  backLabel?: string;
   onDone: () => void;
 };
 
@@ -59,7 +61,7 @@ const SUB: Partial<Record<StepState, string>> = {
   error: "Didn't go through",
 };
 
-export function TxLoader({ open, phase, steps, error, success, onRetry, onBack, onDone }: Props) {
+export function TxLoader({ open, phase, steps, error, success, onRetry, onBack, backLabel = "Back to review", onDone }: Props) {
   const shown = steps.filter((s) => s.state !== "skipped");
   const current = shown.find((s) => s.state === "active" || s.state === "waiting");
   const title =
@@ -117,7 +119,7 @@ export function TxLoader({ open, phase, steps, error, success, onRetry, onBack, 
                 Try again
               </button>
               <button type="button" className="btn" onClick={onBack}>
-                Back to review
+                {backLabel}
               </button>
             </div>
           ) : (

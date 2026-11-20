@@ -5,11 +5,13 @@ import "./styles/shell.css";
 import "./styles/wallet.css";
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { useState, type ReactNode } from "react";
+import { useState, type CSSProperties, type ReactNode } from "react";
 import { Links, Meta, Outlet, Scripts, ScrollRestoration, isRouteErrorResponse, useLocation } from "react-router";
 import type { Route } from "./+types/root";
 import * as Tooltip from "@radix-ui/react-tooltip";
 import { Toaster } from "sonner";
+import { toastIcons } from "./lib/notify";
+import { GlobalTxLoader } from "./components/tx/GlobalTxLoader";
 import { TopBar } from "./components/TopBar";
 import { WalletProviders } from "./components/wallet/Providers";
 import { ChainBar } from "./components/wallet/AccountButton";
@@ -19,6 +21,7 @@ import { useNavDirection } from "./lib/navDirection";
 import { LandingHeader } from "./components/LandingHeader";
 import { CommandProvider } from "./components/CommandMenu";
 import { MobileTabBar } from "./components/MobileTabBar";
+import { SiteFooter } from "./components/SiteFooter";
 
 // Applied before first paint, in the pre-rendered HTML: stored choice, else the OS preference. No flash.
 const THEME_SCRIPT = `document.documentElement.classList.add("js");if(!document.startViewTransition)document.documentElement.classList.add("no-vt");try{var t=localStorage.getItem("pawtom-theme");if(t!=="light"&&t!=="dark")t=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";document.documentElement.dataset.theme=t}catch(e){}`;
@@ -82,7 +85,26 @@ export default function App() {
           <AppChrome />
         </CommandProvider>
         </Tooltip.Provider>
-        <Toaster position="bottom-center" toastOptions={{ className: "toast" }} />
+        {/* Toasts in our own style (lib/notify): the loader's glass and marks, body type, one action at most. */}
+        <Toaster
+          position="bottom-center"
+          icons={toastIcons}
+          style={{ "--width": "420px" } as CSSProperties}
+          gap={8}
+          toastOptions={{
+            unstyled: true,
+            classNames: {
+              toast: "toast",
+              icon: "toast-icon",
+              content: "toast-content",
+              title: "toast-title",
+              description: "toast-desc",
+              actionButton: "toast-action",
+              cancelButton: "toast-cancel",
+            },
+          }}
+        />
+        <GlobalTxLoader />
       </WalletProviders>
     </QueryClientProvider>
   );
@@ -106,6 +128,7 @@ function AppChrome() {
       {app ? <TopBar /> : null}
       {app ? <ChainBar /> : null}
       <Outlet />
+      <SiteFooter withTabBar={app} />
       {app ? <MobileTabBar /> : null}
       {/* One companion for the landing and the app, kept mounted across both so it follows you between them. */}
       {docs ? null : <Companion shell={landing ? "landing" : "app"} />}

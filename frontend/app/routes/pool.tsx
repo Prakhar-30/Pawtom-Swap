@@ -1,64 +1,94 @@
 import "../styles/pool.css";
+import "../styles/analytics.css";
 
 import { Link } from "react-router";
 import { useAccount } from "wagmi";
 import { PawtomEmpty } from "../components/art/Scenes";
 import { useConnect } from "../components/wallet/Providers";
-import { displayPrice } from "../lib/chain";
 import { useMyPositions } from "../lib/dashboard";
 import { PositionRow, PositionSkeleton } from "../components/pool/PositionRow";
 import { usePool } from "../lib/usePool";
 import { TokenIcon } from "../components/TokenIcon";
+import { EarningsChart } from "../components/pool/EarningsChart";
+import { LoadError } from "../components/LoadError";
 import { useAnalytics } from "../lib/analytics";
+import { PoolStats } from "../components/pool/PoolStats";
 
 export const meta = () => [{ title: "Pool on Pawtom" }];
 
-const fmtP = (p: number) => p.toLocaleString("en-US", { maximumFractionDigits: 2 });
+// Laid out like a pool page on Uniswap or Orca, for the people who provide liquidity: the pair and its actions across
+// the top; your positions, then what LPs have earned over time, in the main column; the pool's numbers and how LPs
+// earn in a side column of about the same height that stays in view. (Price history and the trade tape live on
+// Analytics and Swap, and the contract addresses in the footer, so none is repeated here.)
 
 function PoolHeader() {
-  const { data: pool } = usePool();
-  const { data: an } = useAnalytics();
-  const facts: [string, string][] = pool
-    ? [
-        ["Price", `${fmtP(displayPrice(pool.u))} USDC per WETH`],
-        ["Measured price μ", fmtP(displayPrice(pool.mu))],
-        ["LP fee", "4.5 bps"],
-        ["Pawtom charge", "up to 40 bps"],
-        ["Charges paid to LPs", an ? `${an.totals.chargeUsdc.toFixed(2)} test USDC` : "…"],
-      ]
-    : [];
   return (
-    <section className="pool-card" aria-labelledby="pool-title">
-      <div className="pool-card-head">
-        <div className="pair-marks" aria-hidden>
+    <header className="pp-header">
+      <div className="pool-line">
+        <span className="pair-marks" aria-hidden>
           <TokenIcon symbol="USDC" />
           <TokenIcon symbol="WETH" />
-        </div>
+        </span>
         <div>
           <h1 id="pool-title">USDC / WETH</h1>
-          <p className="pool-sub">The Pawtom pool on Unichain Sepolia.</p>
+          <p className="pool-sub">The Pawtom pool on Unichain Sepolia. Test tokens, no market value.</p>
         </div>
+      </div>
+      <div className="pf-actions">
+        <Link to="/swap" className="btn" viewTransition>
+          Swap
+        </Link>
         <Link to="/pool/new" className="btn btn-primary pool-cta" viewTransition>
           New position
         </Link>
       </div>
-      {pool ? (
-        <dl className="pool-facts">
-          {facts.map(([k, v]) => (
-            <div key={k}>
-              <dt>{k}</dt>
-              <dd className="num">{v}</dd>
-            </div>
-          ))}
-        </dl>
+    </header>
+  );
+}
+
+/** What LPs have earned so far: the LP fee on every swap, and the Pawtom charges on top. */
+function Earnings() {
+  const { data: pool } = usePool();
+  const { data: a, isError, failureCount, refetch } = useAnalytics();
+  return (
+    <section className="panel" aria-labelledby="earn-chart-title">
+      <header className="panel-head">
+        <h2 id="earn-chart-title">Paid to LPs</h2>
+        <Link to="/analytics" className="text-link" viewTransition>
+          Analytics
+        </Link>
+      </header>
+      {!a && (isError || failureCount > 0) ? (
+        <LoadError what="the pool’s history from Blockscout" onRetry={() => refetch({ cancelRefetch: true })} />
+      ) : a ? (
+        <EarningsChart swaps={a.swaps} fee={pool?.fee ?? 0.00045} />
       ) : (
-        <div className="pool-facts">
-          {Array.from({ length: 5 }, (_, i) => (
-            <span key={i} className="skeleton" />
-          ))}
-        </div>
+        <div className="map-skeleton skeleton" />
       )}
     </section>
+  );
+}
+
+/** The side column: the pool's numbers and how LPs earn, short enough to stay in view the whole way down. (The
+    contract and token addresses are in the site footer.) */
+function PoolSide() {
+  return (
+    <aside className="pp-aside" aria-label="About this pool">
+      <section className="panel" aria-labelledby="stats-title">
+        <h2 id="stats-title">Pool stats</h2>
+        <PoolStats />
+      </section>
+      <section className="panel" aria-labelledby="earn-title">
+        <h2 id="earn-title">How LPs earn here</h2>
+        <p className="side-copy">
+          Every swap pays the 4.5 bps LP fee. A swap that drags the price away from the measured price μ also pays a
+          Pawtom charge, and that goes to LPs whose range holds the price, in proportion to their liquidity.
+        </p>
+        <Link to="/docs/mechanism" className="text-link" viewTransition>
+          How the charge works
+        </Link>
+      </section>
+    </aside>
   );
 }
 
@@ -108,14 +138,18 @@ function Positions() {
 
 export default function PoolPage() {
   return (
-    <main id="main" className="pool-page">
+    <main id="main" className="pool-page pp-layout" aria-labelledby="pool-title">
       <PoolHeader />
-      <section className="panel" aria-labelledby="yours-title">
-        <header className="panel-head">
-          <h2 id="yours-title">Your positions</h2>
-        </header>
-        <Positions />
-      </section>
+      <PoolSide />
+      <div className="pp-main">
+        <section className="panel" aria-labelledby="yours-title">
+          <header className="panel-head">
+            <h2 id="yours-title">Your positions</h2>
+          </header>
+          <Positions />
+        </section>
+        <Earnings />
+      </div>
     </main>
   );
 }

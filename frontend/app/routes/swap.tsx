@@ -1,19 +1,20 @@
+import "../styles/dashboard.css";
 import "../styles/swap.css";
 
 import * as Tabs from "@radix-ui/react-tabs";
-import { useQuery } from "@tanstack/react-query";
-import { memo, useCallback, useDeferredValue, useEffect, useRef, useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { type CSSProperties, memo, useCallback, useDeferredValue, useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
-import { useSearchParams } from "react-router";
+import { Link, useSearchParams } from "react-router";
 import { PriceValley } from "../components/PriceValley";
+import { PoolActivity } from "../components/pool/PoolActivity";
 import { SimulationModal } from "../components/swap/SimulationModal";
 import { SwapButton } from "../components/swap/SwapButton";
 import { SwapCard, effectiveSlippage, type Slippage } from "../components/swap/SwapCard";
 import { inputForMove } from "../lib/amounts";
-import { EXPLORER, MAIN_POOL, USDC, WETH } from "../lib/contracts";
+import { MAIN_POOL, USDC, WETH } from "../lib/contracts";
 import { BPS, kernel } from "../lib/pawtom-math";
 import { formatAmount, getQuote, parseAmount, rateBps, type Quote } from "../lib/quote";
-import { useRecentSwaps } from "../lib/swaps";
 import { usePool, useNow } from "../lib/usePool";
 
 export const meta = () => [{ title: "Swap on Pawtom" }];
@@ -82,54 +83,12 @@ const CurveTab = memo(function CurveTab({ quote, w, z, cap }: { quote?: Quote; w
   );
 });
 
-const SwapsTab = memo(function SwapsTab() {
-  const { data, isLoading, isError } = useRecentSwaps();
-  if (isLoading)
-    return (
-      <ul className="feed" aria-busy>
-        {Array.from({ length: 5 }, (_, i) => (
-          <li key={i} className="feed-row">
-            <span className="skeleton" />
-            <span className="skeleton" />
-          </li>
-        ))}
-      </ul>
-    );
-  if (isError) return <p className="feed-empty">Could not read recent swaps from the RPC. Retrying.</p>;
-  if (!data || data.rows.length === 0)
-    return (
-      <div className="feed-empty">
-        <p>No swaps through the pool in the last {Number(data ? data.toBlock - data.fromBlock : 10000n).toLocaleString("en-US")} blocks (about 2.8 hours).</p>
-        <p>Testnet pools are quiet. Simulate a swap, or make the first one.</p>
-      </div>
-    );
-  return (
-    <ul className="feed scroll-mask">
-      {data.rows.map((r) => {
-        const usdcIn = r.amount0 < 0n;
-        const usdc = r.amount0 < 0n ? -r.amount0 : r.amount0;
-        const weth = r.amount1 < 0n ? -r.amount1 : r.amount1;
-        const charged = r.donated0 > 0n || r.donated1 > 0n;
-        return (
-          <li key={r.tx + r.block} className="feed-row" data-charged={charged || undefined}>
-            <span className="num">
-              {usdcIn ? `${formatAmount(usdc, 6, 2)} USDC → ${formatAmount(weth, 18, 5)} WETH` : `${formatAmount(weth, 18, 5)} WETH → ${formatAmount(usdc, 6, 2)} USDC`}
-            </span>
-            <span className="num feed-charge">
-              {charged ? `${formatAmount(r.donated0, 6, 4)} USDC, ${formatAmount(r.donated1, 18, 6)} WETH to LPs` : "no charge"}
-            </span>
-            <a href={`${EXPLORER}/tx/${r.tx}`} target="_blank" rel="noreferrer" className="feed-link num">
-              block {r.block.toString()}
-            </a>
-          </li>
-        );
-      })}
-    </ul>
-  );
-});
-
 export default function SwapPage() {
   const { data: pool } = usePool();
+  const qc = useQueryClient();
+  // The swap card spans both rows and stays in view; the chart beside it grows to the card's height, so their tops
+  // and bottoms line up and recent swaps start right under both.
+  const { ref: cardRef, height: cardH } = useSize<HTMLDivElement>({ width: 0, height: 0 });
   const now = useNow();
   const [tokenIn, setTokenIn] = useState(USDC);
   const tokenOut = tokenIn.address === USDC.address ? WETH : USDC;
@@ -200,8 +159,8 @@ export default function SwapPage() {
   const slip = effectiveSlippage(slippage, quote, pool, now);
 
   return (
-    <main id="main" className="swap-page">
-      <div className="swap-col">
+    <main id="main" className="swap-page" style={cardH ? ({ "--card-h": `${cardH}px` } as CSSProperties) : undefined}>
+      <div className="swap-col" ref={cardRef}>
         <SwapCard
           pool={pool}
           now={now}
@@ -230,6 +189,9 @@ export default function SwapPage() {
             onSwapped={() => {
               setSimulated(null);
               setText("");
+              // The tape reads Blockscout, which indexes a few seconds behind the chain: read it now and again shortly.
+              void qc.invalidateQueries({ queryKey: ["analytics"] });
+              setTimeout(() => void qc.invalidateQueries({ queryKey: ["analytics"] }), 8000);
             }}
           />
         </SwapCard>
@@ -258,10 +220,15 @@ export default function SwapPage() {
         </Tabs.Root>
       </section>
 
-      {/* Recent swaps: its own section under both columns, not a tab inside the chart. */}
+      {/* Under the chart, the pool's trade tape: the swaps that moved that price. */}
       <section className="swaps-panel" aria-labelledby="recent-swaps-title">
-        <h2 id="recent-swaps-title">Recent swaps</h2>
-        <SwapsTab />
+        <header className="panel-head">
+          <h2 id="recent-swaps-title">Recent swaps</h2>
+          <Link to="/analytics" className="text-link" viewTransition>
+            Analytics
+          </Link>
+        </header>
+        <PoolActivity limit={20} label="Recent swaps through the pool" />
       </section>
     </main>
   );

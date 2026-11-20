@@ -160,9 +160,13 @@ export function PriceValley({ params, now, move, onMove, width, height, remeasur
       </text>
       {/* the cap */}
       <line x1={PAD.l} x2={PAD.l + iw} y1={y(cap)} y2={y(cap)} className="v-cap" />
-      <text x={PAD.l + iw} y={y(cap) - 8} textAnchor="end" className="v-label">
-        Max extra {pct(cap / BPS)}
-      </text>
+      {/* On a narrow chart this label runs into the free zone's above the floor, and under its line it sits on the wall,
+          so it is left out there: the dashed line still marks the cap, and the Curve tab gives its value. */}
+      {narrow ? null : (
+        <text x={PAD.l + iw} y={y(cap) - 8} textAnchor="end" className="v-label">
+          Max extra {pct(cap / BPS)}
+        </text>
+      )}
 
       {/* the valley */}
       <g className="v-terrain">
