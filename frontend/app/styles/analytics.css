@@ -260,3 +260,50 @@
 .legend-row {
   row-gap: var(--s-2);
 }
+
+/* ===== Analytics: one page, nothing behind tabs =====
+   The pair and its range control, headline tiles, the price chart full width, then the secondary charts and the
+   tables in pairs. */
+.analytics {
+  max-width: 1240px;
+}
+.an-header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--s-4);
+}
+.an-header h1 {
+  font-size: var(--t-2xl);
+  letter-spacing: -0.02em;
+}
+.an-controls {
+  display: flex;
+  align-items: center;
+  gap: var(--s-4);
+}
+.kpis .kpi.skeleton {
+  display: block;
+  width: auto;
+  height: 84px;
+}
+.an-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--s-5);
+  align-items: stretch;
+}
+/* Side-by-side panels share a height; their contents stay at the top rather than spreading down the panel. */
+.an-grid > .panel {
+  align-content: start;
+}
+.an-grid .bar-row {
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--s-1);
+}
+@media (max-width: 960px) {
+  .an-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
