@@ -334,13 +334,18 @@ function useActiveHeading(ids: string[]) {
 function DocsHeader() {
   return (
     <header className="docs-header">
-      <Link viewTransition to="/docs" className="brand" aria-label="Pawtom docs home">
-        <Wordmark className="wordmark-sm" />
-        <span className="brand-icon">
-          <CatO size={28} />
-        </span>
-        <span className="docs-label">Docs</span>
-      </Link>
+      {/* The logo goes home (the landing page); "Docs" beside it goes to the docs home. */}
+      <div className="docs-brand">
+        <Link viewTransition to="/" className="brand" aria-label="Pawtom home">
+          <Wordmark className="wordmark-sm" />
+          <span className="brand-icon">
+            <CatO size={28} />
+          </span>
+        </Link>
+        <Link viewTransition to="/docs" className="docs-label">
+          Docs
+        </Link>
+      </div>
       <div className="docs-header-right">
         <ThemeToggle />
         <Link to="/swap" className="btn btn-primary btn-sm" viewTransition>
