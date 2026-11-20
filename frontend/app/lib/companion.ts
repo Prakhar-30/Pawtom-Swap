@@ -2,9 +2,9 @@ import { useSyncExternalStore } from "react";
 
 // The companion cat's settings and its mood channel.
 //
-// Settings (remembered per browser): whether ambient motion plays, and whether the cat is shown. "Pause motion" is
-// the one switch for every looping animation on the site (WCAG 2.2.2): it sets html[data-motion="paused"], which
-// the CSS loops honour, and the cat's own timelines read it too.
+// Settings: whether ambient motion plays, and whether the cat is shown. Nothing on the page sets them at the moment
+// (the Pause and Hide controls were removed); setCompanion() remains for a future settings entry. "paused" sets
+// html[data-motion="paused"], which the CSS loops honour, and the cat's own timelines read it too.
 //
 // Moods: any part of the app can tell the cat what is happening (a transaction pending, done or failed) with
 // catMood(); the cat reacts if it is on screen. Nothing depends on it.
@@ -16,15 +16,6 @@ const DEFAULTS: Prefs = { motion: "on", cat: "shown" };
 let prefs: Prefs = DEFAULTS;
 const listeners = new Set<() => void>();
 
-function read(): Prefs {
-  try {
-    const v = JSON.parse(localStorage.getItem(KEY) ?? "null");
-    if (v && (v.motion === "on" || v.motion === "paused") && (v.cat === "shown" || v.cat === "hidden")) return v;
-  } catch {
-    /* private mode or bad data: defaults */
-  }
-  return DEFAULTS;
-}
 function apply() {
   if (typeof document !== "undefined") {
     if (prefs.motion === "paused") document.documentElement.dataset.motion = "paused";
@@ -32,7 +23,14 @@ function apply() {
   }
 }
 if (typeof window !== "undefined") {
-  prefs = read();
+  // The on-page Pause and Hide controls were removed, so a saved "paused" or "hidden" could never be undone: start
+  // from the defaults and forget anything stored. Reduced motion still turns the ambient motion off.
+  try {
+    localStorage.removeItem(KEY);
+  } catch {
+    /* nothing stored */
+  }
+  prefs = DEFAULTS;
   apply();
 }
 

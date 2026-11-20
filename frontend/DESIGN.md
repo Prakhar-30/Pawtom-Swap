@@ -428,8 +428,9 @@ transaction confirms), *happy* (alive: measured, happy eyes, a smile, a hop and 
 outcome: crossed eyes, tongue out, rolled onto its side). The landing's hero and cyan-band cats are drawn in place in
 the page; the corner cat (desktop only) peeks from the bottom-left gutter, ducks down while a page cat is on screen,
 rises on hover, takes the palette of the band behind it, and acts out `catMood()`: groom while pending, happy on
-success, dead for a moment on failure. Loops stop with the one remembered **Pause motion** control
-(`html[data-motion="paused"]`) and are finite on phones; reduced motion holds still poses.
+success, dead for a moment on failure. There are no on-page controls on the cat (removed by request): loops are
+finite on phones and reduced motion holds still poses. `html[data-motion="paused"]` still stops every loop, ready for
+a future settings entry; note that continuous desktop loops need such a pause control to meet WCAG 2.2.2.
 
 **The confirmation loader** (`TxLoader`). Confirming opens a frosted-glass modal over everything (transitions-dev modal
 timing): the cat on top (grooming, then happy or dead), a status line, and each step with its own state: numbered while
@@ -454,7 +455,7 @@ shimmer. 120 ms (press, colour), 220 ms (shadows, dims), 420 ms (story beats). A
 still. Browsers without view transitions get a page entrance instead.
 
 **Ambient loops** (the companion, the landing's floating glass cards and its drifting light) run only on larger screens
-and stop with the one Pause motion control.
+and stop under reduced motion (or `html[data-motion="paused"]`).
 
 ## Do's and Don'ts
 

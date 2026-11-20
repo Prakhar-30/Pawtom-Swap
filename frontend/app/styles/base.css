@@ -162,32 +162,26 @@ a {
 .tabbar {
   view-transition-name: tabbar;
 }
-.companion-controls {
-  view-transition-name: companion-controls;
-}
 /* Persistent pieces show only their live state: no cross-fade between an old and a new copy, no flicker. */
 ::view-transition-group(topbar),
 ::view-transition-group(landing-header),
 ::view-transition-group(docs-header),
 ::view-transition-group(tabbar),
-::view-transition-group(companion),
-::view-transition-group(companion-controls) {
+::view-transition-group(companion) {
   animation: none;
 }
 ::view-transition-old(topbar),
 ::view-transition-old(landing-header),
 ::view-transition-old(docs-header),
 ::view-transition-old(tabbar),
-::view-transition-old(companion),
-::view-transition-old(companion-controls) {
+::view-transition-old(companion) {
   display: none;
 }
 ::view-transition-new(topbar),
 ::view-transition-new(landing-header),
 ::view-transition-new(docs-header),
 ::view-transition-new(tabbar),
-::view-transition-new(companion),
-::view-transition-new(companion-controls) {
+::view-transition-new(companion) {
   animation: none;
 }
 /* The active tab's underline (top bar) and pill (tab bar) glide from the old tab to the new one. */
