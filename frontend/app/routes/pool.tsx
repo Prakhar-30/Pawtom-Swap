@@ -9,12 +9,11 @@ import { useMyPositions } from "../lib/dashboard";
 import { PositionRow, PositionSkeleton } from "../components/pool/PositionRow";
 import { usePool } from "../lib/usePool";
 import { TokenIcon } from "../components/TokenIcon";
-import { useAnalytics } from "../lib/analytics";
 import { ADDR, EXPLORER, USDC, WETH } from "../lib/contracts";
-import { PriceChart } from "../components/analytics/PriceChart";
-import { PoolActivity } from "../components/pool/PoolActivity";
-import { PoolStats } from "../components/pool/PoolStats";
+import { EarningsChart } from "../components/pool/EarningsChart";
 import { LoadError } from "../components/LoadError";
+import { useAnalytics } from "../lib/analytics";
+import { PoolStats } from "../components/pool/PoolStats";
 
 export const meta = () => [{ title: "Pool on Pawtom" }];
 
@@ -26,9 +25,10 @@ const CONTRACTS: [string, string][] = [
   ["WETH (test)", WETH.address],
 ];
 
-// Laid out like a pool page on Uniswap or Orca: the pair and its actions across the top; the price chart, your
-// positions and the pool's transactions in the main column; the numbers, how LPs earn and the contracts in a side
-// column that stays in view.
+// Laid out like a pool page on Uniswap or Orca, for the people who provide liquidity: the pair and its actions across
+// the top; your positions first, then what LPs have earned over time, in the main column; the
+// numbers, how LPs earn and the contracts in a side column that stays in view. (Price history and the trade tape live
+// on Analytics and Swap, so they are not repeated here.)
 
 function PoolHeader() {
   return (
@@ -55,13 +55,14 @@ function PoolHeader() {
   );
 }
 
-function PriceHistory() {
-  const { data: a, isError, failureCount, refetch } = useAnalytics();
+/** What LPs have earned so far: the LP fee on every swap, and the Pawtom charges on top. */
+function Earnings() {
   const { data: pool } = usePool();
+  const { data: a, isError, failureCount, refetch } = useAnalytics();
   return (
-    <section className="panel chart-panel" aria-labelledby="pool-price-title">
+    <section className="panel" aria-labelledby="earn-chart-title">
       <header className="panel-head">
-        <h2 id="pool-price-title">Price and measured price μ</h2>
+        <h2 id="earn-chart-title">Paid to LPs</h2>
         <Link to="/analytics" className="text-link" viewTransition>
           Analytics
         </Link>
@@ -69,7 +70,7 @@ function PriceHistory() {
       {!a && (isError || failureCount > 0) ? (
         <LoadError what="the pool’s history from Blockscout" onRetry={() => refetch({ cancelRefetch: true })} />
       ) : a ? (
-        <PriceChart swaps={a.swaps} remeasures={a.remeasures} z={pool?.z ?? 0.00045} height={260} />
+        <EarningsChart swaps={a.swaps} fee={pool?.fee ?? 0.00045} />
       ) : (
         <div className="map-skeleton skeleton" />
       )}
@@ -163,19 +164,13 @@ export default function PoolPage() {
       <PoolHeader />
       <PoolSide />
       <div className="pp-main">
-        <PriceHistory />
         <section className="panel" aria-labelledby="yours-title">
           <header className="panel-head">
             <h2 id="yours-title">Your positions</h2>
           </header>
           <Positions />
         </section>
-        <section className="panel" aria-labelledby="tx-title">
-          <header className="panel-head">
-            <h2 id="tx-title">Transactions</h2>
-          </header>
-          <PoolActivity limit={50} label="Swaps through the pool" />
-        </section>
+        <Earnings />
       </div>
     </main>
   );
