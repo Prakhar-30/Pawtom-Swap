@@ -595,3 +595,82 @@ a.pos-row:hover {
   min-width: 0;
   max-width: 100%;
 }
+
+/* ===== Pool page: a pool-detail layout (as on Uniswap and Orca) =====
+   The pair and its actions across the top; the chart, your positions and the transactions in the main column; the
+   numbers, how LPs earn and the contracts in a side column that stays in view while the main column scrolls. */
+.pp-layout {
+  max-width: 1280px;
+  grid-template-columns: minmax(0, 1fr) 360px;
+  grid-template-areas:
+    "head head"
+    "main side";
+  align-items: start;
+  column-gap: var(--s-6);
+}
+.pp-header {
+  grid-area: head;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--s-4);
+}
+.pp-header h1 {
+  font-size: var(--t-2xl);
+  letter-spacing: -0.02em;
+}
+.pp-header .pair-marks .token-icon {
+  width: 40px;
+  height: 40px;
+}
+.pp-main {
+  grid-area: main;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--s-5);
+  min-width: 0;
+}
+.pp-aside {
+  grid-area: side;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--s-5);
+  position: sticky;
+  top: calc(var(--topbar-h) + var(--s-5));
+  min-width: 0;
+}
+.side-copy {
+  font-size: var(--t-sm);
+  color: var(--ink-2);
+}
+.pp-main .act-wrap {
+  max-height: 520px;
+}
+/* One column: the pair, then the numbers, then the chart and your positions; the explainer and contracts last. */
+@media (max-width: 1000px) {
+  .pp-layout {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .pp-aside,
+  .pp-main {
+    display: contents;
+  }
+  .pp-header {
+    order: 0;
+  }
+  .pp-aside > :first-child {
+    order: 1;
+  }
+  .pp-main > * {
+    order: 2;
+  }
+  .pp-aside > * {
+    order: 3;
+  }
+  .pp-aside > :first-child {
+    order: 1;
+  }
+}
