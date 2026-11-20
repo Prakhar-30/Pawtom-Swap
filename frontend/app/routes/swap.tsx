@@ -3,12 +3,11 @@ import "../styles/swap.css";
 
 import * as Tabs from "@radix-ui/react-tabs";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { memo, useCallback, useDeferredValue, useEffect, useRef, useState } from "react";
+import { type CSSProperties, memo, useCallback, useDeferredValue, useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { Link, useSearchParams } from "react-router";
 import { PriceValley } from "../components/PriceValley";
 import { PoolActivity } from "../components/pool/PoolActivity";
-import { PoolStats } from "../components/pool/PoolStats";
 import { SimulationModal } from "../components/swap/SimulationModal";
 import { SwapButton } from "../components/swap/SwapButton";
 import { SwapCard, effectiveSlippage, type Slippage } from "../components/swap/SwapCard";
@@ -87,6 +86,9 @@ const CurveTab = memo(function CurveTab({ quote, w, z, cap }: { quote?: Quote; w
 export default function SwapPage() {
   const { data: pool } = usePool();
   const qc = useQueryClient();
+  // The swap card spans both rows and stays in view; the chart beside it grows to the card's height, so their tops
+  // and bottoms line up and recent swaps start right under both.
+  const { ref: cardRef, height: cardH } = useSize<HTMLDivElement>({ width: 0, height: 0 });
   const now = useNow();
   const [tokenIn, setTokenIn] = useState(USDC);
   const tokenOut = tokenIn.address === USDC.address ? WETH : USDC;
@@ -157,8 +159,8 @@ export default function SwapPage() {
   const slip = effectiveSlippage(slippage, quote, pool, now);
 
   return (
-    <main id="main" className="swap-page">
-      <div className="swap-col">
+    <main id="main" className="swap-page" style={cardH ? ({ "--card-h": `${cardH}px` } as CSSProperties) : undefined}>
+      <div className="swap-col" ref={cardRef}>
         <SwapCard
           pool={pool}
           now={now}
@@ -218,20 +220,15 @@ export default function SwapPage() {
         </Tabs.Root>
       </section>
 
-      {/* Under the chart: the pool's trade tape, so the swaps sit with the price they moved. Under the card: the pool
-          at a glance. The two rows line up across both columns. */}
+      {/* Under the chart, the pool's trade tape: the swaps that moved that price. */}
       <section className="swaps-panel" aria-labelledby="recent-swaps-title">
         <header className="panel-head">
           <h2 id="recent-swaps-title">Recent swaps</h2>
           <Link to="/analytics" className="text-link" viewTransition>
-            All activity
+            Analytics
           </Link>
         </header>
         <PoolActivity limit={20} label="Recent swaps through the pool" />
-      </section>
-      <section className="glance-panel" aria-labelledby="glance-title">
-        <h2 id="glance-title">USDC / WETH pool</h2>
-        <PoolStats links />
       </section>
     </main>
   );

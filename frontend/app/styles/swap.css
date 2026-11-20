@@ -659,22 +659,22 @@
   color: var(--ink-2); /* the muted grey falls just under 4.5:1 on the dimmer panel */
 }
 
-/* ===== Swap page, one composed sheet: a 2 x 2 grid =====
-   Row 1: the chart and the swap card, stretched to the same height (no gap under the chart, nothing hanging below
-   the card). Row 2: under the chart, the pool's recent swaps (the trades that moved that price); under the card, the
-   pool at a glance. Both rows line up across the columns. Phones: card, chart, swaps, pool. */
+/* ===== Swap page: the card on the right, the chart and the trade tape on the left =====
+   As on trading screens, the swap card spans both rows and stays in view while you scroll. The chart beside it grows
+   to the card's measured height (--card-h), so the two line up, and recent swaps sit right under the chart: the
+   swaps that moved that price. Phones: card, chart, swaps. */
 .swap-page {
   grid-template-rows: auto auto;
-  align-items: stretch;
+  align-items: start;
 }
 .swap-col {
-  position: static;
-  align-content: start;
+  grid-row: 1 / span 2;
+  align-self: start;
 }
 .mech {
   display: flex;
   flex-direction: column;
-  min-height: 0;
+  min-height: var(--card-h, 0px);
 }
 .mech .mech-tabs {
   flex: 1;
@@ -691,8 +691,8 @@
   height: auto;
   min-height: 360px;
 }
-.swaps-panel,
-.glance-panel {
+.swaps-panel {
+  grid-column: 1;
   grid-row: 2;
   padding: var(--s-5);
   border-radius: var(--r-card);
@@ -701,24 +701,21 @@
   gap: var(--s-3);
   min-width: 0;
 }
-.swaps-panel {
-  grid-column: 1;
-}
-.glance-panel {
-  grid-column: 2;
-}
-.swaps-panel h2,
-.glance-panel h2 {
+.swaps-panel h2 {
   font-size: var(--t-md);
   letter-spacing: -0.01em;
 }
 .swaps-panel .act-wrap {
-  max-height: 392px; /* about eight rows; the rest scroll inside */
+  max-height: 440px; /* about nine rows; the rest scroll inside */
 }
 @media (max-width: 1100px) {
-  .swaps-panel,
-  .glance-panel {
-    grid-column: 1;
+  .swap-col {
+    grid-row: auto;
+  }
+  .mech {
+    min-height: 0;
+  }
+  .swaps-panel {
     grid-row: auto;
   }
   .mech .mech-map {
