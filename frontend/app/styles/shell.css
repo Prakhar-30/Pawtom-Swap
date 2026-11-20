@@ -433,3 +433,39 @@
   width: 40px;
   height: 40px;
 }
+
+/* ===== The landing's feel, carried into the app =====
+   The same slow wash of light sits behind every app page (still here, not drifting), the top bar is frosted glass
+   like the landing header, and the app's panels are the landing's glass cards: frosted, with the accent edge and the
+   soft lifted shadow. */
+body:has(.topbar)::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(40% 36% at 18% 22%, var(--accent-soft), transparent 70%),
+    radial-gradient(34% 32% at 84% 78%, var(--lp-soft), transparent 70%),
+    radial-gradient(28% 30% at 70% 16%, var(--accent-soft), transparent 70%);
+}
+.topbar {
+  background: var(--glass);
+  -webkit-backdrop-filter: blur(14px) saturate(1.4);
+  backdrop-filter: blur(14px) saturate(1.4);
+}
+body:has(.topbar) :is(.swap-card, .mech, .swaps-panel, .panel, .pool-card) {
+  background: var(--glass-strong);
+  -webkit-backdrop-filter: blur(14px) saturate(1.4);
+  backdrop-filter: blur(14px) saturate(1.4);
+  border: 1px solid var(--accent-edge);
+  box-shadow: var(--shadow-2);
+}
+@media (prefers-reduced-transparency: reduce) {
+  .topbar,
+  body:has(.topbar) :is(.swap-card, .mech, .swaps-panel, .panel, .pool-card) {
+    background: var(--surface);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}

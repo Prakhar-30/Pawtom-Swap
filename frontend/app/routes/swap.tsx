@@ -2,10 +2,11 @@ import "../styles/swap.css";
 
 import * as Tabs from "@radix-ui/react-tabs";
 import { useQuery } from "@tanstack/react-query";
-import { memo, useDeferredValue, useEffect, useRef, useState } from "react";
+import { memo, useCallback, useDeferredValue, useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { useSearchParams } from "react-router";
 import { PriceValley } from "../components/PriceValley";
+import { SimulationModal } from "../components/swap/SimulationModal";
 import { SwapButton } from "../components/swap/SwapButton";
 import { SwapCard, effectiveSlippage, type Slippage } from "../components/swap/SwapCard";
 import { inputForMove } from "../lib/amounts";
@@ -18,14 +19,17 @@ import { usePool, useNow } from "../lib/usePool";
 export const meta = () => [{ title: "Swap on Pawtom" }];
 
 function useSize<T extends HTMLElement>(fallback = { width: 640, height: 420 }) {
-  const ref = useRef<T>(null);
+  // A callback ref, so a remounted element is measured again: Radix re-creates a tab's panel when you come back to
+  // it, and an effect that observed the first element only would leave the chart at zero size.
   const [size, setSize] = useState(fallback);
-  useEffect(() => {
-    const el = ref.current;
+  const ro = useRef<ResizeObserver | null>(null);
+  const ref = useCallback((el: T | null) => {
+    ro.current?.disconnect();
+    ro.current = null;
     if (!el) return;
-    const ro = new ResizeObserver(([e]) => setSize({ width: Math.round(e.contentRect.width), height: Math.round(e.contentRect.height) }));
-    ro.observe(el);
-    return () => ro.disconnect();
+    const obs = new ResizeObserver(([e]) => setSize({ width: Math.round(e.contentRect.width), height: Math.round(e.contentRect.height) }));
+    obs.observe(el);
+    ro.current = obs;
   }, []);
   return { ref, ...size };
 }
@@ -229,41 +233,7 @@ export default function SwapPage() {
             }}
           />
         </SwapCard>
-        {simulated ? (
-          <section className="sim" aria-live="polite" aria-label="Simulation result">
-            <h2>Simulated at block {simulated.block.toString()}</h2>
-            <dl className="rows">
-              <div className="row">
-                <dt>You pay</dt>
-                <dd className="num">{formatAmount(simulated.amountIn, simulated.tokenIn.decimals)} {simulated.tokenIn.symbol}</dd>
-              </div>
-              <div className="row">
-                <dt>You receive</dt>
-                <dd className="num">{formatAmount(simulated.amountOut, simulated.tokenOut.decimals)} {simulated.tokenOut.symbol}</dd>
-              </div>
-              <div className="row">
-                <dt>Paid to LPs</dt>
-                <dd className="num">
-                  {simulated.rate > 0
-                    ? `${formatAmount(simulated.charge, (simulated.exactIn ? simulated.tokenOut : simulated.tokenIn).decimals)} ${(simulated.exactIn ? simulated.tokenOut : simulated.tokenIn).symbol}, ${rateBps(simulated.rate).toFixed(1)} bps`
-                    : "Nothing: inside the dead zone"}
-                </dd>
-              </div>
-              <div className="row">
-                <dt>Moves the price</dt>
-                <dd className="num">{((simulated.u1 - simulated.u0) / BPS).toFixed(1)} bps</dd>
-              </div>
-              <div className="row">
-                <dt>{simulated.remeasures ? "Re-measures μ" : "Measured price μ"}</dt>
-                <dd>{simulated.remeasures ? "yes, at the current price, before charging" : "unchanged until the window ends"}</dd>
-              </div>
-              <div className="row">
-                <dt>Max slippage used</dt>
-                <dd className="num">{(slip * 100).toFixed(2)}%</dd>
-              </div>
-            </dl>
-          </section>
-        ) : null}
+        <SimulationModal quote={simulated} slip={slip} onClose={() => setSimulated(null)} />
       </div>
 
       <section className="mech" aria-label="The mechanism, live">
@@ -271,7 +241,6 @@ export default function SwapPage() {
           <Tabs.List className="tabs-list" aria-label="Mechanism views">
             <Tabs.Trigger value="window" className="tab">Charge</Tabs.Trigger>
             <Tabs.Trigger value="curve" className="tab">Curve</Tabs.Trigger>
-            <Tabs.Trigger value="swaps" className="tab">Swaps</Tabs.Trigger>
           </Tabs.List>
           <Tabs.Content value="window" className="tab-panel">
             <div className="mech-map" ref={ref}>
@@ -286,10 +255,13 @@ export default function SwapPage() {
           <Tabs.Content value="curve" className="tab-panel">
             {pool ? <CurveTab quote={quote} w={pool.w} z={pool.z} cap={pool.cap} /> : <div className="map-skeleton skeleton" />}
           </Tabs.Content>
-          <Tabs.Content value="swaps" className="tab-panel">
-            <SwapsTab />
-          </Tabs.Content>
         </Tabs.Root>
+      </section>
+
+      {/* Recent swaps: its own section under both columns, not a tab inside the chart. */}
+      <section className="swaps-panel" aria-labelledby="recent-swaps-title">
+        <h2 id="recent-swaps-title">Recent swaps</h2>
+        <SwapsTab />
       </section>
     </main>
   );
