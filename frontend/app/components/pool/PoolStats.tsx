@@ -22,7 +22,7 @@ export function PoolStats({ links = false }: { links?: boolean }) {
     ["Pawtom charge", pool ? `0 to ${fmt(pool.cap * 1e4, 0)} bps` : null],
     ["Paid to LPs", an ? `${fmt(an.totals.chargeUsdc)} USDC` : null, true],
     ["Volume", an ? `${fmt(an.totals.volumeUsdc, 0)} USDC` : null],
-    ["Swaps", an ? `${an.totals.swaps.toLocaleString("en-US")}, ${an.totals.charged} charged` : null],
+    ["Charged swaps", an ? `${an.totals.charged} of ${an.totals.swaps.toLocaleString("en-US")}` : null],
   ];
   return (
     <>

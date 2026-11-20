@@ -272,7 +272,7 @@ export default function Portfolio() {
           .filter(Boolean)
           .join(" + ");
   const facts: [string, string | null][] = [
-    ["Swaps", swaps.isLoading ? null : `${all.length}, ${charged} charged`],
+    ["Charged swaps", swaps.isLoading ? null : `${charged} of ${all.length}`],
     ["Paid to LPs", swaps.isLoading ? null : paidText],
     [
       "In range",

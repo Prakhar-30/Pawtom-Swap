@@ -149,7 +149,7 @@ export default function AnalyticsPage() {
   const sum = summarize(swaps);
   const avgBps = sum.totals.volumeUsdc > 0 ? (sum.totals.chargeUsdc / sum.totals.volumeUsdc) * 1e4 : 0;
   const facts: [string, string][] = [
-    ["Swaps", `${sum.totals.swaps.toLocaleString("en-US")}, ${sum.totals.charged} charged`],
+    ["Charged swaps", `${sum.totals.charged} of ${sum.totals.swaps.toLocaleString("en-US")}`],
     ["Paid to LPs", `${fmt(sum.totals.chargeUsdc)} USDC`],
     ["Volume", `${fmt(sum.totals.volumeUsdc, 0)} USDC`],
     ["Average charge", `${fmt(avgBps, 1)} bps`],
