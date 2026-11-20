@@ -790,7 +790,7 @@ a.pos-row:hover {
 .legend-row .k-earn-charge {
   width: 12px;
   height: 12px;
-  border-radius: 3px;
+  border-radius: var(--r-mark);
 }
 .k-earn-fee {
   background: var(--line-strong);

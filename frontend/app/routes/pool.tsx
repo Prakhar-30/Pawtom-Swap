@@ -9,7 +9,6 @@ import { useMyPositions } from "../lib/dashboard";
 import { PositionRow, PositionSkeleton } from "../components/pool/PositionRow";
 import { usePool } from "../lib/usePool";
 import { TokenIcon } from "../components/TokenIcon";
-import { ADDR, EXPLORER, USDC, WETH } from "../lib/contracts";
 import { EarningsChart } from "../components/pool/EarningsChart";
 import { LoadError } from "../components/LoadError";
 import { useAnalytics } from "../lib/analytics";
@@ -17,18 +16,10 @@ import { PoolStats } from "../components/pool/PoolStats";
 
 export const meta = () => [{ title: "Pool on Pawtom" }];
 
-const short = (a: string) => `${a.slice(0, 6)}…${a.slice(-4)}`;
-const CONTRACTS: [string, string][] = [
-  ["Pawtom hook", ADDR.hook],
-  ["Pool manager", ADDR.poolManager],
-  ["USDC (test)", USDC.address],
-  ["WETH (test)", WETH.address],
-];
-
 // Laid out like a pool page on Uniswap or Orca, for the people who provide liquidity: the pair and its actions across
-// the top; your positions first, then what LPs have earned over time, in the main column; the
-// numbers, how LPs earn and the contracts in a side column that stays in view. (Price history and the trade tape live
-// on Analytics and Swap, so they are not repeated here.)
+// the top; your positions, then what LPs have earned over time, in the main column; the pool's numbers and how LPs
+// earn in a side column of about the same height that stays in view. (Price history and the trade tape live on
+// Analytics and Swap, and the contract addresses in the footer, so none is repeated here.)
 
 function PoolHeader() {
   return (
@@ -78,6 +69,8 @@ function Earnings() {
   );
 }
 
+/** The side column: the pool's numbers and how LPs earn, short enough to stay in view the whole way down. (The
+    contract and token addresses are in the site footer.) */
 function PoolSide() {
   return (
     <aside className="pp-aside" aria-label="About this pool">
@@ -94,21 +87,6 @@ function PoolSide() {
         <Link to="/docs/mechanism" className="text-link" viewTransition>
           How the charge works
         </Link>
-      </section>
-      <section className="panel" aria-labelledby="contracts-title">
-        <h2 id="contracts-title">Contracts</h2>
-        <dl className="stat-list">
-          {CONTRACTS.map(([k, v]) => (
-            <div key={k} className="row">
-              <dt>{k}</dt>
-              <dd>
-                <a href={`${EXPLORER}/address/${v}`} target="_blank" rel="noreferrer" className="mono tx-link">
-                  {short(v)}
-                </a>
-              </dd>
-            </div>
-          ))}
-        </dl>
       </section>
     </aside>
   );
