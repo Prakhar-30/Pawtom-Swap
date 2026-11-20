@@ -688,3 +688,28 @@
 .amount[data-pending] {
   opacity: 0.5;
 }
+
+/* Pay and receive, set apart the way swap aggregators do: "You pay" is a raised, outlined card; "You receive" is a
+   flat, dimmer panel. Both stay editable; the receive panel brightens while you type in it. */
+.swap-card .field:not(.field-out) {
+  background: var(--raised);
+  border-color: var(--line);
+}
+.field-out {
+  background: color-mix(in srgb, var(--ink) 5%, var(--bg));
+  border-color: transparent;
+}
+.field-out:focus-within {
+  background: var(--raised);
+  border-color: var(--line);
+}
+.field-out .amount {
+  color: var(--ink-2);
+}
+.field-out:focus-within .amount {
+  color: var(--ink);
+}
+.field-out .field-label,
+.field-out .field-foot {
+  color: var(--ink-2); /* the muted grey falls just under 4.5:1 on the dimmer panel */
+}
