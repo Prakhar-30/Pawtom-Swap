@@ -201,7 +201,8 @@ export function SwapCard(props: Props) {
         </button>
       </div>
 
-      <div className="field" data-active={!exactIn || undefined}>
+      {/* You receive keeps its own look (a flat, dimmer panel) so pay and receive read apart at a glance. */}
+      <div className="field field-out" data-active={!exactIn || undefined}>
         <label htmlFor="get" className="field-label">
           You receive
         </label>
