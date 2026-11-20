@@ -369,6 +369,12 @@ function Expressions() {
         <ellipse cx={120} cy={113.5} rx={5.6} ry={4} fill="var(--cat-tongue)" stroke="none" />
       </g>
       <path className="pt-tongue" d="M115.6 102C115.4 112 124.6 113 124.4 102Z" fill="var(--cat-tongue)" stroke="var(--cat-mouth)" strokeWidth={1.2} />
+      {/* the waving forepaw: raised out beside the head (idle play: a wave, or a bat at the butterfly) */}
+      <g className="pt-wave">
+        <path d="M96 146C86 128 72 108 64 93" stroke="var(--ink, currentColor)" strokeWidth={13} />
+        <ellipse cx={62} cy={85} rx={10} ry={9} fill="var(--ink, currentColor)" stroke="var(--bg)" strokeWidth={2} />
+        <path d="M56.5 80.5l-1.4-3M62 78.6v-3.4M67.5 80.5l1.4-3" stroke="var(--bg)" strokeWidth={1.5} opacity={0.65} />
+      </g>
       {/* the raised forepaw (left, the measured side), outlined so it reads against the dark face */}
       <g className="pt-paw">
         {/* the arm is ink on the ink body; only the paw, where it crosses the face, gets an outline */}

@@ -138,3 +138,19 @@
 .pawtom[data-expr="groom"] .pt-paw {
   opacity: 1;
 }
+/* Idle play. wave: happy eyes, a smile and the paw up beside the head. bat: the same paw, eyes open (swiping at the
+   butterfly). tease: happy eyes and the tongue out, a cheeky blep. */
+.pawtom:is([data-expr="wave"], [data-expr="tease"]) :is(.pt-eye-l, .pt-eye-open, .pt-lid) {
+  opacity: 0 !important;
+}
+.pawtom:is([data-expr="wave"], [data-expr="tease"]) .pt-eyes-happy,
+.pawtom:is([data-expr="wave"], [data-expr="bat"]) .pt-wave,
+.pawtom[data-expr="tease"] .pt-tongue {
+  opacity: 1;
+}
+.pawtom[data-expr="wave"] .pt-mouth {
+  opacity: 0;
+}
+.pawtom[data-expr="wave"] .pt-smile {
+  opacity: 1;
+}
