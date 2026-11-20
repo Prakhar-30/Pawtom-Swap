@@ -143,3 +143,54 @@
 .table td.num:not(:first-child) {
   text-align: right;
 }
+
+/* ===== Shared by Swap, Pool, Portfolio and Analytics ===== */
+
+/* The pool's trade tape (PoolActivity). The side reads in words; colour only backs it up. */
+.act-table td {
+  padding-block: var(--s-2);
+}
+.act-time {
+  color: var(--ink-2);
+}
+.act-side {
+  font-weight: 600;
+}
+.act-side[data-side="sell"] {
+  color: var(--ink-2);
+}
+
+/* A vertical fact list (PoolStats and the side columns): label left, value right, a hairline between rows. */
+.stat-list {
+  margin: 0;
+  display: grid;
+}
+.stat-list .row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--s-4);
+  padding: var(--s-2) 0;
+  font-size: var(--t-sm);
+}
+.stat-list .row + .row {
+  border-top: 1px solid var(--line);
+}
+.stat-list dt {
+  color: var(--ink-2);
+}
+.stat-list dd {
+  margin: 0;
+  font-weight: 600;
+  text-align: right;
+}
+.stat-list .row[data-lp] dd {
+  color: var(--lp);
+}
+.stat-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-2) var(--s-5);
+  padding-top: var(--s-2);
+  font-size: var(--t-sm);
+}

@@ -454,7 +454,7 @@ body:has(.topbar)::before {
   -webkit-backdrop-filter: blur(14px) saturate(1.4);
   backdrop-filter: blur(14px) saturate(1.4);
 }
-body:has(.topbar) :is(.swap-card, .mech, .swaps-panel, .panel, .pool-card) {
+body:has(.topbar) :is(.swap-card, .mech, .swaps-panel, .glance-panel, .panel, .pool-card) {
   background: var(--glass-strong);
   -webkit-backdrop-filter: blur(14px) saturate(1.4);
   backdrop-filter: blur(14px) saturate(1.4);
@@ -463,7 +463,7 @@ body:has(.topbar) :is(.swap-card, .mech, .swaps-panel, .panel, .pool-card) {
 }
 @media (prefers-reduced-transparency: reduce) {
   .topbar,
-  body:has(.topbar) :is(.swap-card, .mech, .swaps-panel, .panel, .pool-card) {
+  body:has(.topbar) :is(.swap-card, .mech, .swaps-panel, .glance-panel, .panel, .pool-card) {
     background: var(--surface);
     -webkit-backdrop-filter: none;
     backdrop-filter: none;

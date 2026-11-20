@@ -480,45 +480,6 @@
   color: var(--ink-2);
 }
 
-.feed {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  max-height: 460px;
-  display: grid;
-  gap: 2px;
-}
-.feed-row {
-  display: grid;
-  grid-template-columns: 1.3fr 1.2fr auto;
-  gap: var(--s-3);
-  align-items: center;
-  padding: var(--s-3);
-  border-radius: var(--r-control);
-  font-size: var(--t-sm);
-}
-.feed-row:nth-child(odd) {
-  background: var(--bg);
-}
-.feed-row[data-charged] .feed-charge {
-  color: var(--lp);
-  font-weight: 600;
-}
-.feed-charge {
-  color: var(--muted);
-}
-.feed-link {
-  color: var(--ink-2);
-  font-size: var(--t-xs);
-}
-.feed-empty {
-  padding: var(--s-6) var(--s-4);
-  display: grid;
-  gap: var(--s-2);
-  color: var(--ink-2);
-  max-width: 52ch;
-}
-
 @media (max-width: 1100px) {
   .swap-page {
     grid-template-columns: minmax(0, 1fr);
@@ -698,9 +659,10 @@
   color: var(--ink-2); /* the muted grey falls just under 4.5:1 on the dimmer panel */
 }
 
-/* ===== Swap page, one composed sheet =====
-   Row 1: the chart and the swap card side by side, stretched to the same height (the chart fills its panel, so no gap
-   under it and nothing hanging below the card). Row 2: recent swaps, full width. */
+/* ===== Swap page, one composed sheet: a 2 x 2 grid =====
+   Row 1: the chart and the swap card, stretched to the same height (no gap under the chart, nothing hanging below
+   the card). Row 2: under the chart, the pool's recent swaps (the trades that moved that price); under the card, the
+   pool at a glance. Both rows line up across the columns. Phones: card, chart, swaps, pool. */
 .swap-page {
   grid-template-rows: auto auto;
   align-items: stretch;
@@ -729,20 +691,35 @@
   height: auto;
   min-height: 360px;
 }
-.swaps-panel {
-  grid-column: 1 / -1;
+.swaps-panel,
+.glance-panel {
+  grid-row: 2;
   padding: var(--s-5);
   border-radius: var(--r-card);
   display: grid;
+  align-content: start;
   gap: var(--s-3);
+  min-width: 0;
 }
-.swaps-panel h2 {
+.swaps-panel {
+  grid-column: 1;
+}
+.glance-panel {
+  grid-column: 2;
+}
+.swaps-panel h2,
+.glance-panel h2 {
   font-size: var(--t-md);
   letter-spacing: -0.01em;
 }
+.swaps-panel .act-wrap {
+  max-height: 392px; /* about eight rows; the rest scroll inside */
+}
 @media (max-width: 1100px) {
-  .swaps-panel {
+  .swaps-panel,
+  .glance-panel {
     grid-column: 1;
+    grid-row: auto;
   }
   .mech .mech-map {
     min-height: 340px;
