@@ -4,7 +4,7 @@ import * as Dialog from "@radix-ui/react-dialog";
 import { Command } from "cmdk";
 import { createContext, use, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useNavigate } from "react-router";
-import { toast } from "sonner";
+import { notify } from "../lib/notify";
 import { useAccount } from "wagmi";
 import { ADDR, USDC, WETH } from "../lib/contracts";
 import { useTheme } from "../lib/theme";
@@ -84,7 +84,7 @@ export function CommandProvider({ children }: { children: ReactNode }) {
   const copy = (label: string, value: string) =>
     run(() => {
       navigator.clipboard?.writeText(value);
-      toast(`${label} copied`);
+      notify.info(`${label} copied`);
     });
 
   // A stable value: consumers (the search pill, shortcut hints) don't re-render when the menu's own state changes.

@@ -1,7 +1,7 @@
 import * as Popover from "@radix-ui/react-popover";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useAccount } from "wagmi";
-import { toast } from "sonner";
+import { notify } from "../../lib/notify";
 import type { Token } from "../../lib/contracts";
 import type { PoolSnapshot } from "../../lib/chain";
 import { BPS } from "../../lib/pawtom-math";
@@ -76,7 +76,7 @@ function SettingsPopover({ slippage, onSlippage }: { slippage: Slippage; onSlipp
     onSlippage({ mode: "auto" });
     setDraft("");
     if (prev.mode === "custom") {
-      toast("Slippage set to Auto", { action: { label: "Undo", onClick: () => onSlippage(prev) } });
+      notify.info("Slippage set to Auto", { action: { label: "Undo", onClick: () => onSlippage(prev) } });
     }
   };
   return (
