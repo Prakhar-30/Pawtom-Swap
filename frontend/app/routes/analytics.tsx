@@ -42,7 +42,7 @@ function DirectionChart({ byDirection }: { byDirection: ReturnType<typeof summar
         ))}
       </div>
       <p className="panel-foot">
-        Testnet, live: a swap counts as “away” when it ends farther from the μ in force than it started. By design only moves away from μ pay. A charge per 1,000 USDC traded, valued at each swap's price.
+        Testnet, live: a swap counts as “away” when it ends farther from the μ in force than it started. By design only moves away from μ pay. A charge per 1,000 USDC traded, valued at each swap’s price.
       </p>
       <div className="reference">
         <h3>For comparison: real flow on Unichain mainnet</h3>

@@ -166,7 +166,7 @@ a.pos-row:hover {
   color: var(--ink);
 }
 .positions-empty p {
-  max-width: 44ch;
+  max-width: 46ch;
 }
 .empty-actions {
   display: flex;
@@ -516,7 +516,7 @@ a.pos-row:hover {
 }
 .portfolio-gate > p {
   color: var(--ink-2);
-  max-width: 44ch;
+  max-width: 46ch;
 }
 .gate-lookup {
   width: 100%;

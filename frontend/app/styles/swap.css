@@ -102,7 +102,8 @@
   display: inline-flex;
   align-items: center;
   gap: var(--s-2);
-  padding: 6px 12px 6px 6px;
+  padding: var(--s-1) var(--s-3) var(--s-1) var(--s-1); /* the coin sits close to the left edge, the label has air */
+  min-height: 40px;
   border-radius: var(--r-chip);
   background: var(--surface);
   border: 1px solid var(--line);
@@ -122,7 +123,7 @@
   /* 40 px visual, 44 px hit area via the transparent border */
   width: 44px;
   height: 44px;
-  margin: -22px 0;
+  margin: -22px 0; /* half its height: centred on the seam between the two fields */
   border-radius: var(--r-control);
   border: 4px solid var(--surface);
   background: var(--raised);
@@ -538,6 +539,7 @@
   justify-self: center;
   min-height: 40px;
   font-size: var(--t-sm);
+  white-space: nowrap;
 }
 .sim-link:disabled {
   color: var(--muted);
@@ -646,7 +648,11 @@
 }
 .field-out:focus-within {
   background: var(--raised);
-  border-color: var(--line);
+}
+/* Typing in either field shows the focus ring on the field itself (the input inside draws none). */
+.swap-card .field:focus-within {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
 }
 .field-out .amount {
   color: var(--ink-2);

@@ -90,7 +90,7 @@
   display: flex;
   align-items: center;
   gap: var(--s-3);
-  width: min(420px, calc(100vw - 2 * var(--s-4)));
+  width: 100%; /* sonner sizes the stack, and keeps it inside the screen on phones */
   padding: var(--s-3) var(--s-3) var(--s-3) var(--s-4);
   border-radius: var(--r-card);
   background: var(--glass-strong);

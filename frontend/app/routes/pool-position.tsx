@@ -158,7 +158,7 @@ export default function PositionPage() {
               </div>
             </section>
           ) : !mine ? (
-            <p className="pp-note">Read-only: connect the owner's wallet to manage this position.</p>
+            <p className="pp-note">Read-only: connect the owner’s wallet to manage this position.</p>
           ) : null}
           {adding && mine ? (
             <section className="panel">

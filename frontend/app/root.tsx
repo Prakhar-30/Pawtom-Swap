@@ -5,7 +5,7 @@ import "./styles/shell.css";
 import "./styles/wallet.css";
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { useState, type ReactNode } from "react";
+import { useState, type CSSProperties, type ReactNode } from "react";
 import { Links, Meta, Outlet, Scripts, ScrollRestoration, isRouteErrorResponse, useLocation } from "react-router";
 import type { Route } from "./+types/root";
 import * as Tooltip from "@radix-ui/react-tooltip";
@@ -89,6 +89,7 @@ export default function App() {
         <Toaster
           position="bottom-center"
           icons={toastIcons}
+          style={{ "--width": "420px" } as CSSProperties}
           gap={8}
           toastOptions={{
             unstyled: true,

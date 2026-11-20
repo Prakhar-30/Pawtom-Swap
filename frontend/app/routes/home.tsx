@@ -177,7 +177,7 @@ function Evidence() {
         <SplitChart />
         <div className="evidence-facts">
           <div className="fact">
-            <p className="fact-num">8–10%</p>
+            <p className="fact-num">8 to 10%</p>
             <p>less LP loss than a plain pool across six years of minute data, with retail routed to the better price.</p>
           </div>
           <div className="fact">
