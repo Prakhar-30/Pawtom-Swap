@@ -280,19 +280,6 @@ function Close() {
   );
 }
 
-function Footer() {
-  return (
-    <footer className="footer">
-      <span>Pawtom, a Uniswap v4 hook. Testnet only: tokens have no value.</span>
-      <nav aria-label="Footer">
-        <a href="https://github.com/Prakhar-30/Pawtom-Swap">GitHub</a>
-        <a href="https://unichain-sepolia.blockscout.com/address/0x4c252FC4735909D935e1BdD29C82ab3E130510c4">Hook contract</a>
-        <Link viewTransition to="/docs">Docs</Link>
-      </nav>
-    </footer>
-  );
-}
-
 export default function Home() {
   return (
     <main id="main" className="landing">
@@ -310,7 +297,6 @@ export default function Home() {
       <div className="band-inverse">
         <Close />
       </div>
-      <Footer />
     </main>
   );
 }

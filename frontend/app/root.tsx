@@ -19,6 +19,7 @@ import { useNavDirection } from "./lib/navDirection";
 import { LandingHeader } from "./components/LandingHeader";
 import { CommandProvider } from "./components/CommandMenu";
 import { MobileTabBar } from "./components/MobileTabBar";
+import { SiteFooter } from "./components/SiteFooter";
 
 // Applied before first paint, in the pre-rendered HTML: stored choice, else the OS preference. No flash.
 const THEME_SCRIPT = `document.documentElement.classList.add("js");if(!document.startViewTransition)document.documentElement.classList.add("no-vt");try{var t=localStorage.getItem("pawtom-theme");if(t!=="light"&&t!=="dark")t=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";document.documentElement.dataset.theme=t}catch(e){}`;
@@ -106,6 +107,7 @@ function AppChrome() {
       {app ? <TopBar /> : null}
       {app ? <ChainBar /> : null}
       <Outlet />
+      <SiteFooter withTabBar={app} />
       {app ? <MobileTabBar /> : null}
       {/* One companion for the landing and the app, kept mounted across both so it follows you between them. */}
       {docs ? null : <Companion shell={landing ? "landing" : "app"} />}

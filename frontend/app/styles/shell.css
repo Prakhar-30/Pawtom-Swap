@@ -398,10 +398,12 @@
 .cat-o-rings {
   transition: opacity var(--d-mid) var(--ease-out);
 }
-.brand:is(:hover, :focus-visible) .cat-o-fill {
+.brand:is(:hover, :focus-visible) .cat-o-fill,
+.sf-mark:is(:hover, :focus-visible) .cat-o-fill {
   opacity: 1;
 }
-.brand:is(:hover, :focus-visible) .cat-o-rings {
+.brand:is(:hover, :focus-visible) .cat-o-rings,
+.sf-mark:is(:hover, :focus-visible) .cat-o-rings {
   opacity: 0;
 }
 @media (prefers-reduced-motion: reduce) {
@@ -468,4 +470,148 @@ body:has(.topbar) :is(.swap-card, .mech, .swaps-panel, .panel, .pool-card, .kpi)
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
   }
+}
+
+/* ===== The site footer: one for the landing, the app and the docs =====
+   What Pawtom is and the network's live block, four link columns, the wordmark set very large across the bottom
+   (the cat is its "o"; pointing at it measures the cat), then the testnet notice and a way back to the top. */
+.site-footer {
+  margin-top: var(--s-8);
+  border-top: 1px solid var(--line);
+  padding: var(--s-7) max(var(--s-5), env(safe-area-inset-right)) calc(var(--s-5) + env(safe-area-inset-bottom))
+    max(var(--s-5), env(safe-area-inset-left));
+}
+/* Over the phone tab bar, the last line stays reachable. */
+.site-footer[data-tabbar] {
+  padding-bottom: calc(var(--s-5) + 64px + env(safe-area-inset-bottom));
+}
+.sf-inner {
+  max-width: 1280px;
+  margin: 0 auto;
+  display: grid;
+  gap: var(--s-7);
+}
+.sf-top {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  gap: var(--s-7);
+}
+.sf-about {
+  display: grid;
+  align-content: start;
+  gap: var(--s-4);
+}
+.sf-line {
+  font-size: var(--t-md);
+  color: var(--ink);
+  max-width: 34ch;
+  text-wrap: pretty;
+}
+.sf-status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--s-2);
+  font-size: var(--t-sm);
+  color: var(--ink-2);
+}
+.sf-status i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--lp);
+  box-shadow: 0 0 0 0 color-mix(in oklab, var(--lp) 50%, transparent);
+  animation: sf-pulse 2.4s var(--ease-out) infinite;
+}
+@keyframes sf-pulse {
+  70% {
+    box-shadow: 0 0 0 6px color-mix(in oklab, var(--lp) 0%, transparent);
+  }
+}
+.sf-status a {
+  color: var(--ink);
+  font-weight: 600;
+}
+.sf-cols {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--s-5);
+}
+.sf-col h2 {
+  font-size: var(--t-sm);
+  color: var(--ink);
+  margin-bottom: var(--s-3);
+}
+.sf-col ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--s-1);
+}
+.sf-col a,
+.sf-top-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  font-size: var(--t-sm);
+  color: var(--ink-2);
+  text-decoration: none;
+  transition: color var(--d-fast) var(--ease-out);
+}
+.sf-col a:hover,
+.sf-top-link:hover {
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.sf-col a:focus-visible,
+.sf-top-link:focus-visible,
+.sf-mark:focus-visible,
+.sf-status a:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+  border-radius: var(--r-control);
+}
+/* The wordmark, as wide as the footer column. */
+.sf-mark {
+  display: block;
+  text-decoration: none;
+  line-height: 0.8;
+  container-type: inline-size; /* the wordmark is sized to the footer's width, not the window's */
+}
+.sf-mark .wordmark-logo {
+  /* The word is about 4.6 em wide, so 21% of the column makes it span the column exactly at every width. */
+  font-size: var(--t-3xl); /* without container units: the largest step of the type ramp */
+  font-size: 21cqi;
+  letter-spacing: -0.06em;
+}
+.sf-bottom {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--s-3);
+  padding-top: var(--s-4);
+  border-top: 1px solid var(--line);
+  font-size: var(--t-xs);
+  color: var(--ink-2);
+}
+@media (max-width: 900px) {
+  .sf-top {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .sf-cols {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sf-status i {
+    animation: none;
+  }
+}
+/* The landing ends on its dark closing band: the footer starts right under it, with no strip of page between. */
+main.landing + .site-footer {
+  margin-top: 0;
+  border-top: 0;
 }
