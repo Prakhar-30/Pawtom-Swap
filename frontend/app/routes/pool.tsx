@@ -8,6 +8,7 @@ import { displayPrice } from "../lib/chain";
 import { useMyPositions } from "../lib/dashboard";
 import { PositionRow, PositionSkeleton } from "../components/pool/PositionRow";
 import { usePool } from "../lib/usePool";
+import { TokenIcon } from "../components/TokenIcon";
 import { useAnalytics } from "../lib/analytics";
 
 export const meta = () => [{ title: "Pool on Pawtom" }];
@@ -30,8 +31,8 @@ function PoolHeader() {
     <section className="pool-card" aria-labelledby="pool-title">
       <div className="pool-card-head">
         <div className="pair-marks" aria-hidden>
-          <span className="token-mark token-usdc">U</span>
-          <span className="token-mark token-weth">W</span>
+          <TokenIcon symbol="USDC" />
+          <TokenIcon symbol="WETH" />
         </div>
         <div>
           <h1 id="pool-title">USDC / WETH</h1>

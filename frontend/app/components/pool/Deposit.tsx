@@ -21,6 +21,7 @@ import { useFaucet } from "../../lib/useFaucet";
 import { formatAmount, formatBalance, parseAmount } from "../../lib/quote";
 import { ReviewRow, TxSheet, type TxStep } from "../tx/TxSheet";
 import { useBalances } from "../wallet/AccountButton";
+import { TokenIcon } from "../TokenIcon";
 import { useConnect } from "../wallet/Providers";
 
 type Props = {
@@ -159,9 +160,7 @@ export function Deposit({ pool, lower, upper, tokenId }: Props) {
           onChange={(e) => setFrom(side, e.target.value.replace(/[^\d.]/g, ""))}
         />
         <span className="token-chip static">
-          <span className={`token-mark token-${tok.symbol.toLowerCase()}`} aria-hidden>
-            {tok.symbol[0]}
-          </span>
+          <TokenIcon symbol={tok.symbol} />
           {tok.symbol}
         </span>
       </div>

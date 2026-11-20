@@ -2,13 +2,12 @@ import "../../styles/tx.css";
 
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { Drawer } from "vaul";
-import { EXPLORER } from "../../lib/contracts";
-import { PawtomLive } from "../art/PawtomLive";
+import { TxLoader, type LoaderStep } from "./TxLoader";
 import { catMood } from "../../lib/companion";
 import { publicClient } from "../../lib/chain";
 
-// One review-and-progress sheet for every transaction (swap, add, collect, remove). It shows what will happen, then
-// runs each step in order with its own state: approvals, the signature, the block, done. A bottom sheet on phones (swipe
+// One review sheet for every transaction (swap, add, collect, remove). It shows what will happen; confirming opens
+// the glass loader (TxLoader), which runs each step in order with its own state and the cat acting it out. A bottom sheet on phones (swipe
 // to dismiss), a side sheet on desktop. The system back gesture closes it.
 
 export type TxStep = {
@@ -58,7 +57,7 @@ export function TxSheet({ open, onOpenChange, title, review, steps, confirmLabel
   const [states, setStates] = useState<Record<string, State>>({});
   const [hashes, setHashes] = useState<Record<string, string>>({});
   const [error, setError] = useState<string | null>(null);
-  const [phase, setPhase] = useState<"review" | "running" | "done">("review");
+  const [phase, setPhase] = useState<"review" | "running" | "done" | "failed">("review");
   const running = useRef(false);
 
   useEffect(() => {
@@ -116,83 +115,42 @@ export function TxSheet({ open, onOpenChange, title, review, steps, confirmLabel
         const k = steps.find((s) => x[s.key] === "active" || x[s.key] === "waiting")?.key;
         return k ? { ...x, [k]: "error" } : x;
       });
-      setPhase("review");
+      setPhase("failed");
     } finally {
       running.current = false;
     }
   };
 
-  const visible = steps.filter((s) => !s.skip);
   const body = (
     <div className="tx-body">
-      {phase !== "done" ? (
-        <>
-          <div className="tx-review">{review}</div>
-          {warning ? <div className="tx-warning">{warning}</div> : null}
-          {phase === "running" || error ? (
-            <div className="tx-cat" aria-hidden>
-              <PawtomLive size={72} mood={phase === "running" ? "pending" : "error"} key={phase === "running" ? "run" : error} />
-            </div>
-          ) : null}
-          {visible.length > 1 || phase === "running" ? (
-            <ol className="tx-steps" aria-label="Steps">
-              {visible.map((s, i) => {
-                const st = states[s.key] ?? "idle";
-                return (
-                  <li key={s.key} data-state={st}>
-                    <span className="tx-step-mark" aria-hidden>
-                      {st === "done" ? "✓" : i + 1}
-                    </span>
-                    <span className="tx-step-label">
-                      {s.label}
-                      {st === "active" ? <span className="tx-step-sub">Confirm in your wallet</span> : null}
-                      {st === "waiting" ? <span className="tx-step-sub">Waiting for the block</span> : null}
-                    </span>
-                    {hashes[s.key] ? (
-                      <a href={`${EXPLORER}/tx/${hashes[s.key]}`} target="_blank" rel="noreferrer" className="tx-step-link">
-                        View
-                      </a>
-                    ) : null}
-                  </li>
-                );
-              })}
-            </ol>
-          ) : null}
-          {error ? (
-            <p className="tx-error" role="alert">
-              {error}
-            </p>
-          ) : null}
-          <button type="button" className="btn btn-primary tx-confirm" disabled={phase === "running"} onClick={go}>
-            {phase === "running" ? "Working…" : error ? "Try again" : confirmLabel}
-          </button>
-        </>
-      ) : (
-        <div className="tx-done">
-          <DoneCat />
-          {success}
-          {Object.values(hashes).length ? (
-            <a href={`${EXPLORER}/tx/${Object.values(hashes).at(-1)}`} target="_blank" rel="noreferrer" className="text-link">
-              View the transaction on the explorer
-            </a>
-          ) : null}
-          <button type="button" className="btn tx-confirm" onClick={close}>
-            Done
-          </button>
-        </div>
-      )}
+      <div className="tx-review">{review}</div>
+      {warning ? <div className="tx-warning">{warning}</div> : null}
+      {error && phase === "review" ? (
+        <p className="tx-error" role="alert">
+          {error}
+        </p>
+      ) : null}
+      <button type="button" className="btn btn-primary tx-confirm" disabled={phase === "running"} onClick={go}>
+        {error ? "Try again" : confirmLabel}
+      </button>
     </div>
   );
+  const loaderSteps: LoaderStep[] = steps.map((s) => ({
+    key: s.key,
+    label: s.label,
+    state: s.skip ? "skipped" : (states[s.key] ?? "idle"),
+    hash: hashes[s.key],
+  }));
 
   return (
-    <Drawer.Root open={open} onOpenChange={onOpenChange} direction={phone ? "bottom" : "right"} dismissible={phase !== "running"}>
+    <Drawer.Root open={open} onOpenChange={onOpenChange} direction={phone ? "bottom" : "right"} dismissible={phase === "review"}>
       <Drawer.Portal>
         <Drawer.Overlay className="tx-overlay" />
         <Drawer.Content className={phone ? "tx-sheet tx-sheet-bottom" : "tx-sheet tx-sheet-right"} aria-describedby={undefined}>
           {phone ? <div className="tx-grip" aria-hidden /> : null}
           <header className="tx-head">
-            <Drawer.Title className="tx-title">{phase === "done" ? "Done" : title}</Drawer.Title>
-            {phase !== "running" ? (
+            <Drawer.Title className="tx-title">{title}</Drawer.Title>
+            {phase === "review" ? (
               <button type="button" className="icon-btn" onClick={close} aria-label="Close">
                 <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden>
                   <path d="M6 6l12 12M18 6 6 18" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
@@ -201,6 +159,16 @@ export function TxSheet({ open, onOpenChange, title, review, steps, confirmLabel
             ) : null}
           </header>
           {body}
+          <TxLoader
+            open={phase !== "review"}
+            phase={phase === "review" ? "running" : phase}
+            steps={loaderSteps}
+            error={error}
+            success={success}
+            onRetry={go}
+            onBack={() => setPhase("review")}
+            onDone={close}
+          />
         </Drawer.Content>
       </Drawer.Portal>
     </Drawer.Root>
@@ -213,20 +181,6 @@ export function ReviewRow({ label, value, strong }: { label: string; value: Reac
     <div className="review-row" data-strong={strong || undefined}>
       <span>{label}</span>
       <span className="num">{value}</span>
-    </div>
-  );
-}
-
-/** Success: the cat arrives still superposed and, a beat later, is measured: the rings collapse into solid ink. */
-function DoneCat() {
-  const [measured, setMeasured] = useState(false);
-  useEffect(() => {
-    const t = setTimeout(() => setMeasured(true), 80);
-    return () => clearTimeout(t);
-  }, []);
-  return (
-    <div className="tx-done-mark" aria-hidden>
-      <PawtomLive size={112} mood={measured ? "happy" : "pending"} />
     </div>
   );
 }

@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { BeatMeasurement, BeatPayment, BeatUncertainty, type BeatState } from "./art/Story";
 
-// How it works: three steps side by side (stacked on phones). Each figure plays from idle to active once it is on
-// screen; nothing is pinned or scroll-driven, so every step is readable on its own.
+// How it works: three steps side by side (stacked on phones). Each figure plays from idle to active whenever it comes
+// on screen (and resets when it leaves); nothing is pinned or scroll-driven, so every step is readable on its own.
 
 const STEPS = [
   {
@@ -31,7 +31,14 @@ function Step({ step, i }: { step: (typeof STEPS)[number]; i: number }) {
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
-    const io = new IntersectionObserver(([e]) => e.isIntersecting && setState("active"), { threshold: 0.55 });
+    // Plays every time it comes into view, and resets once it has left, so scrolling back plays it again.
+    const io = new IntersectionObserver(
+      ([e]) => {
+        if (e.intersectionRatio >= 0.55) setState("active");
+        else if (!e.isIntersecting) setState("idle");
+      },
+      { threshold: [0, 0.55] },
+    );
     io.observe(el);
     return () => io.disconnect();
   }, []);

@@ -104,3 +104,37 @@
     animation: none !important;
   }
 }
+
+/* ---------------------------------------------------------------- expressions (driven by data-expr on the root) */
+
+.pawtom .pt-expr > *,
+.pawtom .pt-expr .pt-paw {
+  opacity: 0;
+}
+.pawtom .pt-rface {
+  stroke: var(--accent-text, var(--accent));
+}
+.pawtom[data-state="measured"] .pt-rface {
+  stroke: var(--bg);
+}
+/* a pose replaces the resting eyes and mouth */
+.pawtom:is([data-expr="closed"], [data-expr="groom"], [data-expr="yawn"], [data-expr="happy"], [data-expr="dead"]) :is(.pt-eye-l, .pt-eye-open, .pt-lid) {
+  opacity: 0 !important;
+}
+.pawtom:is([data-expr="closed"], [data-expr="groom"], [data-expr="yawn"]) .pt-eyes-closed,
+.pawtom[data-expr="happy"] .pt-eyes-happy,
+.pawtom[data-expr="dead"] .pt-eyes-dead {
+  opacity: 1;
+}
+.pawtom:is([data-expr="happy"], [data-expr="yawn"]) .pt-mouth {
+  opacity: 0;
+}
+.pawtom[data-expr="happy"] .pt-smile,
+.pawtom[data-expr="yawn"] .pt-mouth-open,
+.pawtom[data-expr="dead"] .pt-tongue {
+  opacity: 1;
+}
+/* the groom pose: paw raised; the tongue shows while it licks (the actor animates both) */
+.pawtom[data-expr="groom"] .pt-paw {
+  opacity: 1;
+}

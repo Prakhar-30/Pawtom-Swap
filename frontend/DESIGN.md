@@ -420,39 +420,38 @@ A cat split down its axis of symmetry: the left half measured (solid ink, eye op
 three story beats (Measurement, Uncertainty, Payment) share one 480 × 320 sheet and play from idle to active as they
 scroll into view.
 
-**Pawtom the companion** (`components/companion`, GSAP). One live cat for the landing and the app, mounted once so it
-follows you between pages. Any `data-cat-slot` on screen (the hero, under the title; the cyan band) draws it there at
-that size; otherwise a spring follower walks it to a dock in the bottom-left gutter (88 to 160 px, peeking from the edge,
-rising and measured on hover). Over a band it takes that band's palette. Rig: the mascot's own drawing as one body plus
-the tail drawn behind it, so nothing can come apart. Life: breathing, tail sway, random blinks, a lean from the feet and
-pupils toward the pointer, sleep after 45 s idle, a hop on page change. Moods through `catMood()`: pending (rings
-ripple), happy (measured, hop), error (shake). Desktop loops run under one remembered **Pause motion** control (it sets
-`html[data-motion="paused"]`, which every CSS loop honours too) beside **Hide the cat**; on phones every loop is finite
-(over within five seconds) and there is no dock or control over the page. Reduced motion: still poses.
+**Pawtom, acted** (`CatActor`, GSAP). The life is in the drawing, not in moving it around the screen. The figure has
+parts to act with (closed, happy and dead eyes, a smile, a yawning mouth, a tongue, a raised forepaw; whiskers and inner
+ears that move), and CatActor plays them: breathing, a tail on its own pivot, and small random actions (blinks, whisker
+twitches, ear flicks, glances, tail flicks, the odd yawn or groom). Scenes: *groom* (licking a paw: busy while a
+transaction confirms), *happy* (alive: measured, happy eyes, a smile, a hop and sparkles), *dead* (Schrödinger's other
+outcome: crossed eyes, tongue out, rolled onto its side). The landing's hero and cyan-band cats are drawn in place in
+the page; the corner cat (desktop only) peeks from the bottom-left gutter, ducks down while a page cat is on screen,
+rises on hover, takes the palette of the band behind it, and acts out `catMood()`: groom while pending, happy on
+success, dead for a moment on failure. Loops stop with the one remembered **Pause motion** control
+(`html[data-motion="paused"]`) and are finite on phones; reduced motion holds still poses.
 
-**Pawtom in motion** (`PawtomLive`, `art/motion.css`). The cat is a figure, not an icon: about 300 px on the hero's
-floor under the title, up to 400 px in the cyan tagline band. Its moods, all transform and opacity:
-- *idle*: enters once (solid half settles, rings draw outward, eye opens), one breath and one blink, then still.
-  Every automatic loop ends within five seconds (WCAG 2.2.2). On the hero, the pupils follow the pointer by at most
-  3 units and pointing at the cat measures it.
-- *measured*: the tagline cat collapses to solid ink when the statement's last word lights.
-- *pending*: the outer rings ripple while a transaction waits (a loading indicator, so it runs until done).
-- *happy*: success in the review sheet replaces the tick: the rings collapse into ink, expo-out, with a small hop.
-- *error*: a short head shake, the eye narrowed.
-- *asleep*: empty states, both eyes shut, one slow breath. The 404's rings drift a few units with the pointer.
-- The logo's cat "o" measures on hover and focus.
-Hidden pre-entrance states apply only under `html.js`, so the drawing is there without scripts. Reduced motion turns
-every animation off and shows each mood as a still pose.
+**The confirmation loader** (`TxLoader`). Confirming opens a frosted-glass modal over everything (transitions-dev modal
+timing): the cat on top (grooming, then happy or dead), a status line, and each step with its own state: numbered while
+waiting, a spinner while the wallet asks, a slower ring while the block confirms, a drawn ink check when done, a cross
+on failure, and a View link per transaction. Success shows the summary and Done; failure the reason, Try again and Back
+to review.
+
+**Token symbols and your avatar.** Tokens show their real marks (`TokenIcon`): USDC's coin, the Ether diamond for ETH,
+the diamond in a dashed ring for WETH. Once connected the header shows only your avatar (`Avatar`): a cat built from the
+logo's head mark with traits read off your address (background, fur, a patch, eye colour and shape), the same for the
+same wallet every time. Header CTAs are full pills and its icon controls circles.
 
 ### Motion
 Strong ease-out `cubic-bezier(0.23, 1, 0.32, 1)` for everything interactive; ease-in-out only for the skeleton
 shimmer. 120 ms (press, colour), 220 ms (shadows, dims), 420 ms (story beats). Animations are interruptible. Under
 `prefers-reduced-motion` transitions collapse to 1 ms and the art renders its final state.
 
-**Page transitions** (view transitions, tuned from transitions-dev's page slide: 200 ms, 8 px, 3 px blur). The page
-fades and slides out while the next slides in from the direction you are going, in the app's order (Swap, Pool,
-Portfolio, Analytics; back reverses); landing to app rises. Headers, tab bar, the companion and its controls are named
-and hold still. Every internal link and navigation uses one.
+**Page transitions** (view transitions, from transitions-dev's page slide, tuned to read on a phone: 28 px over 340 ms,
+4 px blur). The page eases back and fades while the next slides in from the direction you are going, in the app's order
+(Swap, Pool, Portfolio, Analytics; back reverses); landing to app rises. The active tab's underline (top bar) and pill
+(tab bar) are shared elements that glide to the new tab. Headers, the tab bar, the corner cat and its controls hold
+still. Browsers without view transitions get a page entrance instead.
 
 **Ambient loops** (the companion, the landing's floating glass cards and its drifting light) run only on larger screens
 and stop with the one Pause motion control.

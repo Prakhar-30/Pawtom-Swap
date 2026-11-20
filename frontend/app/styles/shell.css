@@ -41,8 +41,7 @@
 .topnav-link.active {
   color: var(--ink);
 }
-.topnav-link.active::after {
-  content: "";
+.nav-indicator {
   position: absolute;
   left: 12px;
   right: 12px;
@@ -50,6 +49,7 @@
   height: 2px;
   border-radius: var(--r-mark);
   background: var(--ink);
+  view-transition-name: nav-indicator;
 }
 
 .topbar-right {
@@ -344,28 +344,11 @@
   view-transition-name: topbar;
 }
 
-/* Token marks, used across the app (swap, pool, portfolio, the account menu). */
-.token-mark {
-  width: 24px;
-  height: 24px;
+/* Token symbols (TokenIcon): each coin's own mark, never the app's meaning colours. */
+.token-icon {
+  display: block;
+  flex: none;
   border-radius: 50%;
-  display: grid;
-  place-items: center;
-  font-size: 12px;
-  font-weight: 700;
-  color: var(--bg);
-}
-.token-usdc {
-  background: var(--token-usdc); /* USDC's own brand blue: token marks never borrow the app's meaning colours */
-  color: var(--token-ink);
-}
-.token-weth {
-  background: var(--token-weth);
-  color: var(--token-ink);
-}
-.token-eth {
-  background: var(--token-eth);
-  color: var(--token-ink);
 }
 
 /* The logo: "paw", the cat "o", "tom". The cat sits on the baseline at x-height, its ears rising like ascenders. */
@@ -426,4 +409,27 @@
   .cat-o-rings {
     transition: none;
   }
+}
+
+/* The header's calls to action (Launch app, Connect wallet, Switch network) are full pills, and its icon controls are
+   circles: the header reads as one family of round things. */
+.topbar .btn,
+.landing-header .btn,
+.docs-header .btn,
+.chain-bar .btn {
+  border-radius: var(--r-chip);
+}
+.topbar .icon-btn,
+.landing-header .icon-btn,
+.docs-header .icon-btn,
+.status-dot-btn,
+.search-pill {
+  border-radius: var(--r-chip);
+}
+.topbar .icon-btn,
+.landing-header .icon-btn,
+.docs-header .icon-btn,
+.status-dot-btn {
+  width: 40px;
+  height: 40px;
 }

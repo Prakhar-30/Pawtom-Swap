@@ -1,5 +1,34 @@
+/* Connected: just your cat, in a circle. The menu opens from it as before. */
 .account-btn {
-  gap: var(--s-2);
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border-radius: 50%;
+  border: 2px solid var(--line-strong);
+  background: var(--surface);
+  cursor: pointer;
+  transition:
+    transform var(--d-fast) var(--ease-out),
+    border-color var(--d-fast) var(--ease-out);
+}
+.account-btn:hover {
+  border-color: var(--accent);
+}
+.account-btn:active {
+  transform: scale(0.94);
+}
+.account-btn:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.account-btn[data-state="open"] {
+  border-color: var(--accent);
+}
+.avatar {
+  display: block;
+  border-radius: 50%;
 }
 .account-dot {
   width: 8px;
@@ -148,10 +177,9 @@
   gap: var(--s-2);
   color: var(--ink-2);
 }
-.acct-bal dt .token-mark {
+.acct-bal dt .token-icon {
   width: 20px;
   height: 20px;
-  font-size: 11px;
 }
 .acct-bal dd {
   margin: 0;
@@ -193,4 +221,8 @@
   .acct-copy {
     min-height: 44px;
   }
+}
+.acct-head .acct-id {
+  flex: 1;
+  min-width: 0;
 }

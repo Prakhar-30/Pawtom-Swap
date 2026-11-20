@@ -77,7 +77,13 @@ export function TopBar() {
       <nav className="topnav" aria-label="Main">
         {NAV.map((n) => (
           <NavLink key={n.to} to={n.to} viewTransition className="topnav-link">
-            {n.label}
+            {({ isActive }) => (
+              <>
+                {n.label}
+                {/* one underline, shared across pages: a page change glides it to the new tab */}
+                {isActive ? <span className="nav-indicator" aria-hidden /> : null}
+              </>
+            )}
           </NavLink>
         ))}
       </nav>

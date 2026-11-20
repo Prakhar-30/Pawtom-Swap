@@ -248,10 +248,10 @@ export function PawtomFigure({
             <g fill="none" stroke="var(--accent-text, var(--accent))" strokeWidth={1.6} strokeLinecap="round" opacity={0.6}>
               <path d={FIG_LEG_R} />
               <path d={FIG_THIGH_R} />
-              <path d={FIG_WHISKERS_R} />
+              <path d={FIG_WHISKERS_R} className="pt-whisk-r" />
             </g>
           ) : null}
-          <path d={FIG_EAR_IN_R} fill="var(--accent)" opacity={0.22} />
+          <path d={FIG_EAR_IN_R} fill="var(--accent)" opacity={0.22} className="pt-ear-r" />
           {ghost ? <path d={FIG_EAR_IN_L} fill="var(--accent)" opacity={0.22} /> : null}
           {ghost && full ? (
             <g fill="none" stroke="var(--accent-text, var(--accent))" strokeWidth={1.6} strokeLinecap="round" opacity={0.6}>
@@ -264,7 +264,7 @@ export function PawtomFigure({
         {/* the measured right half, revealed on collapse */}
         <g className="pt-collapse" display={ghost ? "none" : undefined}>
           <UnionFill paint={ink} parts={parts} />
-          <path d={FIG_EAR_IN_R} fill="var(--bg)" opacity={0.2} />
+          <path d={FIG_EAR_IN_R} fill="var(--bg)" opacity={0.2} className="pt-ear-r" />
           {full ? (
             <g fill="none" stroke="var(--bg)" strokeWidth={2.2} strokeLinecap="round" opacity={0.3}>
               <path d={FIG_LEG_R} />
@@ -272,7 +272,7 @@ export function PawtomFigure({
             </g>
           ) : null}
           {full ? (
-            <path d={FIG_WHISKERS_R} fill="none" stroke={ink} strokeWidth={1.6} strokeLinecap="round" />
+            <path d={FIG_WHISKERS_R} fill="none" stroke={ink} strokeWidth={1.6} strokeLinecap="round" className="pt-whisk-r" />
           ) : null}
         </g>
       </g>
@@ -280,14 +280,14 @@ export function PawtomFigure({
       {/* ---- measured half ---- */}
       <g clipPath={L} display={ghost ? "none" : undefined} className="pt-solid">
         <path d={FIG_BODY} fill={ink} />
-        <path d={FIG_EAR_IN_L} fill="var(--bg)" opacity={0.2} />
+        <path d={FIG_EAR_IN_L} fill="var(--bg)" opacity={0.2} className="pt-ear-l" />
         {/* rim light: the body minus itself nudged inward, a crescent along the far flank */}
         <rect x={0} y={0} width={240} height={240} fill="var(--bg)" opacity={0.16} mask={`url(#${id}rim)`} />
         <g fill="none" stroke="var(--bg)" strokeWidth={2.2 * k} strokeLinecap="round" opacity={0.3}>
           <path d={FIG_LEG_L} />
           {full ? <path d={FIG_THIGH_L} /> : null}
         </g>
-        {full ? <path d={FIG_WHISKERS_L} fill="none" stroke={ink} strokeWidth={1.6} strokeLinecap="round" /> : null}
+        {full ? <path d={FIG_WHISKERS_L} fill="none" stroke={ink} strokeWidth={1.6} strokeLinecap="round" className="pt-whisk-l" /> : null}
       </g>
 
       {/* ---- face, on top of both halves ---- */}
@@ -307,13 +307,14 @@ export function PawtomFigure({
       <path d={FIG_NOSE} fill="var(--accent)" />
       {full ? (
         <>
-          <path d={FIG_MOUTH} fill="none" stroke="var(--bg)" strokeWidth={1.6} strokeLinecap="round" clipPath={L} opacity={0.7} display={ghost ? "none" : undefined} />
-          <g clipPath={R}>
+          <path d={FIG_MOUTH} fill="none" stroke="var(--bg)" strokeWidth={1.6} strokeLinecap="round" clipPath={L} opacity={0.7} display={ghost ? "none" : undefined} className="pt-mouth" />
+          <g clipPath={R} className="pt-mouth">
             <path d={FIG_MOUTH} fill="none" stroke="var(--accent-text, var(--accent))" strokeWidth={1.6} strokeLinecap="round" className="pt-density" />
             <path d={FIG_MOUTH} fill="none" stroke="var(--bg)" strokeWidth={1.6} strokeLinecap="round" className="pt-collapse" opacity={0.7} />
           </g>
         </>
       ) : null}
+      {full && !ghost ? <Expressions /> : null}
       {/* the seam */}
       <line x1={FIG_AXIS} x2={FIG_AXIS} y1={20} y2={226} stroke="var(--accent)" strokeWidth={k} strokeDasharray={`${2 * k} ${4 * k}`} className="pt-density" opacity={0} />
     </g>
@@ -332,6 +333,49 @@ function Eye({ c, k, side }: { c: readonly [number, number]; k: number; side: "l
         d={`M${c[0]} ${c[1] - h * 0.38}C${c[0] + 1.9 * k} ${c[1] - 1} ${c[0] + 1.9 * k} ${c[1] + 1} ${c[0]} ${c[1] + h * 0.38}C${c[0] - 1.9 * k} ${c[1] + 1} ${c[0] - 1.9 * k} ${c[1] - 1} ${c[0]} ${c[1] - h * 0.38}Z`}
         fill="var(--ink, currentColor)"
       />
+    </g>
+  );
+}
+
+/* ------------------------------------------------------------------------------------------- expressions */
+
+/** Extra parts for acting, hidden until a pose shows them (art.css, by the root's data-expr): closed, happy and dead
+    eyes, a smile, a yawning mouth, a tongue, and a raised forepaw for grooming. Strokes on the measured (left) half
+    are drawn in the background colour; on the right they follow the half (accent while superposed, then background). */
+function Expressions() {
+  const [lx, ly] = FIG_EYE_L;
+  const [rx, ry] = FIG_EYE_R;
+  const arc = (x: number, y: number) => `M${x - 7} ${y + 2.5}C${x - 4} ${y - 5} ${x + 4} ${y - 5} ${x + 7} ${y + 2.5}`;
+  const cross = (x: number, y: number) => `M${x - 5.5} ${y - 5.5}L${x + 5.5} ${y + 5.5}M${x + 5.5} ${y - 5.5}L${x - 5.5} ${y + 5.5}`;
+  return (
+    <g className="pt-expr" fill="none" strokeLinecap="round" strokeLinejoin="round">
+      {/* eyes */}
+      <g className="pt-eyes-closed" strokeWidth={2.6}>
+        <path d={lid(FIG_EYE_L, 15)} stroke="var(--bg)" />
+        <path d={lid(FIG_EYE_R, 15)} className="pt-rface" />
+      </g>
+      <g className="pt-eyes-happy" strokeWidth={3}>
+        <path d={arc(lx, ly)} stroke="var(--bg)" />
+        <path d={arc(rx, ry)} className="pt-rface" />
+      </g>
+      <g className="pt-eyes-dead" strokeWidth={3}>
+        <path d={cross(lx, ly)} stroke="var(--bg)" />
+        <path d={cross(rx, ry)} className="pt-rface" />
+      </g>
+      {/* mouths */}
+      <path className="pt-smile" d="M111 101.5C113.5 106.5 118 106.5 120 102.5C122 106.5 126.5 106.5 129 101.5" strokeWidth={2} stroke="var(--bg)" />
+      <g className="pt-mouth-open">
+        <ellipse cx={120} cy={108} rx={8} ry={10} fill="var(--cat-mouth)" stroke="none" />
+        <ellipse cx={120} cy={113.5} rx={5.6} ry={4} fill="var(--cat-tongue)" stroke="none" />
+      </g>
+      <path className="pt-tongue" d="M115.6 102C115.4 112 124.6 113 124.4 102Z" fill="var(--cat-tongue)" stroke="var(--cat-mouth)" strokeWidth={1.2} />
+      {/* the raised forepaw (left, the measured side), outlined so it reads against the dark face */}
+      <g className="pt-paw">
+        {/* the arm is ink on the ink body; only the paw, where it crosses the face, gets an outline */}
+        <path d="M95 150C96 134 101 122 107 114" stroke="var(--ink, currentColor)" strokeWidth={13} />
+        <ellipse cx={108.5} cy={108.5} rx={10} ry={8.5} fill="var(--ink, currentColor)" stroke="var(--bg)" strokeWidth={2} />
+        <path d="M104 103.5v3M108.6 102.6v3.6M113 104v3" stroke="var(--bg)" strokeWidth={1.5} opacity={0.65} />
+      </g>
     </g>
   );
 }

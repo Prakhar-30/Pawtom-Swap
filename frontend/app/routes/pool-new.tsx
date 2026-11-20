@@ -8,6 +8,7 @@ import { displayPrice } from "../lib/chain";
 import { fullRange } from "../lib/liquidity";
 import { SPACING, priceAtTick, priceRangeForTicks, ticksForPriceRange, useLiquidityBands } from "../lib/pool";
 import { usePool } from "../lib/usePool";
+import { TokenIcon } from "../components/TokenIcon";
 import { useUrlState } from "../lib/urlState";
 
 export const meta = () => [{ title: "New position on Pawtom" }];
@@ -121,8 +122,8 @@ export default function NewPosition() {
         <section className="panel pn-form" aria-label="Range and deposit">
           <div className="pool-line">
             <span className="pair-marks" aria-hidden>
-              <span className="token-mark token-usdc">U</span>
-              <span className="token-mark token-weth">W</span>
+              <TokenIcon symbol="USDC" />
+              <TokenIcon symbol="WETH" />
             </span>
             <span>
               <b>USDC / WETH</b> <span className="muted">Pawtom hook, 4.5 bps LP fee</span>
