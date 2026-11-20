@@ -7,11 +7,35 @@ import { CatActor, type CatMode } from "../art/CatActor";
 
 // The corner cat (desktop). It does not travel around the page: the cats in the hero and the cyan band are drawn in
 // place, inside the page. This one sits in the bottom-left gutter, peeking up from the edge, and ducks down out of
-// sight whenever a page cat is on screen, so there is only ever one. Its life is in the drawing (CatActor). It acts
+// sight whenever a page cat is on screen (so there is only ever one) or there is text or a control under the corner
+// (a footer, the edge of a narrow page), so it never covers anything. Its life is in the drawing (CatActor). It acts
 // out what the app is doing through catMood(): grooming while a transaction is pending, happy when one lands,
 // "dead" (the other outcome) for a moment when one fails. Over a band it takes that band's palette.
 
 const PAGE = 1180;
+
+// Anything a person reads or uses. If one sits where the cat would peek, the cat ducks out of its way.
+const CONTENT = "p, a, button, input, select, textarea, label, h1, h2, h3, h4, li, dt, dd, td, th, code, pre, img, svg, canvas, [role=slider]";
+
+/** An element that holds visible text itself (a footer's line, a label in a span). */
+const hasOwnText = (el: Element) => [...el.childNodes].some((n) => n.nodeType === Node.TEXT_NODE && (n.textContent ?? "").trim() !== "");
+
+/** Is there text or a control under the visible part of the docked cat? Samples a fine grid over that area. */
+function contentUnder(left: number, size: number): boolean {
+  const H = window.innerHeight;
+  const top = H - size * 0.66;
+  // Every 12 px down and five columns across, so even a single line of small text cannot slip between samples.
+  for (let y = top + 4; y < H; y += 12)
+    for (const fx of [0.12, 0.32, 0.52, 0.72, 0.92]) {
+      const x = left + size * fx;
+      for (const el of document.elementsFromPoint(x, y)) {
+        if (el.closest(".companion")) continue;
+        if (el.closest(CONTENT) || hasOwnText(el)) return true;
+        break; // the first thing under the cat is background
+      }
+    }
+  return false;
+}
 
 function toneAt(x: number, y: number): string | undefined {
   for (const el of document.elementsFromPoint(x, y)) {
@@ -29,6 +53,7 @@ export function Companion({ shell }: { shell: "landing" | "app" | "docs" }) {
   const [dock, setDock] = useState(0);
   const [pageCat, setPageCat] = useState(false);
   const [tone, setTone] = useState<string | undefined>();
+  const [blocked, setBlocked] = useState(false);
   const [mode, setMode] = useState<CatMode>("live");
   const [lift, setLift] = useState(false);
 
@@ -69,13 +94,20 @@ export function Companion({ shell }: { shell: "landing" | "app" | "docs" }) {
     let raf = 0;
     const check = () => {
       cancelAnimationFrame(raf);
-      raf = requestAnimationFrame(() => setTone(toneAt(12 + dock / 2, window.innerHeight - dock * 0.3)));
+      raf = requestAnimationFrame(() => {
+        setTone(toneAt(12 + dock / 2, window.innerHeight - dock * 0.3));
+        setBlocked(contentUnder(12, dock));
+      });
     };
     check();
+    const late = setTimeout(check, 400); // after the route's content has rendered
     window.addEventListener("scroll", check, { passive: true });
+    window.addEventListener("resize", check);
     return () => {
       cancelAnimationFrame(raf);
+      clearTimeout(late);
       window.removeEventListener("scroll", check);
+      window.removeEventListener("resize", check);
     };
   }, [mounted, dock, loc.pathname]);
 
@@ -102,7 +134,8 @@ export function Companion({ shell }: { shell: "landing" | "app" | "docs" }) {
 
   if (!mounted) return null;
   const shown = dock > 0;
-  const down = pageCat && mode === "live"; // a mood always shows, even with a page cat on screen
+  // Duck while a page cat is on screen or there is something to read under the corner; a mood always shows.
+  const down = (pageCat || blocked) && mode === "live";
 
   return (
     <>
