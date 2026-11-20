@@ -674,3 +674,103 @@ a.pos-row:hover {
     order: 1;
   }
 }
+
+/* ===== Portfolio: a wallet layout (as on Uniswap and Zerion) =====
+   Who this is and what they hold in a profile column on the left; the numbers, positions and activity on the right. */
+.pf-layout {
+  max-width: 1240px;
+  grid-template-columns: 320px minmax(0, 1fr);
+  align-items: start;
+  column-gap: var(--s-6);
+}
+.pf-profile {
+  position: sticky;
+  top: calc(var(--topbar-h) + var(--s-5));
+  gap: var(--s-4);
+  justify-items: start;
+}
+.pf-profile > svg {
+  border-radius: 50%;
+}
+.pf-who {
+  display: grid;
+  gap: var(--s-1);
+}
+.pf-who h1 {
+  font-size: var(--t-xl);
+  letter-spacing: -0.02em;
+}
+.pf-addr {
+  font-size: var(--t-sm);
+  color: var(--ink-2);
+}
+.pf-sub {
+  font-size: var(--t-sm);
+  padding-top: var(--s-3);
+  border-top: 1px solid var(--line);
+  width: 100%;
+}
+.holdings {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  display: grid;
+  gap: var(--s-3);
+}
+.holdings li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--s-3);
+}
+.h-name {
+  display: grid;
+  line-height: 1.25;
+}
+.h-name b {
+  font-size: var(--t-sm);
+}
+.h-name small {
+  font-size: var(--t-xs);
+  color: var(--ink-2);
+}
+.h-val {
+  font-weight: 600;
+  font-size: var(--t-sm);
+}
+.pf-lookup {
+  width: 100%;
+  font-size: var(--t-sm);
+  padding-top: var(--s-3);
+  border-top: 1px solid var(--line);
+}
+.pf-lookup summary {
+  cursor: pointer;
+  color: var(--ink-2);
+  min-height: 32px;
+  display: flex;
+  align-items: center;
+}
+.pf-lookup summary:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+  border-radius: var(--r-control);
+}
+.pf-lookup .addr-form {
+  margin-top: var(--s-2);
+}
+.pf-main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--s-5);
+  min-width: 0;
+}
+@media (max-width: 960px) {
+  .pf-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .pf-profile {
+    position: static;
+  }
+}

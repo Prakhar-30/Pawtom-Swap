@@ -194,3 +194,35 @@
   padding-top: var(--s-2);
   font-size: var(--t-sm);
 }
+
+/* Headline numbers as separate tiles (Portfolio, Analytics): a small label over a large figure. */
+.kpis {
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr));
+  gap: var(--s-3);
+}
+.kpi {
+  padding: var(--s-4);
+  border-radius: var(--r-card);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow-1);
+  display: grid;
+  gap: var(--s-1);
+  min-width: 0;
+}
+.kpi dt {
+  font-size: var(--t-xs);
+  color: var(--ink-2);
+}
+.kpi dd {
+  margin: 0;
+  font-size: var(--t-lg);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
+}
+.kpi[data-lp] dd {
+  color: var(--lp);
+}
