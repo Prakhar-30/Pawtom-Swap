@@ -306,22 +306,6 @@
   text-align: center;
 }
 
-.sim {
-  padding: var(--s-4);
-  border-radius: var(--r-card);
-  border: 1px solid var(--line);
-  background: var(--surface);
-  display: grid;
-  gap: var(--s-2);
-  animation: rise var(--d-slow) var(--ease-out) both;
-}
-.sim h2 {
-  font-size: var(--t-md);
-  letter-spacing: -0.01em;
-}
-.sim .rows {
-  padding: 0;
-}
 @keyframes rise {
   from {
     opacity: 0;
@@ -712,4 +696,102 @@
 .field-out .field-label,
 .field-out .field-foot {
   color: var(--ink-2); /* the muted grey falls just under 4.5:1 on the dimmer panel */
+}
+
+/* ===== Swap page, one composed sheet =====
+   Row 1: the chart and the swap card side by side, stretched to the same height (the chart fills its panel, so no gap
+   under it and nothing hanging below the card). Row 2: recent swaps, full width. */
+.swap-page {
+  grid-template-rows: auto auto;
+  align-items: stretch;
+}
+.swap-col {
+  position: static;
+  align-content: start;
+}
+.mech {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.mech .mech-tabs {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+.mech .tab-panel[data-state="active"] {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+.mech .mech-map {
+  flex: 1;
+  height: auto;
+  min-height: 360px;
+}
+.swaps-panel {
+  grid-column: 1 / -1;
+  padding: var(--s-5);
+  border-radius: var(--r-card);
+  display: grid;
+  gap: var(--s-3);
+}
+.swaps-panel h2 {
+  font-size: var(--t-md);
+  letter-spacing: -0.01em;
+}
+@media (max-width: 1100px) {
+  .swaps-panel {
+    grid-column: 1;
+  }
+  .mech .mech-map {
+    min-height: 340px;
+  }
+}
+
+/* The card's summary: only the rate and the charge, in plain words (impact only when large). */
+.swap-summary {
+  margin: 0;
+  padding: var(--s-3) var(--s-4) var(--s-1);
+  display: grid;
+  gap: var(--s-2);
+}
+.swap-summary dt {
+  color: var(--ink-2);
+  white-space: nowrap;
+}
+.swap-summary dd {
+  margin: 0;
+  text-align: right;
+}
+.swap-summary .row[data-charged] dd {
+  color: var(--lp);
+  font-weight: 650;
+}
+.swap-summary .row[data-warn] dd {
+  color: var(--danger);
+  font-weight: 650;
+}
+
+/* The simulation modal's rows. */
+.sim-lede {
+  text-align: center;
+  font-size: var(--t-sm);
+  color: var(--ink-2);
+}
+.sim-rows {
+  gap: var(--s-2);
+  padding: var(--s-3) var(--s-4);
+}
+.sim-rows dt {
+  color: var(--ink-2);
+  white-space: nowrap;
+}
+.sim-rows dd {
+  margin: 0;
+  text-align: right;
+}
+.sim-rows .row[data-charged] dd {
+  color: var(--lp);
+  font-weight: 650;
 }

@@ -7,7 +7,6 @@ import type { PoolSnapshot } from "../../lib/chain";
 import { BPS } from "../../lib/pawtom-math";
 import { formatAmount, formatBalance, rateBps, type Quote } from "../../lib/quote";
 import { Link } from "react-router";
-import { ChargeMeter } from "./ChargeMeter";
 import { TokenIcon } from "../TokenIcon";
 import { useBalances } from "../wallet/AccountButton";
 
@@ -229,80 +228,28 @@ export function SwapCard(props: Props) {
 
       {quoteError ? <p className="swap-error">{quoteError}</p> : null}
 
-      <div className="charge-block" data-charged={quote && quote.rate > 0 ? true : undefined}>
+      {/* Only what you need before you review: the rate and the charge, in plain words. Impact shows only when it is
+          large. Minimum received, slippage, fees and network cost are in the review sheet. */}
+      <dl className="swap-summary">
         <div className="row">
-          <span>Pawtom charge</span>
-          <span className="num strong">
-            {quote ? (
-              quote.rate > 0 ? (
-                <>
-                  {rateBps(quote.rate).toFixed(1)} bps, {formatAmount(quote.charge, chargeToken.decimals)} {chargeToken.symbol} to LPs
-                </>
-              ) : (
-                "None"
-              )
-            ) : (
-              "—"
-            )}
-          </span>
-        </div>
-        <ChargeMeter rate={quote?.rate ?? 0} cap={pool?.cap ?? 0.004} startsOutside={startsOutside} />
-        <p className="charge-note">
-          {quote ? (exactIn ? "Taken from what you receive." : "Added to what you pay.") : "Enter an amount to see the charge before you sign."}{" "}
-          <Link viewTransition to="/docs/mechanism" className="text-link">
-            How the charge works
-          </Link>
-        </p>
-      </div>
-
-      <dl className="rows">
-        <div className="row">
-          <dt>{exactIn ? "Minimum received" : "Maximum paid"}</dt>
+          <dt>Rate</dt>
           <dd className="num">
-            {quote
-              ? exactIn
-                ? `${formatAmount(minOut, tokenOut.decimals)} ${tokenOut.symbol}`
-                : `${formatAmount(maxIn, tokenIn.decimals)} ${tokenIn.symbol}`
-              : "—"}
+            {price ? `1 ${tokenIn.symbol} = ${price.toLocaleString("en-US", { maximumSignificantDigits: 6 })} ${tokenOut.symbol}` : "—"}
           </dd>
         </div>
-        <div className="row">
-          <dt>Network cost</dt>
-          <dd className="num">under 0.0001 ETH</dd>
+        <div className="row" data-charged={quote && quote.rate > 0 ? true : undefined}>
+          <dt>Pawtom charge</dt>
+          <dd className="num">
+            {quote ? (quote.rate > 0 ? `${(rateBps(quote.rate) / 100).toFixed(2)}% to LPs` : "None, inside the free zone") : "—"}
+          </dd>
         </div>
-      </dl>
-
-      <button type="button" className="details-toggle" aria-expanded={details} onClick={() => setDetails((d) => !d)}>
-        <span className="num">
-          {price ? `1 ${tokenIn.symbol} = ${price.toLocaleString("en-US", { maximumSignificantDigits: 6 })} ${tokenOut.symbol}` : "Details"}
-          {quote ? `, impact ${(quote.impact * 100).toFixed(2)}%` : ""}
-        </span>
-        <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden style={{ transform: details ? "rotate(180deg)" : undefined }}>
-          <path d="m6 9 6 6 6-6" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
-        </svg>
-      </button>
-      {details ? (
-        <dl className="rows rows-details">
-          <div className="row">
-            <dt>LP fee</dt>
-            <dd className="num">{pool ? (pool.fee / BPS).toFixed(1) : "4.5"} bps</dd>
-          </div>
-          <div className="row">
+        {quote && quote.impact >= 0.01 ? (
+          <div className="row" data-warn>
             <dt>Price impact</dt>
-            <dd className="num">{quote ? `${(quote.impact * 100).toFixed(3)}%` : "—"}</dd>
+            <dd className="num">{(quote.impact * 100).toFixed(2)}%</dd>
           </div>
-          <div className="row">
-            <dt>Max slippage</dt>
-            <dd className="num">
-              {(slip * 100).toFixed(2)}% {slippage.mode === "auto" ? "(Auto)" : ""}
-            </dd>
-          </div>
-          <div className="row">
-            <dt>Route</dt>
-            <dd>Pawtom pool, one hop</dd>
-          </div>
-        </dl>
-      ) : null}
+        ) : null}
+      </dl>
 
       {props.children}
 
@@ -310,8 +257,8 @@ export function SwapCard(props: Props) {
         {!pool
           ? "Reading the window…"
           : due
-            ? "Window due: your swap re-measures the price first. The charge is re-quoted when you submit."
-            : `Window open ${Math.floor(elapsed)} s of ${pool.interval} s. The price was last measured ${Math.floor(elapsed)} s ago.`}
+            ? "The next swap re-measures the price first."
+            : `Price measured ${Math.floor(elapsed)} s ago; re-measured in ${Math.max(0, Math.ceil(pool.interval - elapsed))} s.`}
       </p>
     </section>
   );
