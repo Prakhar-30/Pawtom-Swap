@@ -137,8 +137,10 @@
 .flip svg {
   transform: translateY(0.5px); /* optical centre: the arrowhead carries more visual weight */
 }
-.flip:hover {
-  transform: rotate(180deg);
+@media (hover: hover) and (pointer: fine) {
+  .flip:hover {
+    transform: rotate(180deg);
+  }
 }
 .flip:active {
   transform: rotate(180deg) scale(0.94);
@@ -375,6 +377,11 @@
   display: flex;
   align-items: center;
   gap: 4px;
+}
+/* The input inside draws no ring, so the segment that holds it does. */
+.seg-input:focus-within {
+  outline: 2px solid var(--focus);
+  outline-offset: 1px;
 }
 .seg-input input {
   width: 100%;

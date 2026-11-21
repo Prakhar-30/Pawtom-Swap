@@ -239,6 +239,13 @@ a.pos-row:hover {
 }
 .price-input:focus-within {
   background: var(--raised);
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+}
+/* The deposit fields: the ring on the field, as on Swap (the input inside draws none). */
+.dep-field:focus-within {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
 }
 .pi-label {
   font-size: var(--t-xs);

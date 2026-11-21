@@ -35,6 +35,8 @@ function PriceInput({ label, value, onCommit, sub }: { label: string; value: num
       <span className="pi-label">{label}</span>
       <input
         className="tnum"
+        name={label.toLowerCase().replace(/\s+/g, "-")}
+        autoComplete="off"
         inputMode="decimal"
         value={text}
         onChange={(e) => setText(e.target.value.replace(/[^\d.,]/g, ""))}

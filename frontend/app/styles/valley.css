@@ -88,12 +88,20 @@
   stroke-width: 1.5;
   transition: transform var(--d-fast) var(--ease-out);
 }
-.v-handle:hover .v-knob {
-  transform: scale(1.12);
+/* Hover feedback only where there is a real pointer: on touch a tap would leave it stuck on. */
+@media (hover: hover) and (pointer: fine) {
+  .v-handle:hover .v-knob {
+    transform: scale(1.12);
+  }
 }
-.v-handle:focus-visible .v-knob {
+.v-focus {
+  fill: none;
   stroke: var(--focus);
-  stroke-width: 3;
+  stroke-width: 2;
+  opacity: 0;
+}
+.v-handle:focus-visible .v-focus {
+  opacity: 1;
 }
 .v-knob-grip {
   stroke: var(--accent-ink);

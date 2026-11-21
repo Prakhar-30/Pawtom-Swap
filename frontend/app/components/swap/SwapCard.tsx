@@ -99,6 +99,8 @@ function SettingsPopover({ slippage, onSlippage }: { slippage: Slippage; onSlipp
             </button>
             <label className="seg-input" data-on={slippage.mode === "custom" || undefined}>
               <input
+                name="slippage"
+                autoComplete="off"
                 inputMode="decimal"
                 placeholder="0.50"
                 value={draft}

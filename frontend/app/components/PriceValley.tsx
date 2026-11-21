@@ -224,6 +224,8 @@ export function PriceValley({ params, now, move, onMove, width, height, remeasur
         onKeyDown={onKey}
       >
         <circle r={22} className="v-hit" />
+        {/* the keyboard focus ring: a gap, then a 2 px ring, as on every other control */}
+        <circle r={15.5} className="v-focus" />
         <circle r={11} className="v-knob" />
         <path d="M-2.5 -4.5V4.5M2.5 -4.5V4.5" className="v-knob-grip" />
       </g>
