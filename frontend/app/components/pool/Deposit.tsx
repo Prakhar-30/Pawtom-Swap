@@ -151,6 +151,7 @@ export function Deposit({ pool, lower, upper, tokenId }: Props) {
       <div className="field-row">
         <input
           className="amount tnum"
+          name={`deposit-${tok.symbol.toLowerCase()}`}
           inputMode="decimal"
           autoComplete="off"
           placeholder="0"

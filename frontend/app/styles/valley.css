@@ -94,9 +94,14 @@
     transform: scale(1.12);
   }
 }
-.v-handle:focus-visible .v-knob {
+.v-focus {
+  fill: none;
   stroke: var(--focus);
-  stroke-width: 3;
+  stroke-width: 2;
+  opacity: 0;
+}
+.v-handle:focus-visible .v-focus {
+  opacity: 1;
 }
 .v-knob-grip {
   stroke: var(--accent-ink);

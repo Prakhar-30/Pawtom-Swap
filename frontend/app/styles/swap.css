@@ -378,6 +378,11 @@
   align-items: center;
   gap: 4px;
 }
+/* The input inside draws no ring, so the segment that holds it does. */
+.seg-input:focus-within {
+  outline: 2px solid var(--focus);
+  outline-offset: 1px;
+}
 .seg-input input {
   width: 100%;
   border: 0;
