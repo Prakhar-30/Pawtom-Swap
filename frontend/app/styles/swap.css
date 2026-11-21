@@ -137,8 +137,10 @@
 .flip svg {
   transform: translateY(0.5px); /* optical centre: the arrowhead carries more visual weight */
 }
-.flip:hover {
-  transform: rotate(180deg);
+@media (hover: hover) and (pointer: fine) {
+  .flip:hover {
+    transform: rotate(180deg);
+  }
 }
 .flip:active {
   transform: rotate(180deg) scale(0.94);

@@ -3,12 +3,7 @@
   inset: 0;
   z-index: 80;
   background: var(--scrim);
-  animation: cmdk-fade var(--d-mid) var(--ease-out);
-}
-@keyframes cmdk-fade {
-  from {
-    opacity: 0;
-  }
+  /* No open animation: the menu is a keyboard tool (Ctrl/Cmd K), used many times a day; it appears at once. */
 }
 .cmdk {
   position: fixed;
@@ -22,14 +17,6 @@
   border: 1px solid var(--line);
   box-shadow: var(--shadow-3);
   overflow: hidden;
-  transform-origin: top center;
-  animation: cmdk-in var(--d-mid) var(--ease-out);
-}
-@keyframes cmdk-in {
-  from {
-    opacity: 0;
-    transform: translateX(-50%) scale(0.97);
-  }
 }
 .cmdk-input {
   width: 100%;
@@ -110,7 +97,6 @@ kbd {
   background: var(--raised);
   border: 1px solid var(--line);
   box-shadow: var(--shadow-3);
-  animation: cmdk-fade var(--d-mid) var(--ease-out);
 }
 .shortcuts-title {
   font-size: var(--t-lg);
