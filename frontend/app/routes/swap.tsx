@@ -16,6 +16,7 @@ import { MAIN_POOL, USDC, WETH } from "../lib/contracts";
 import { BPS, kernel } from "../lib/pawtom-math";
 import { formatAmount, getQuote, parseAmount, rateBps, type Quote } from "../lib/quote";
 import { usePool, useNow } from "../lib/usePool";
+import { noteOwnWrite } from "../lib/supabase";
 
 export const meta = () => [{ title: "Swap on Pawtom" }];
 
@@ -189,7 +190,9 @@ export default function SwapPage() {
             onSwapped={() => {
               setSimulated(null);
               setText("");
-              // The tape reads Blockscout, which indexes a few seconds behind the chain: read it now and again shortly.
+              // Read history from the chain for a short while (the index takes up to a minute to see this swap);
+              // Blockscout itself indexes a few seconds behind, so read it now and again shortly.
+              noteOwnWrite();
               void qc.invalidateQueries({ queryKey: ["analytics"] });
               setTimeout(() => void qc.invalidateQueries({ queryKey: ["analytics"] }), 8000);
             }}
