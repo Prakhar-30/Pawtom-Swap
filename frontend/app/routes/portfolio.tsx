@@ -17,6 +17,7 @@ import {
   useMySwaps,
   type MySwap,
 } from "../lib/dashboard";
+import { supabaseEnabled } from "../lib/supabase";
 import { formatAmount, formatBalance } from "../lib/quote";
 import { usePool } from "../lib/usePool";
 import { useUrlState } from "../lib/urlState";
@@ -467,8 +468,9 @@ export default function Portfolio() {
             </div>
           )}
           <p className="panel-foot">
-            This view checks the address’s latest 200 transactions for Pawtom
-            swaps.
+            {supabaseEnabled
+              ? "Every swap this address has sent through the Pawtom pool."
+              : "This view checks the address’s latest 200 transactions for Pawtom swaps."}
           </p>
         </section>
       </div>
