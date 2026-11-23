@@ -14,6 +14,7 @@ import { POSITION_MANAGER, amountsForLiquidity, burnCalldata, decreaseCalldata, 
 import { priceRangeForTicks, useLiquidityBands, usePosition } from "../lib/pool";
 import { formatAmount } from "../lib/quote";
 import { usePool } from "../lib/usePool";
+import { noteOwnWrite } from "../lib/supabase";
 
 export const meta = ({ params }: { params: { id?: string } }) => [{ title: `Position #${params.id} on Pawtom` }];
 
@@ -65,6 +66,7 @@ export default function PositionPage() {
   const done = () => {
     qc.invalidateQueries({ queryKey: ["position"] });
     qc.invalidateQueries({ queryKey: ["myPositions"] });
+    noteOwnWrite(); // read the new liquidity from the chain until the index has it
     qc.invalidateQueries({ queryKey: ["bands"] });
   };
   const send = (data: `0x${string}`) => sendTransactionAsync({ to: POSITION_MANAGER, data, chainId: unichainSepolia.id, gas: 1_200_000n });

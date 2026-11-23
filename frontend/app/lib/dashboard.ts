@@ -2,9 +2,11 @@ import { useQuery } from "@tanstack/react-query";
 import { decodeEventLog, getAddress, isAddress, parseAbi, type Address, type Hex } from "viem";
 import { ADDR, MAIN_POOL, hookAbi, poolId, poolManagerAbi } from "./contracts";
 import { publicClient } from "./chain";
+import { assertFresh, CHAIN_ID, getAll, readIndex } from "./supabase";
 
-// Personal history without an indexer: Blockscout's public API lists an address's transactions (CORS is open), and
-// each Pawtom swap is read back from its own logs. The Supabase indexer replaces this in the backend phase.
+// Personal history. From the Supabase index when it is configured and current: one query on the wallet's swaps.
+// Else from Blockscout's public API, which lists an address's transactions (CORS is open), reading each Pawtom swap
+// back from its own logs. Positions stay on chain reads: they are live state, not history.
 
 const BLOCKSCOUT = "https://unichain-sepolia.blockscout.com/api/v2";
 export const POSITION_MANAGER = "0xf969Aee60879C54bAAed9F3eD26147Db216Fd664" as const;
@@ -45,7 +47,7 @@ const events = [...poolManagerAbi, ...hookAbi].filter((x) => x.type === "event")
 
 export const SCAN_PAGES = 4; // Blockscout pages of 50: the latest 200 transactions sent by the address
 
-export async function mySwaps(address: Address): Promise<MySwap[]> {
+export async function mySwapsFromChain(address: Address): Promise<MySwap[]> {
   const items: BsTx[] = [];
   let next: Record<string, string | number> | null = null;
   for (let page = 0; page < SCAN_PAGES; page++) {
@@ -95,6 +97,45 @@ export async function mySwaps(address: Address): Promise<MySwap[]> {
     }),
   );
   return out.sort((a, b) => b.time - a.time);
+}
+
+type MySwapRow = { tx_hash: Hex; block_number: number; log_index: number; block_time: string; amount0: string; amount1: string; charge0: string; charge1: string };
+
+/** The wallet's latest swaps in the main pool, one entry per transaction (a round trip sums its legs). */
+export async function mySwapsFromIndex(address: Address): Promise<MySwap[]> {
+  await assertFresh();
+  const rows = await getAll<MySwapRow>(
+    "swaps",
+    "tx_hash,block_time,amount0::text,amount1::text,charge0::text,charge1::text",
+    `chain_id=eq.${CHAIN_ID}&pool_id=eq.${POOL_ID}&tx_from=eq.${address.toLowerCase()}`,
+    200,
+  );
+  const byTx = new Map<Hex, MySwap>();
+  for (const r of rows) {
+    const prev = byTx.get(r.tx_hash);
+    byTx.set(r.tx_hash, {
+      tx: r.tx_hash,
+      time: Date.parse(r.block_time) / 1000,
+      usdc: (prev?.usdc ?? 0n) + BigInt(r.amount0),
+      weth: (prev?.weth ?? 0n) + BigInt(r.amount1),
+      charge0: (prev?.charge0 ?? 0n) + BigInt(r.charge0),
+      charge1: (prev?.charge1 ?? 0n) + BigInt(r.charge1),
+      status: "ok", // only successful transactions emit logs
+    });
+  }
+  return [...byTx.values()].sort((a, b) => b.time - a.time);
+}
+
+/** The index when it is configured and current, else Blockscout. */
+export async function mySwaps(address: Address): Promise<MySwap[]> {
+  if (readIndex()) {
+    try {
+      return await mySwapsFromIndex(address);
+    } catch {
+      /* fall back to the chain */
+    }
+  }
+  return mySwapsFromChain(address);
 }
 
 const pmAbi = parseAbi([

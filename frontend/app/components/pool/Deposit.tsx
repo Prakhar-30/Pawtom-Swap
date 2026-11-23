@@ -19,6 +19,7 @@ import {
 import { priceRangeForTicks, useLpApprovals } from "../../lib/pool";
 import { useFaucet } from "../../lib/useFaucet";
 import { formatAmount, formatBalance, parseAmount } from "../../lib/quote";
+import { noteOwnWrite } from "../../lib/supabase";
 import { ReviewRow, TxSheet, type TxStep } from "../tx/TxSheet";
 import { useBalances } from "../wallet/AccountButton";
 import { TokenIcon } from "../TokenIcon";
@@ -221,6 +222,7 @@ export function Deposit({ pool, lower, upper, tokenId }: Props) {
         steps={steps}
         onDone={() => {
           qc.invalidateQueries({ queryKey: ["myPositions"] });
+          noteOwnWrite(); // read the new liquidity from the chain until the index has it
           qc.invalidateQueries({ queryKey: ["bands"] });
           approvals.refetch();
           bal.refetch();
