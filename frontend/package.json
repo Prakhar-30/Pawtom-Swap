@@ -22,7 +22,7 @@
     "@radix-ui/react-tooltip": "^1.4.1",
     "@react-router/dev": "^8.5.2",
     "@reown/appkit": "^1.8.24",
-    "@tanstack/react-query": "^5.108.0",
+    "@tanstack/react-query": "^5.108.3",
     "@walletconnect/ethereum-provider": "^2.26.0",
     "blurhash": "^2.0.5",
     "cmdk": "^1.1.1",
@@ -34,7 +34,7 @@
     "solariskit": "^1.13.0",
     "sonner": "^2.0.8",
     "vaul": "^1.1.2",
-    "viem": "^2.58.0",
+    "viem": "^2.58.4",
     "wagmi": "^3.7.11"
   },
   "devDependencies": {
