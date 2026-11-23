@@ -3,6 +3,7 @@ import { useAccount, useReadContracts } from "wagmi";
 import { ADDR, MAIN_POOL, erc20Abi, poolId, unichainSepolia, type Token } from "./contracts";
 import { displayPrice } from "./chain";
 import { PERMIT2, POSITION_MANAGER, permit2Abi } from "./liquidity";
+import { assertFresh, CHAIN_ID, getAll, readIndex } from "./supabase";
 
 // Pool-level reads for the LP flow, and the one place that converts between ticks and displayed prices.
 //
@@ -34,8 +35,44 @@ export const priceRangeForTicks = (lower: number, upper: number) => ({ min: pric
 
 export type LiquidityBand = { lower: number; upper: number; liquidity: number };
 
+type LiquidityRow = { block_number: number; log_index: number; tick_lower: number; tick_upper: number; liquidity_delta: string };
+
+/** Nets liquidity changes into the ranges that still hold liquidity. */
+function netBands(changes: { lower: number; upper: number; delta: bigint }[]): LiquidityBand[] {
+  const net = new Map<string, { lower: number; upper: number; liquidity: bigint }>();
+  for (const c of changes) {
+    const k = `${c.lower}:${c.upper}`;
+    const prev = net.get(k) ?? { lower: c.lower, upper: c.upper, liquidity: 0n };
+    prev.liquidity += c.delta;
+    net.set(k, prev);
+  }
+  return [...net.values()].filter((b) => b.liquidity > 0n).map((b) => ({ ...b, liquidity: Number(b.liquidity) }));
+}
+
+/** Every liquidity change in the pool's history, from the Supabase index. */
+async function liquidityBandsFromIndex(): Promise<LiquidityBand[]> {
+  await assertFresh();
+  const rows = await getAll<LiquidityRow>(
+    "liquidity_events",
+    "tick_lower,tick_upper,liquidity_delta::text",
+    `chain_id=eq.${CHAIN_ID}&pool_id=eq.${poolId(MAIN_POOL.key).toLowerCase()}`,
+  );
+  return netBands(rows.map((r) => ({ lower: r.tick_lower, upper: r.tick_upper, delta: BigInt(r.liquidity_delta) })));
+}
+
 /** Every liquidity change in the pool's history (ModifyLiquidity), netted into active ranges. */
 export async function liquidityBands(): Promise<LiquidityBand[]> {
+  if (readIndex()) {
+    try {
+      return await liquidityBandsFromIndex();
+    } catch {
+      /* fall back to the chain */
+    }
+  }
+  return liquidityBandsFromChain();
+}
+
+async function liquidityBandsFromChain(): Promise<LiquidityBand[]> {
   const q = new URLSearchParams({
     module: "logs",
     action: "getLogs",
@@ -50,23 +87,17 @@ export async function liquidityBands(): Promise<LiquidityBand[]> {
   const j = (await r.json().catch(() => ({ result: null }))) as { result: { data: string }[] | null; message?: string };
   // A rate-limited or failed read must not look like "no liquidity": throw, so the query retries and the UI says so.
   if (!r.ok || !Array.isArray(j.result)) throw new Error(j.message ?? `Blockscout ${r.status}`);
-  const net = new Map<string, LiquidityBand>();
   const s = (h: string) => {
     const v = BigInt(`0x${h}`);
     return v >= 1n << 255n ? v - (1n << 256n) : v;
   };
-  for (const l of j.result ?? []) {
-    const d = l.data.slice(2);
-    const w = (i: number) => d.slice(i * 64, i * 64 + 64);
-    const lower = Number(s(w(0)));
-    const upper = Number(s(w(1)));
-    const delta = Number(s(w(2)));
-    const k = `${lower}:${upper}`;
-    const prev = net.get(k) ?? { lower, upper, liquidity: 0 };
-    prev.liquidity += delta;
-    net.set(k, prev);
-  }
-  return [...net.values()].filter((b) => b.liquidity > 0);
+  return netBands(
+    j.result.map((l) => {
+      const d = l.data.slice(2);
+      const w = (i: number) => d.slice(i * 64, i * 64 + 64);
+      return { lower: Number(s(w(0))), upper: Number(s(w(1))), delta: s(w(2)) };
+    }),
+  );
 }
 
 export function useLiquidityBands() {
