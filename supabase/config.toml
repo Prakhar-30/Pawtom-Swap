@@ -432,3 +432,8 @@ enabled = true
 # formatted with uppercase keywords, indent 2, max width 180, trailing commas,
 # and column/key alignment. Set to "null" to emit raw, unformatted SQL.
 # format_options = "{\"keywordCase\":\"upper\",\"indent\":2,\"maxWidth\":180,\"commaStyle\":\"trailing\"}"
+
+# The indexer is called by pg_cron with the project's secret key (auth: 'secret' in the function), never by a user,
+# so the platform-level user-JWT check is off for it.
+[functions.pawtom-indexer]
+verify_jwt = false
