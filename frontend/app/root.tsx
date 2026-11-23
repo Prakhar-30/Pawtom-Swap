@@ -45,7 +45,7 @@ export const meta: Route.MetaFunction = () => [
   { property: "og:site_name", content: "Pawtom" },
   { property: "og:title", content: "Pawtom: swaps pay for how far they move the price" },
   { property: "og:description", content: "A Uniswap v4 hook. Moves away from the measured price pay LPs, in the same swap. Live on Unichain Sepolia." },
-  { property: "og:image", content: "https://pawtom.vercel.app/og.png" },
+  { property: "og:image", content: "https://pawtom-swap.vercel.app/og.png" },
   { property: "og:image:width", content: "1200" },
   { property: "og:image:height", content: "630" },
   { property: "og:image:alt", content: "Pawtom: swaps pay for how far they move the price." },

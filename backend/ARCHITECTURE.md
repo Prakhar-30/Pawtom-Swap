@@ -7,6 +7,17 @@ Status: **designed, schema written and tested; not yet deployed.** The schema mi
 are in this repo ([`supabase/migrations`](../supabase/migrations), [`backend/tests`](tests)). The indexer, the
 frontend switch-over and the cron and Realtime wiring are the next pieces (see [Rollout](#rollout)).
 
+## Where it lives
+
+The project is a Supabase project shared with other hackathon apps, so nothing of Pawtom's goes in `public`:
+- `pawtom`: chain data, profiles and events. It is the only schema exposed through the Data API (Settings, Data API,
+  Exposed schemas), and the client reads it with `supabase.schema('pawtom')`.
+- `pawtom_indexer`: indexer bookkeeping. Private.
+- `pawtom_private`: the security definer trigger functions. Private.
+
+The sign-in trigger is named `pawtom_on_web3_identity`, so it cannot collide with another app's trigger on the shared
+`auth` tables. The migration has been tested beside another app's `public.profiles` and `public.wallets`.
+
 ## What gets stored
 
 | Data | Table | Written by | Read by |
@@ -18,7 +29,7 @@ frontend switch-over and the cron and Realtime wiring are the next pieces (see [
 | Every wallet seen: avatar traits, ENS name, first and last activity | `wallets` | indexer, sign-in trigger | everyone |
 | The signed-in user's wallet link | `profiles` | sign-in trigger only | that user |
 | Key events the app saw: tx submitted, confirmed, failed, cancelled, simulated, faucet | `app_events` | that user (append-only) | that user |
-| Indexer progress, recent block hashes, failed logs | `indexer.*` (private) | indexer | indexer |
+| Indexer progress, recent block hashes, failed logs | `pawtom_indexer.*` (private) | indexer | indexer |
 
 The cat avatar is drawn from the address, so the **traits** are stored, not an image. A custom avatar later would go
 in a Storage bucket with an owner-only policy.
@@ -46,15 +57,15 @@ flowchart LR
     APP -.->|"fallback when the index is stale<br/>(circuit breaker)"| PM
 ```
 
-**Write path (indexer).** pg_cron calls the `indexer` Edge Function every minute. It reads `indexer.cursors`, fetches
+**Write path (indexer).** pg_cron calls the `indexer` Edge Function every minute. It reads `pawtom_indexer.cursors`, fetches
 logs from the last block to the head minus a 2-block safety lag, in 1,000-block chunks (the public RPC's limit), and
 decodes and upserts them in one transaction per chunk. Then it advances the cursor and records the block hash. At
 Unichain's 1 s blocks that is about 60 blocks a run, well inside one chunk.
 - **Idempotency.** Each log's primary key is `(chain_id, tx_hash, log_index)`, so a retried or overlapping run
   inserts nothing twice (`on conflict do nothing`).
 - **Reorgs.** If the stored hash of the cursor block no longer matches the chain, walk back through
-  `indexer.blocks` to the fork point. Then delete rows above it and re-ingest, all in one transaction.
-- **Failures.** A log that fails to decode goes to `indexer.dead_letters` with the error. A worker retries it with
+  `pawtom_indexer.blocks` to the fork point. Then delete rows above it and re-ingest, all in one transaction.
+- **Failures.** A log that fails to decode goes to `pawtom_indexer.dead_letters` with the error. A worker retries it with
   exponential backoff (`next_attempt_at`), claiming rows with `for update skip locked`. Each RPC call has a timeout
   and up to 3 retries with jittered exponential backoff.
 - **Exactly one writer.** A run takes `pg_try_advisory_lock` on the stream and exits if another run holds it. That
@@ -94,7 +105,7 @@ against the current docs.
 | Input size | Event payloads are capped at 4 KB, and kinds come from a fixed list. |
 | CSRF | Auth uses bearer tokens in headers, not cookies, so there is no ambient credential to forge a request with. |
 | SSRF | The indexer calls only fixed RPC and Blockscout hosts from configuration, never a URL from user input. |
-| CORS | Edge Functions answer only `https://pawtom.vercel.app` and the local dev origin. |
+| CORS | Edge Functions answer only `https://pawtom-swap.vercel.app` and the local dev origin. |
 | Headers and TLS | CSP, HSTS (two years, preload), nosniff, frame-ancestors none, a referrer policy and a permissions policy on every page ([`frontend/vercel.json`](../frontend/vercel.json)). TLS end to end. Supabase encrypts at rest. |
 | Dependencies | Lockfiles are committed. `npm audit` shows one advisory (zod, through wallet SDKs), and zod is not in the shipped bundle. |
 | Secrets in git | Every commit on every branch was searched for private keys, tokens and the live deployer key: none found. `.env` files are ignored. |
@@ -120,13 +131,13 @@ means it isn't needed at this scale, with the signal that would change that.
 | 12 | Retries | Use now: RPC calls (3x), dead-letter rows, client queries (TanStack Query). |
 | 13 | Exponential backoff | Use now: jittered backoff on RPC retries and on dead-letter `next_attempt_at`. |
 | 14 | Idempotency | Use now: log identity is the primary key; events carry a client UUID with a unique constraint. Tested. |
-| 15 | Message queues | Use now: `indexer.dead_letters` as a `skip locked` work queue. Supabase Queues (pgmq) if work grows. |
+| 15 | Message queues | Use now: `pawtom_indexer.dead_letters` as a `skip locked` work queue. Supabase Queues (pgmq) if work grows. |
 | 16 | Pub/Sub | Use now: Realtime Broadcast channels per pool. |
 | 17 | Event-driven architecture | Use now: chain logs are the events; insert triggers fan out to Realtime. |
 | 18 | Distributed transactions | Not needed: one database, so every write is one local transaction. |
 | 19 | Saga pattern | Not needed: no multi-service writes to compensate. |
-| 20 | Dead letter queues | Use now: `indexer.dead_letters`. |
-| 21 | Cron jobs | Use now: pg_cron runs the indexer every minute, plus a nightly cleanup of old `indexer.blocks`. |
+| 20 | Dead letter queues | Use now: `pawtom_indexer.dead_letters`. |
+| 21 | Cron jobs | Use now: pg_cron runs the indexer every minute, plus a nightly cleanup of old `pawtom_indexer.blocks`. |
 | 22 | WebSockets | Use now: Realtime for the live tape and price. |
 | 23 | Long polling | Not needed: WebSockets cover it. The fallback is TanStack Query's interval refetch. |
 | 24 | Server-Sent Events | Not needed: WebSockets cover live data. |
