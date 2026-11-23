@@ -216,9 +216,15 @@ means it isn't needed at this scale, with the signal that would change that.
    the site URL and redirect URLs to the Vercel domain. Then run `supabase db push`.
 2. **Write the indexer** (Deno, viem) as the `indexer` Edge Function. Run the backfill from each contract's deploy
    block, then schedule it every minute with pg_cron.
-3. **Switch reads behind `VITE_USE_SUPABASE`.** Swap the readers in `lib/analytics.ts` and `lib/dashboard.ts` and
-   the recent-swaps tape. Keep the RPC readers as the fallback.
-4. **Add Realtime** broadcast for the live tape.
+3. **Switch reads to the index.** Done. Pool analytics and the recent-swaps tape (`lib/analytics.ts`), a wallet's
+   swap history (`lib/dashboard.ts`) and the liquidity bands (`lib/pool.ts`) read the `pawtom` schema through the
+   Data API (`lib/supabase.ts`) whenever `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` are set.
+   `VITE_USE_SUPABASE=false` turns this off without removing the keys. Each reader falls back to its Blockscout path
+   when Supabase errors or the indexer has not written for 10 minutes, and for 150 seconds after the visitor's own
+   swap or liquidity change, so their transaction shows before the next indexer run. Positions stay on chain reads:
+   they are live state, not history.
+4. **Realtime: not used for now.** The index changes once a minute, so a 20-second poll of one small query is as
+   fresh as a push, with no client library or extra connection. Revisit if the indexer moves below a minute.
 5. **Turn on alerts.** Then remove the flag once a week of reads has stayed inside the SLO.
 
 ## Testing the schema
