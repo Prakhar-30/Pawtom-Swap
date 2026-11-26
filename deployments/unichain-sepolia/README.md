@@ -1,16 +1,37 @@
 # Pawtom on Unichain Sepolia
 
-Live deployments of `PawtomHook` against the canonical Uniswap v4 contracts. **v7** is the current design: a momentum charge on swaps that continue the last block's measured move and a priority charge on high priority-fee bids ([`MECHANISM.md`](../../MECHANISM.md)). v1 to v6 charged moves away from a reference re-measured every 60 s, which real flow showed charging uninformed flow more than informed flow; they stay deployed as the record.
+Live deployments of `PawtomHook` against the canonical Uniswap v4 contracts. **v8** is the current design: a momentum charge on swaps that continue the last block's measured move, and a priority charge set as a rate per gwei of priority fee above a floor ([`MECHANISM.md`](../../MECHANISM.md)). v7 had the same momentum charge with a priority charge priced in ETH. v1 to v6 charged moves away from a reference re-measured every 60 s, which real flow showed charging uninformed flow more than informed flow; they stay deployed as the record.
 
 | Version | Hook | Status |
 |---|---|---|
-| **v7** | [`0x0517AF831F3Afcca2A7C9E64FC2F5e5a279bD0c4`](https://unichain-sepolia.blockscout.com/address/0x0517AF831F3Afcca2A7C9E64FC2F5e5a279bD0c4) | **Current: measured momentum + priority.** Runs the app's main USDC/WETH pool. See [v7](#v7-measured-momentum). |
+| **v8** | [`0x62b688EacD74A2a8Ea2453FCc7DEFE692f5510c4`](https://unichain-sepolia.blockscout.com/address/0x62b688EacD74A2a8Ea2453FCc7DEFE692f5510c4) | **Current: measured momentum + a priority rate.** Runs the app's main USDC/WETH pool. See [v8](#v8-the-priority-rate). |
+| v7 | [`0x0517AF831F3Afcca2A7C9E64FC2F5e5a279bD0c4`](https://unichain-sepolia.blockscout.com/address/0x0517AF831F3Afcca2A7C9E64FC2F5e5a279bD0c4) | Superseded: the priority charge was an amount of ETH, once per transaction. See [v7](#v7-measured-momentum). |
 | v6 | [`0x4c252FC4735909D935e1BdD29C82ab3E130510c4`](https://unichain-sepolia.blockscout.com/address/0x4c252FC4735909D935e1BdD29C82ab3E130510c4) | Superseded. Gas-optimised 60 s-window design; ran the app's main pool and the [six-year replay](#v6-six-years-of-ethusdc-replayed-on-chain). |
 | v5 | [`0x540567F4C0Fb08817e92bC13C9E412503fe450c4`](https://unichain-sepolia.blockscout.com/address/0x540567F4C0Fb08817e92bC13C9E412503fe450c4) | Superseded. Its first gas-optimised build held a charge whenever `donate` failed for any reason; v6 holds only when no liquidity is in range. |
 | v4 | [`0x7387BEb979DB68E264DF712992fbd908bA0F90C4`](https://unichain-sepolia.blockscout.com/address/0x7387BEb979DB68E264DF712992fbd908bA0F90C4) | The PWT-13 volatility cap. It runs the native ETH/USDC pool. See [v4](#v4-pwt-13-and-a-native-eth-pool). |
 | v3 | [`0x876d1D611c905ADE7Ce7DC3d2f65d72de71FD0c4`](https://unichain-sepolia.blockscout.com/address/0x876d1D611c905ADE7Ce7DC3d2f65d72de71FD0c4) | The platform's first WETH/USDC pools. See [v3](#v3-the-platform-deployment). |
 | v2 | [`0x9cEDea13Ec37604259C2613a7ac0bd96901410C4`](https://unichain-sepolia.blockscout.com/address/0x9cEDea13Ec37604259C2613a7ac0bd96901410C4) | The PWT-11 fix proven live: no collapse without in-range liquidity. See [v2](#v2-the-pwt-11-fix-live). |
 | v1 | [`0xBab51E49B798D166f7C1b4cdb69840D25b8450c4`](https://unichain-sepolia.blockscout.com/address/0xBab51E49B798D166f7C1b4cdb69840D25b8450c4) | Kept as-is: its pools and the 14 swaps below are the record of the first live test. |
+
+## v8: the priority rate
+
+| | |
+|---|---|
+| Hook | [`0x62b688EacD74A2a8Ea2453FCc7DEFE692f5510c4`](https://unichain-sepolia.blockscout.com/address/0x62b688EacD74A2a8Ea2453FCc7DEFE692f5510c4), source verified (solc 0.8.30, 10,000 runs), deployed at block 68,828,406 |
+| Defaults | `PawtomConfig.ethUsdc5bps()`: momentum as in v7 (cap 2 bps, w = 1.1σ, dead zone 0.111 × fee, 60 s); priority 10 bps of each swap per gwei above 0.1 gwei, capped at 0.1%, on every swap |
+| Main pool | USDC/WETH, fee 450, **tick spacing 20**, id `0xa44025b9aae971eb76839a3f87af584d9d8b447ad23924bfbd95c6b4a6044862`, initialised at block 68,828,524 at the v7 pool's price (3,017.11 USDC per WETH), liquidity L = 5.2480e16 on ticks 188,680 to 203,680 (v7: 5.2538e16) |
+| Not used | The key with tick spacing 10 was initialised first at a wrong price: the starting price went through 64-bit shell arithmetic and wrapped. It holds only a dust position (L = 147) at a meaningless price, and nothing reads it. A pool cannot be re-initialised, so the main pool uses tick spacing 20 and the same range width |
+
+Four live checks, each read from its receipt and checked to the wei ([log](logs/v8/live_checks.txt)):
+
+| Swap | Block | Hook events | Result |
+|---|---:|---|---|
+| A: 3,000 USDC in (price down), 1 wei tip | 68,838,879 | `Measured` 0 (the block of creation moved nothing) | No charge |
+| B: 500 USDC in, continuing A's −20.8 bps move | 68,838,890 | `Measured` −20.794 bps; `Charged` momentum 33,054,818,824,126 wei of WETH | **⌈2 bps × output⌉** exactly, the cap |
+| C: 0.1 WETH in, against B's −3.5 bps move | 68,838,899 | `Measured` −3.464 bps | No charge |
+| D: 2,000 USDC in, against C's move, **0.7 gwei tip** | 68,838,911 | `Measured` +2.095 bps; `Charged` priority 396,397,629,106,812 wei of WETH | **⌈6 bps × output⌉** exactly (10 bps × 0.6 gwei); no momentum |
+
+The Supabase indexer (`unichain-sepolia:pawtom-v8` stream) reads the same four swaps with the same charges, directions and tips. Gas over a plain swap, in the test suite: 12.2k uncharged, 28.9k charged, 44.9k for a block's first swap.
 
 ## v7: measured momentum
 

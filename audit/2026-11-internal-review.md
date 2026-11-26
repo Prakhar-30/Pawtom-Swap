@@ -215,3 +215,26 @@ After the fixes: 37 results from 6 detectors, all triaged.
 - **timestamp (9):** the measurement's 60 s lifetime and the σ update (PWT-07). A sequencer can skew time by seconds against a 60 s lifetime.
 - **assembly (5):** the hand-encoded `donate`, the key hash, slot reads and the transient flag.
 - **naming-convention (12):** immutables in the `D_` style.
+
+## Review of v8: the priority rate
+
+Scope: the v8 diff to `src/PawtomHook.sol` and `src/libraries/PawtomMath.sol`. The priority charge becomes `min(priorityRate × (tip − floor), priorityCapPips)` of each swap's unspecified amount, on every swap. The ETH conversion, the 2^120 clamp, `ethCurrency`, the transient once-per-transaction flag and `PawtomMath.ethTo` are removed. `capPips = 0` (momentum off) is now valid, and `kW == 0` marks a pool without its own parameters. A view, `priorityRateFor`, is added.
+
+**Slither** (`slither . --filter-paths "lib/|node_modules|test/|script/"`): 38 results, all in the categories accepted for v7 (assembly, timestamp comparisons, naming of immutables, divide-before-multiply in `_nextSigma`, strict equality in `_kernelRate`, the ignored return of `donate`). None is on the new code.
+
+**Checklist on the new paths**
+
+| Check | Result |
+|---|---|
+| Overflow in the rate | `over >= cap / priorityRate` takes the cap before `over × priorityRate` is formed; at most one wei-unit of rate is rounded towards LPs at the boundary (PWT-25). Tested at `priorityRate = 2^64 − 1` and a 1 ETH-per-gas tip |
+| Division by zero | `priorityRate == 0` returns before dividing |
+| Evasion by splitting | The rate applies to every swap; a dust swap first does not absorb it (`test_priority_everySwapOfTheTransactionPays`) |
+| Bids below the base fee | `tx.gasprice <= block.basefee` is no bid (L1 deposits run at gas price 0) |
+| Exact output | The charge raises the input by the same rate (`test_priority_exactOut_chargesTheInput`) |
+| Parameter sentinel | Every validated parameter set has `kW > 0`, so a pool with momentum off is never mistaken for one with no parameters (`test_momentumOff_priorityOnlyPool`) |
+| Quote vs. settlement | The charge depends only on the sender's gas price: a quote simulated at that gas price equals settlement (PWT-26) |
+
+| ID | Severity | Finding | Status |
+|---|---|---|---|
+| PWT-25 | Informational | At the cap boundary, `cap / priorityRate` rounds down, so a tip just below the exact boundary can be charged the cap: at most one wei-unit of rate (1e-18 of the swap) more | Acknowledged, in LPs' favour |
+| PWT-26 | Low | A quote simulated at gas price 0 leaves out the priority charge a high-tip transaction then pays (up to 0.1%); this replaces PWT-16's framing | Mitigated: the charge is exactly quotable at the sender's gas price (tested; checked against the live pool), `priorityRateFor` exposes it, and INTEGRATING.md tells routers to quote at their gas price or bid at most 0.1 gwei |
