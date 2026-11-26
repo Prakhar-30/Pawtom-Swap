@@ -110,15 +110,24 @@ abstract contract PawtomFixture is BaseTest {
     }
 
     function addFullRange(PoolKey memory key, uint128 liquidity, address recipient) internal returns (uint256 tokenId) {
-        int24 lo = TickMath.minUsableTick(key.tickSpacing);
-        int24 hi = TickMath.maxUsableTick(key.tickSpacing);
+        (int24 lo, int24 hi, uint256 a0, uint256 a1) = _fullRangeAmounts(key, liquidity);
+        (tokenId,) =
+            positionManager.mint(key, lo, hi, liquidity, a0, a1, recipient, block.timestamp, Constants.ZERO_BYTES);
+    }
+
+    /// @dev Split out of addFullRange to keep its stack shallow under the coverage build (--ir-minimum).
+    function _fullRangeAmounts(PoolKey memory key, uint128 liquidity)
+        internal
+        view
+        returns (int24 lo, int24 hi, uint256 a0, uint256 a1)
+    {
+        lo = TickMath.minUsableTick(key.tickSpacing);
+        hi = TickMath.maxUsableTick(key.tickSpacing);
         (uint160 sqrtP,,,) = poolManager.getSlot0(key.toId());
-        (uint256 a0, uint256 a1) = LiquidityAmounts.getAmountsForLiquidity(
+        (a0, a1) = LiquidityAmounts.getAmountsForLiquidity(
             sqrtP, TickMath.getSqrtPriceAtTick(lo), TickMath.getSqrtPriceAtTick(hi), liquidity
         );
-        (tokenId,) = positionManager.mint(
-            key, lo, hi, liquidity, a0 + 1, a1 + 1, recipient, block.timestamp, Constants.ZERO_BYTES
-        );
+        (a0, a1) = (a0 + 1, a1 + 1);
     }
 
     // ---------------------------------------------------------------------

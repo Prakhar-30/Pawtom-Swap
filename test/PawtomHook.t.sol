@@ -434,6 +434,11 @@ contract PawtomHookTest is PawtomFixture {
     // Donation, held charges and liquidity edges
     // ------------------------------------------------------------------
 
+    /// @dev A narrow position (ticks -100..100) on a fresh pool: its range can be drained in one swap.
+    function _mintNarrow(PoolKey memory k) internal returns (uint256 posId) {
+        (posId,) = positionManager.mint(k, -100, 100, 1_000e18, 100e18, 100e18, address(this), block.timestamp, "");
+    }
+
     function _collect(uint256 tokenId, address to) internal returns (uint256 f0, uint256 f1) {
         uint256 b0 = currency0.balanceOf(to);
         uint256 b1 = currency1.balanceOf(to);
@@ -458,8 +463,7 @@ contract PawtomHookTest is PawtomFixture {
     function test_chargeHeldOnlyWhenNoInRangeLiquidity_thenDonated() public {
         PoolKey memory k = PoolKey(currency0, currency1, 500, TICK_SPACING, IHooks(address(hook)));
         poolManager.initialize(k, Constants.SQRT_PRICE_1_1);
-        (uint256 posId,) =
-            positionManager.mint(k, -100, 100, 1_000e18, 100e18, 100e18, address(this), block.timestamp, "");
+        uint256 posId = _mintNarrow(k);
         nextBlock(1);
         swapExactIn(k, false, 1e18); // an up-move of ~20 bps on the narrow range, to measure
         nextBlock(1);
@@ -493,7 +497,7 @@ contract PawtomHookTest is PawtomFixture {
     function test_rescueAfterDrainIsNotCharged() public {
         PoolKey memory k = PoolKey(currency0, currency1, 500, TICK_SPACING, IHooks(address(hook)));
         poolManager.initialize(k, Constants.SQRT_PRICE_1_1);
-        positionManager.mint(k, -100, 100, 1_000e18, 100e18, 100e18, address(this), block.timestamp, "");
+        _mintNarrow(k);
         nextBlock(1);
         swapExactIn(k, false, 1_000e18); // drains the range up to MAX_TICK
         nextBlock(1);
@@ -536,6 +540,132 @@ contract PawtomHookTest is PawtomFixture {
         // earlier charge.
         assertLe(jit0, 1e6 * 450 / 1e6, "sniper collects none of the earlier charge");
         assertGt(m, 1e15);
+    }
+
+    // ------------------------------------------------------------------
+    // Edges: every branch a swap can reach
+    // ------------------------------------------------------------------
+
+    function test_momentumRates_uninitialisedPoolAndBothDirections() public {
+        PoolKey memory unknown = PoolKey(currency0, currency1, FEE, 200, IHooks(address(hook)));
+        (uint256 up0, uint256 down0) = hook.momentumRates(unknown);
+        assertEq(up0 + down0, 0, "no pool, no rate");
+        _both(true, ARB); // a down-move
+        nextBlock(1);
+        (uint256 up, uint256 down) = hook.momentumRates(hookKey);
+        assertEq(up, 0);
+        assertEq(down, uint256(CAP) * 1e12, "a large down-move: the cap, for zeroForOne swaps");
+    }
+
+    function test_momentumRates_unbackedBlockPreviewsNothing() public {
+        PoolKey memory k = PoolKey(currency0, currency1, 500, TICK_SPACING, IHooks(address(hook)));
+        poolManager.initialize(k, Constants.SQRT_PRICE_1_1);
+        _mintNarrow(k);
+        nextBlock(1);
+        swapExactIn(k, false, 1_000e18); // drains to MAX_TICK
+        nextBlock(1);
+        (uint256 up, uint256 down) = hook.momentumRates(k);
+        assertEq(up + down, 0, "no liquidity in range: the next swap measures nothing");
+        swapExactIn(k, true, 1e18); // back into range, in a block that started unbacked
+        nextBlock(1);
+        (up, down) = hook.momentumRates(k);
+        assertEq(up + down, 0, "a block that started unbacked is not a measurement");
+    }
+
+    function test_sigma_twoBlocksWithOneTimestamp() public {
+        _both(false, 5 * ONE_BP);
+        vm.roll(block.number + 1); // same timestamp: dt counts as 1 s
+        (, uint256 m,,) = _both(false, RETAIL);
+        assertGt(m, 0);
+        (,,,,, uint256 sig) = hookState();
+        assertGt(sig, SIGMA0);
+    }
+
+    function test_sigma_longIdleIsCappedAndDecaysToTheFloor() public {
+        _both(false, 2 * ONE_BP);
+        nextBlock(30 days); // folded in as at most 7 days, and long enough to decay to sigmaMin
+        (, uint256 m,,) = _both(false, RETAIL);
+        assertEq(m, 0, "a month-old move is not a measurement");
+        (,,,,, uint256 sig) = hookState();
+        assertApproxEqRel(sig, SIGMA0 / 3, 1e9, "decayed to the floor (sigma^2 rounding: 1e-9)");
+    }
+
+    function test_dustSwapWithZeroOutputPaysNothing() public {
+        _both(false, ARB);
+        nextBlock(1);
+        (uint256 out, uint256 m, uint256 p) = chargedSwapExactIn(false, 1); // 1 wei in: 0 out
+        assertEq(out + m + p, 0);
+    }
+
+    function test_heldChargeInCurrency1_thenDonatedAndBurned() public {
+        PoolKey memory k = PoolKey(currency0, currency1, 500, TICK_SPACING, IHooks(address(hook)));
+        poolManager.initialize(k, Constants.SQRT_PRICE_1_1);
+        uint256 posId = _mintNarrow(k);
+        nextBlock(1);
+        swapExactIn(k, true, 1e18); // a down-move to measure
+        nextBlock(1);
+        swapExactIn(k, true, 1_000e18); // continues it and drains to MIN_TICK: the charge (currency1) is held
+        (, uint128 acc1) = hook.accrued(k.toId());
+        assertGt(acc1, 0);
+        assertEq(poolManager.balanceOf(address(hook), currency1.toId()), acc1);
+        nextBlock(1);
+        swapExactIn(k, false, 1e6); // unbacked block: back to the range edge
+        nextBlock(1);
+        swapExactIn(k, false, 1e6); // backed: donates and burns the claims
+        (, uint128 after1) = hook.accrued(k.toId());
+        assertEq(after1, 0);
+        assertEq(poolManager.balanceOf(address(hook), currency1.toId()), 0);
+        (, uint256 f1) = _collect(posId, makeAddr("narrowLp1"));
+        assertGe(f1, acc1 - 2);
+    }
+
+    /// @dev With the default k (300,000) the 2^120 clamp is unreachable: tx.gasprice is below 2^64. A pool with the
+    ///      largest k reaches it with a 1 ETH-per-gas tip; the clamped amount still converts and is capped.
+    function test_priority_clampAtTheLargestK() public {
+        PoolKey memory k = PoolKey(currency0, currency1, FEE, 40, IHooks(address(hook)));
+        PawtomHook.Params memory p = defaultParams();
+        p.priorityK = type(uint64).max;
+        vm.prank(hookOwner);
+        hook.setPoolParams(k, p);
+        poolManager.initialize(k, Constants.SQRT_PRICE_1_1);
+        addFullRange(k, LIQUIDITY, address(this));
+        nextBlock(1);
+        vm.fee(1 gwei);
+        vm.txGasPrice(1 ether);
+        vm.recordLogs();
+        (, uint256 out) = swapExactIn(k, false, RETAIL); // output currency0: the ETH amount is converted
+        (, uint256 pr) = _parseCharge(vm.getRecordedLogs());
+        assertEq(pr, (out + pr) * PCAP / 1e6, "clamped, converted and capped at 0.1%");
+    }
+
+    function test_hugeBlockMoveIsClampedAndCharged() public {
+        // A tiny full-range pool: one swap moves the price by more than e^9.2 and leaves liquidity in range.
+        PoolKey memory k = PoolKey(currency0, currency1, FEE, 120, IHooks(address(hook)));
+        poolManager.initialize(k, Constants.SQRT_PRICE_1_1);
+        addFullRange(k, 1e18, address(this));
+        nextBlock(1);
+        swapExactIn(k, false, 1e24);
+        nextBlock(1);
+        swapExactIn(k, false, 1e15); // measures the move
+        (,,,, int64 d,) = hook.state(k.toId());
+        assertEq(d, type(int64).max, "clamped");
+    }
+
+    function test_zeroWidthKernelStillCharges() public {
+        PoolKey memory k = PoolKey(currency0, currency1, FEE, 30, IHooks(address(hook)));
+        PawtomHook.Params memory p = defaultParams();
+        p.kW = 1; // w = 1e-18 * sigma rounds to 0, so the hook uses w = 1 wei
+        vm.prank(hookOwner);
+        hook.setPoolParams(k, p);
+        poolManager.initialize(k, Constants.SQRT_PRICE_1_1);
+        addFullRange(k, LIQUIDITY, address(this));
+        nextBlock(1);
+        swapExactIn(k, false, ONE_BP); // +1 bp
+        nextBlock(1);
+        vm.recordLogs();
+        (, uint256 out) = swapExactIn(k, false, RETAIL);
+        (uint256 m,) = _parseCharge(vm.getRecordedLogs());
+        assertEq(m, FixedPointMathLib.mulDivUp(out + m, uint256(CAP) * 1e12, 1e18), "past the dead zone: the full cap");
     }
 
     // ------------------------------------------------------------------

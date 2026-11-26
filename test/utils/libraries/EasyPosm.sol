@@ -40,7 +40,28 @@ library EasyPosm {
         uint256 deadline,
         bytes memory hookData
     ) internal returns (uint256 tokenId, BalanceDelta delta) {
-        (Currency currency0, Currency currency1) = (poolKey.currency0, poolKey.currency1);
+        // Packed into memory first: ten arguments plus the encoder's temporaries overflow the stack under the
+        // coverage build (--ir-minimum).
+        return _mint(
+            posm,
+            MintArgs(poolKey, tickLower, tickUpper, liquidity, amount0Max, amount1Max, recipient, deadline, hookData)
+        );
+    }
+
+    struct MintArgs {
+        PoolKey poolKey;
+        int24 tickLower;
+        int24 tickUpper;
+        uint256 liquidity;
+        uint256 amount0Max;
+        uint256 amount1Max;
+        address recipient;
+        uint256 deadline;
+        bytes hookData;
+    }
+
+    function _mint(IPositionManager posm, MintArgs memory a) private returns (uint256 tokenId, BalanceDelta delta) {
+        (Currency currency0, Currency currency1) = (a.poolKey.currency0, a.poolKey.currency1);
 
         MintData memory mintData = MintData({
             balance0Before: currency0.balanceOf(address(this)),
@@ -53,16 +74,17 @@ library EasyPosm {
             uint8(Actions.MINT_POSITION), uint8(Actions.SETTLE_PAIR), uint8(Actions.SWEEP), uint8(Actions.SWEEP)
         );
 
-        mintData.params[0] =
-            abi.encode(poolKey, tickLower, tickUpper, liquidity, amount0Max, amount1Max, recipient, hookData);
+        mintData.params[0] = abi.encode(
+            a.poolKey, a.tickLower, a.tickUpper, a.liquidity, a.amount0Max, a.amount1Max, a.recipient, a.hookData
+        );
         mintData.params[1] = abi.encode(currency0, currency1);
-        mintData.params[2] = abi.encode(currency0, recipient);
-        mintData.params[3] = abi.encode(currency1, recipient);
+        mintData.params[2] = abi.encode(currency0, a.recipient);
+        mintData.params[3] = abi.encode(currency1, a.recipient);
 
         // Mint Liquidity
         tokenId = posm.nextTokenId();
-        uint256 valueToPass = currency0.isAddressZero() ? amount0Max : 0;
-        posm.modifyLiquidities{value: valueToPass}(abi.encode(mintData.actions, mintData.params), deadline);
+        uint256 valueToPass = currency0.isAddressZero() ? a.amount0Max : 0;
+        posm.modifyLiquidities{value: valueToPass}(abi.encode(mintData.actions, mintData.params), a.deadline);
 
         delta = toBalanceDelta(
             -(mintData.balance0Before - currency0.balanceOf(address(this))).toInt128(),
