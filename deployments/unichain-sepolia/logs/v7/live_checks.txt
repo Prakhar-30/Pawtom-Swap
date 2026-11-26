@@ -1,0 +1,10 @@
+A  move: 3,000 USDC in (zeroForOne, price down), 1 wei tip: tx 0xe8ba0da0d0bfb349c06d46e37cffe8bb920aa12c895ed0975678618a67566c8d block 68806364 status 1 gas 152411 tip 1 wei
+    Measured: previous block moved +0.000 bps; sigma 8.9986e-05/s
+B  continue: 500 USDC in (zeroForOne) -> momentum charge, 1 wei tip: tx 0x0a0720fe7a82d5ecda5f10bfe6ece5993cca68c35433b54fcf95d92a2ddc6cc9 block 68806372 status 1 gas 166542 tip 1 wei
+    Measured: previous block moved -20.809 bps; sigma 9.0435e-05/s
+    Charged (in currency1 WETH): momentum 33173662766574 priority 0
+C  against: 0.1 WETH in (oneForZero) -> free, 1 wei tip: tx 0x132392a2446d8d6097bc9f387e63ece725588736ec387838f3ce5b171ad9c347 block 68806380 status 1 gas 133156 tip 1 wei
+    Measured: previous block moved -3.466 bps; sigma 9.0460e-05/s
+D  2 gwei tip, 2,000 USDC in (zeroForOne, against C's up-move) -> priority charge only: tx 0x325357d1fde1b2c06a90f545b551b7809babde86e510ef91a9500469358daa37 block 68806455 status 1 gas 149522 tip 2000000000 wei
+    Measured: previous block moved +2.089 bps; sigma 9.0198e-05/s
+    Charged (in currency1 WETH): momentum 0 priority 570000000000000
