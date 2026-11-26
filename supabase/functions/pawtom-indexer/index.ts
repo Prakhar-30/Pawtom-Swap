@@ -2,8 +2,8 @@
 //
 // Runs every minute (pg_cron + pg_net, sending the project's secret key) and on demand for a backfill. Each run reads
 // the cursor, then walks forward from it in block ranges up to the chain head minus a 2-block safety lag. For each
-// range it fetches the pool's PoolManager logs (Swap, Donate, ModifyLiquidity) and the hook's Collapse logs, decodes
-// them exactly as the app does, and hands the range to pawtom.indexer_ingest(), which writes it in one transaction:
+// range it fetches the pool's PoolManager logs (Swap, ModifyLiquidity) and the v7 hook's Measured and Charged logs,
+// decodes them exactly as the app does, and hands the range to pawtom.indexer_ingest(), which writes it in one transaction:
 // idempotent upserts, a cursor check, reorg detection and one writer per stream. A run stops after its time budget
 // and the next run carries on from the cursor, which bounds the work per run (backpressure).
 //
@@ -14,14 +14,14 @@ import { createPublicClient, decodeEventLog, http, parseAbi, type Hex, type Log 
 import { unichainSepolia } from "npm:viem@2.58.4/chains";
 
 const CHAIN_ID = 1301;
-const STREAM = "unichain-sepolia:pawtom-main";
+const STREAM = "unichain-sepolia:pawtom-v7"; // v6 history stays under "unichain-sepolia:pawtom-main"
 const POOL_MANAGER = "0x00B036B58a818B1BC34d502D3fE730Db729e62AC";
 const POSITION_MANAGER = "0xf969Aee60879C54bAAed9F3eD26147Db216Fd664";
-const HOOK = "0x4c252FC4735909D935e1BdD29C82ab3E130510c4";
+const HOOK = "0x0517AF831F3Afcca2A7C9E64FC2F5e5a279bD0c4"; // PawtomHook v7
 const TOKEN0 = "0x577CC3ab9650832658029E3C9dd051A035f8eD23"; // test USDC, 6 decimals
 const TOKEN1 = "0x6e28800a4f656E30C03B3d26cF097C624a3932B1"; // test WETH, 18 decimals
-const POOL_ID = "0x03ff79442ede2b859f130dc1064ff2987fc5198b27d8814882a08b84c013e87c" as Hex;
-const START_BLOCK = 68160678n; // the pool's Initialize
+const POOL_ID = "0x1c245d43249e7a1d93d93b423df6cc89b1d57427d5ac8d235a0e0b93e05fafb9" as Hex;
+const START_BLOCK = 68806262n; // the v7 pool's Initialize
 const LAG = 2n; // blocks behind the head, so a range is never read mid-reorg
 const CHUNK = BigInt(Deno.env.get("INDEXER_CHUNK") ?? "1000"); // the public RPC's eth_getLogs limit
 const TIME_BUDGET_MS = 100_000; // stay well inside the Edge Function wall-clock limit
@@ -31,7 +31,10 @@ const pmAbi = parseAbi([
   "event Donate(bytes32 indexed id, address indexed sender, uint256 amount0, uint256 amount1)",
   "event ModifyLiquidity(bytes32 indexed id, address indexed sender, int24 tickLower, int24 tickUpper, int256 liquidityDelta, bytes32 salt)",
 ]);
-const hookAbi = parseAbi(["event Collapse(bytes32 indexed id, int256 muC, uint256 sigmaPerSecond, uint256 interval)"]);
+const hookAbi = parseAbi([
+  "event Measured(bytes32 indexed id, int256 delta, uint256 sigmaPerSecond)",
+  "event Charged(bytes32 indexed id, bool inCurrency0, uint256 momentum, uint256 priority)",
+]);
 const posAbi = parseAbi([
   "function ownerOf(uint256 tokenId) view returns (address)",
   "function getPositionLiquidity(uint256 tokenId) view returns (uint128)",
@@ -40,7 +43,8 @@ const TOPIC = {
   Swap: "0x40e9cecb9f5f1f1c5b9c97dec2917b7ee92e57ba5563708daca94dd84ad7112f",
   Donate: "0x29ef05caaff9404b7cb6d1c0e9bbae9eaa7ab2541feba1a9c4248594c08156cb",
   ModifyLiquidity: "0xf208f4912782fd25c7f114ca3723a2d5dd6f3bcc3ac8db5af63baa85f711d5ec",
-  Collapse: "0x46268c84a610cc37705afe09aac306add99e261f61d5edaf820c8951712314b5",
+  Measured: "0x87cb053bed0f16f1e954362deaaf2bc957f805ec5de620a72bfcf52bcdaa46ba",
+  Charged: "0xab470625da58cf90441e0b6ff441a368fdd82a5da8dca07f70abc6c3bef98ffa",
 } as const;
 
 const rpcUrl = Deno.env.get("UNICHAIN_RPC_URL");
@@ -79,75 +83,84 @@ const log = (event: string, fields: Record<string, unknown>) =>
 const logPriceFromSqrt = (sqrtPriceX96: bigint) => 2 * Math.log(Number(sqrtPriceX96) / 2 ** 96);
 const usdcPerWeth = (u: number) => 1 / (Math.exp(u) * 10 ** (6 - 18));
 
-type State = { last_block: number | null; last_block_hash: string | null; last_log_price: number | null; last_mu: number | null };
+type State = {
+  last_block: number | null;
+  last_block_hash: string | null;
+  last_log_price: number | null;
+  last_swap_block: number | null;
+  last_measure: { block_number: number; delta: number } | null;
+};
+/** Carried across ranges: the last price, the block of the last swap, and the measurement in force. */
+type Carry = { u: number | null; swapBlock: number | null; measureBlock: number | null; delta: number };
 
 async function rangeLogs(from: bigint, to: bigint) {
   stage = `getLogs ${from}-${to}`;
   const range = { fromBlock: `0x${from.toString(16)}`, toBlock: `0x${to.toString(16)}` };
   const [pm, hook] = await Promise.all([
-    getLogs({ address: POOL_MANAGER, ...range, topics: [[TOPIC.Swap, TOPIC.Donate, TOPIC.ModifyLiquidity], POOL_ID] }),
-    getLogs({ address: HOOK, ...range, topics: [TOPIC.Collapse, POOL_ID] }),
+    getLogs({ address: POOL_MANAGER, ...range, topics: [[TOPIC.Swap, TOPIC.ModifyLiquidity], POOL_ID] }),
+    getLogs({ address: HOOK, ...range, topics: [[TOPIC.Measured, TOPIC.Charged], POOL_ID] }),
   ]);
   return [...pm, ...hook].sort(
     (a, b) => Number(BigInt(a.blockNumber!) - BigInt(b.blockNumber!)) || Number(a.logIndex) - Number(b.logIndex),
   );
 }
 
-/** Decode one range into the rows pawtom.indexer_ingest() writes. `carry` holds the last price and μ across ranges. */
-async function buildBatch(from: bigint, to: bigint, carry: { u: number | null; mu: number | null }) {
+/** Decode one range into the rows pawtom.indexer_ingest() writes. */
+async function buildBatch(from: bigint, to: bigint, carry: Carry) {
   const logs = await rangeLogs(from, to);
   const blockNums = new Set<bigint>([from, to, ...logs.map((l) => BigInt(l.blockNumber!))]);
-  const txs = new Set<Hex>(logs.filter((l) => l.topics[0] !== TOPIC.Collapse).map((l) => l.transactionHash!));
+  const txs = new Set<Hex>(logs.filter((l) => l.topics[0] === TOPIC.Swap || l.topics[0] === TOPIC.ModifyLiquidity).map((l) => l.transactionHash!));
   stage = `blocks and senders ${from}-${to}`;
   const [blocks, senders] = await Promise.all([
     Promise.all([...blockNums].map((n) => client.getBlock({ blockNumber: n }))),
     Promise.all([...txs].map((h) => client.getTransaction({ hash: h }))),
   ]);
   const blockAt = new Map(blocks.map((b) => [b.number, b]));
-  const fromOf = new Map(senders.map((t) => [t.hash, lower(t.from)]));
+  const txOf = new Map(senders.map((t) => [t.hash, t]));
   const iso = (n: bigint) => new Date(Number(blockAt.get(n)!.timestamp) * 1000).toISOString();
-
-  // Charges: what the hook donated to LPs in a transaction belongs to that transaction's first swap.
-  const donated = new Map<string, [bigint, bigint]>();
-  for (const l of logs) {
-    if (l.topics[0] !== TOPIC.Donate) continue;
-    const { args } = decodeEventLog({ abi: pmAbi, data: l.data, topics: l.topics as [Hex, ...Hex[]] }) as unknown as {
-      args: { sender: string; amount0: bigint; amount1: bigint };
-    };
-    if (lower(args.sender) !== lower(HOOK)) continue;
-    const prev = donated.get(l.transactionHash!) ?? [0n, 0n];
-    donated.set(l.transactionHash!, [prev[0] + args.amount0, prev[1] + args.amount1]);
-  }
+  /** The priority fee per gas the transaction paid: what the hook's priority charge reads (tx.gasprice - basefee). */
+  const tipOf = (h: Hex, bn: bigint): bigint => {
+    const t = txOf.get(h)!;
+    const base = blockAt.get(bn)!.baseFeePerGas ?? 0n;
+    const price = t.maxFeePerGas !== undefined && t.maxPriorityFeePerGas !== undefined
+      ? (t.maxFeePerGas - base < t.maxPriorityFeePerGas ? t.maxFeePerGas : base + t.maxPriorityFeePerGas)
+      : (t.gasPrice ?? 0n);
+    return price > base ? price - base : 0n;
+  };
 
   const swaps: Record<string, unknown>[] = [];
-  const remeasures: Record<string, unknown>[] = [];
+  const measurements: Record<string, unknown>[] = [];
   const liquidity: Record<string, unknown>[] = [];
   const touched = new Map<bigint, { tick_lower: number; tick_upper: number }>();
   const wallets = new Map<string, string>();
-  const charged = new Set<string>();
+  const lastSwapOf = new Map<string, Record<string, unknown>>(); // tx -> its latest swap row (Charged follows it)
 
   for (const l of logs) {
     const bn = BigInt(l.blockNumber!);
     const base = { tx_hash: lower(l.transactionHash!), log_index: Number(l.logIndex), pool_id: POOL_ID, block_number: Number(bn), block_time: iso(bn) };
-    if (l.topics[0] === TOPIC.Collapse) {
+    if (l.topics[0] === TOPIC.Measured) {
       const { args } = decodeEventLog({ abi: hookAbi, data: l.data, topics: l.topics as [Hex, ...Hex[]] }) as unknown as {
-        args: { muC: bigint; sigmaPerSecond: bigint; interval: bigint };
+        args: { delta: bigint; sigmaPerSecond: bigint };
       };
-      const mu = Number(args.muC) / 1e18;
-      carry.mu = mu; // a re-measure happens at the start of the swap that follows it in the same transaction
-      remeasures.push({ ...base, mu, sigma: Number(args.sigmaPerSecond) / 1e18, interval_s: Number(args.interval) });
+      // A measurement is made at the first swap of a block, before that swap: it is the move the block's swaps face.
+      carry.delta = Number(args.delta) / 1e18;
+      carry.measureBlock = Number(bn);
+      measurements.push({ ...base, delta: carry.delta, sigma: Number(args.sigmaPerSecond) / 1e18 });
     } else if (l.topics[0] === TOPIC.Swap) {
       const { args } = decodeEventLog({ abi: pmAbi, data: l.data, topics: l.topics as [Hex, ...Hex[]] }) as unknown as {
         args: { amount0: bigint; amount1: bigint; sqrtPriceX96: bigint; tick: number };
       };
+      if (carry.swapBlock !== Number(bn)) {
+        // First swap of a block: without a Measured log in this block, the block faces no measurement.
+        carry.swapBlock = Number(bn);
+        if (carry.measureBlock !== Number(bn)) carry.delta = 0;
+      }
       const u = logPriceFromSqrt(args.sqrtPriceX96);
       let direction = "unknown";
-      if (carry.mu !== null && carry.u !== null) direction = Math.abs(u - carry.mu) > Math.abs(carry.u - carry.mu) ? "away" : "toward";
-      const d = charged.has(l.transactionHash!) ? [0n, 0n] : (donated.get(l.transactionHash!) ?? [0n, 0n]);
-      charged.add(l.transactionHash!);
-      const txFrom = fromOf.get(l.transactionHash!)!;
+      if (carry.delta !== 0 && carry.u !== null && u !== carry.u) direction = (u > carry.u) === (carry.delta > 0) ? "with" : "against";
+      const txFrom = lower(txOf.get(l.transactionHash!)!.from);
       wallets.set(txFrom, base.block_time);
-      swaps.push({
+      const row: Record<string, unknown> = {
         ...base,
         tx_from: txFrom,
         amount0: args.amount0.toString(),
@@ -155,20 +168,40 @@ async function buildBatch(from: bigint, to: bigint, carry: { u: number | null; m
         sqrt_price_x96: args.sqrtPriceX96.toString(),
         tick: Number(args.tick),
         log_price: u,
-        charge0: d[0].toString(),
-        charge1: d[1].toString(),
-        charge_usdc: Number(d[0]) / 1e6 + (Number(d[1]) / 1e18) * usdcPerWeth(u),
+        charge0: "0",
+        charge1: "0",
+        charge_usdc: 0,
         volume_usdc: Math.abs(Number(args.amount0)) / 1e6,
         direction,
-      });
+        charge_momentum: "0",
+        charge_priority: "0",
+        priority_fee: tipOf(l.transactionHash!, bn).toString(),
+      };
+      swaps.push(row);
+      lastSwapOf.set(l.transactionHash!, row);
       carry.u = u;
+    } else if (l.topics[0] === TOPIC.Charged) {
+      const { args } = decodeEventLog({ abi: hookAbi, data: l.data, topics: l.topics as [Hex, ...Hex[]] }) as unknown as {
+        args: { inCurrency0: boolean; momentum: bigint; priority: bigint };
+      };
+      const row = lastSwapOf.get(l.transactionHash!);
+      if (!row) {
+        log("charged_without_swap", { tx: l.transactionHash });
+        continue;
+      }
+      const total = args.momentum + args.priority;
+      row.charge_momentum = args.momentum.toString();
+      row.charge_priority = args.priority.toString();
+      row.charge0 = args.inCurrency0 ? total.toString() : "0";
+      row.charge1 = args.inCurrency0 ? "0" : total.toString();
+      row.charge_usdc = args.inCurrency0 ? Number(total) / 1e6 : (Number(total) / 1e18) * usdcPerWeth(row.log_price as number);
     } else if (l.topics[0] === TOPIC.ModifyLiquidity) {
       const { args } = decodeEventLog({ abi: pmAbi, data: l.data, topics: l.topics as [Hex, ...Hex[]] }) as unknown as {
         args: { sender: string; tickLower: number; tickUpper: number; liquidityDelta: bigint; salt: Hex };
       };
       // Positions minted through the PositionManager carry their NFT id in the salt.
       const tokenId = lower(args.sender) === lower(POSITION_MANAGER) ? BigInt(args.salt) : null;
-      const txFrom = fromOf.get(l.transactionHash!)!;
+      const txFrom = lower(txOf.get(l.transactionHash!)!.from);
       wallets.set(txFrom, base.block_time);
       liquidity.push({
         ...base,
@@ -200,7 +233,7 @@ async function buildBatch(from: bigint, to: bigint, carry: { u: number | null; m
     to_hash: blockAt.get(to)!.hash,
     parent_hash: blockAt.get(from)!.parentHash,
     swaps,
-    remeasures,
+    measurements,
     liquidity,
     positions: positions.filter((p) => p.owner !== null),
     wallets: [...wallets].map(([address, seen]) => ({ address, seen })),
@@ -230,7 +263,12 @@ async function run(db: any): Promise<Response> {
     const { data: state, error: stateErr } = await db.rpc("indexer_state", { p_stream: STREAM, p_chain_id: CHAIN_ID, p_pool_id: POOL_ID });
     if (stateErr) return Response.json({ error: stateErr.message }, { status: 500 });
     const s = state as State;
-    const carry = { u: s.last_log_price, mu: s.last_mu };
+    const carry: Carry = {
+      u: s.last_log_price,
+      swapBlock: s.last_swap_block,
+      measureBlock: s.last_measure?.block_number ?? null,
+      delta: s.last_measure && s.last_measure.block_number === s.last_swap_block ? s.last_measure.delta : 0,
+    };
     stage = "head";
     const head = (await client.getBlockNumber()) - LAG;
     let from = s.last_block === null ? START_BLOCK : BigInt(s.last_block) + 1n;
@@ -272,7 +310,7 @@ async function run(db: any): Promise<Response> {
         break;
       }
       batches += 1;
-      rows += batch.swaps.length + batch.remeasures.length + batch.liquidity.length;
+      rows += batch.swaps.length + batch.measurements.length + batch.liquidity.length;
       from = to + 1n;
     }
 
