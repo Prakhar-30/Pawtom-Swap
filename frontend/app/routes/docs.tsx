@@ -1,13 +1,13 @@
 import "../styles/docs.css";
 
-import { useEffect, useMemo, useState, type MouseEvent, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type MouseEvent } from "react";
 import { Link, NavLink, useParams } from "react-router";
 import { ADDR, EXPLORER, USDC, WETH } from "../lib/contracts";
 import { DOCS, REPO, renderDoc, type TocItem } from "../lib/docs";
 import { FAQ, faqId } from "../lib/faq";
 import { codeBlockHtml } from "../lib/highlight";
 import restoringFlowSrc from "../../../examples/strategies/restoring-flow.ts?raw";
-import { BPS, avgK, kernel } from "../lib/pawtom-math";
+import { BPS, kernel, momentumRate } from "../lib/pawtom-math";
 import { POSITION_MANAGER } from "../lib/dashboard";
 import { ThemeToggle } from "../components/ThemeToggle";
 import { CatO, Wordmark } from "../components/art/Logo";
@@ -18,17 +18,18 @@ export const meta = ({ params }: { params: { slug?: string } }) => {
   return [{ title: `${page?.title ?? "Docs"}, Pawtom docs` }];
 };
 
-/* ---------- Live widget: the charge for a move from μ, with the pool's parameters on sliders. ---------- */
+/* ---------- Live widget: the momentum charge for a measured move, with the pool's parameters on sliders. ---------- */
 
 function CurveWidget() {
-  const [sigmaMin, setSigma] = useState(3.49); // bps per minute
-  const [T, setT] = useState(60);
+  const [sigmaS, setSigma] = useState(0.9); // bps per second
+  const [kW, setKW] = useState(1.1);
   const [fee, setFee] = useState(4.5);
-  const [cap, setCap] = useState(40);
-  const [move, setMove] = useState(15);
-  const w = (sigmaMin / Math.sqrt(60)) * Math.sqrt(T) * BPS; // w = σ√T
-  const z = fee * BPS;
-  const span = Math.max(fee + 5 * (w / BPS), move + 4);
+  const [cap, setCap] = useState(2);
+  const [move, setMove] = useState(1.5);
+  const w = kW * sigmaS * BPS; // w = kW * sigma
+  const zBps = 0.111 * fee; // z = kZ * fee
+  const z = zBps * BPS;
+  const span = Math.max(zBps + 5 * (w / BPS), move + 1);
   const W = 640;
   const H = 220;
   const px = (b: number) => 36 + (b / span) * (W - 56);
@@ -36,7 +37,7 @@ function CurveWidget() {
   const K = Array.from({ length: 161 }, (_, i) => (i / 160) * span)
     .map((b, i) => `${i ? "L" : "M"}${px(b).toFixed(1)} ${py(kernel(b * BPS - z, w)).toFixed(1)}`)
     .join("");
-  const rate = cap * avgK(0, move * BPS, 0, w, z);
+  const rate = momentumRate(move * BPS, w, z, cap * BPS) / BPS; // bps
   const slider = (label: string, value: number, set: (v: number) => void, min: number, max: number, step: number, unit: string) => (
     <label className="w-slider">
       <span>
@@ -48,26 +49,27 @@ function CurveWidget() {
   return (
     <figure className="widget">
       <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Charge kernel for the chosen parameters">
-        <rect x={px(0)} y={py(1)} width={px(fee) - px(0)} height={py(0) - py(1)} className="w-dz" />
+        <rect x={px(0)} y={py(1)} width={px(zBps) - px(0)} height={py(0) - py(1)} className="w-dz" />
         <line x1={px(0)} x2={px(span)} y1={py(0)} y2={py(0)} className="w-axis" />
         <line x1={px(0)} x2={px(span)} y1={py(1)} y2={py(1)} className="w-cap" />
         <path d={K} className="w-k" />
         <line x1={px(Math.min(move, span))} x2={px(Math.min(move, span))} y1={py(0)} y2={py(1)} className="w-move" />
-        <text x={px(0)} y={H - 10}>μ</text>
-        <text x={px(fee)} y={H - 10} textAnchor="middle">{fee.toFixed(1)}</text>
-        <text x={px(span)} y={H - 10} textAnchor="end">{span.toFixed(0)} bps from μ</text>
+        <text x={px(0)} y={H - 10}>0</text>
+        <text x={px(zBps)} y={H - 10} textAnchor="middle">{zBps.toFixed(1)}</text>
+        <text x={px(span)} y={H - 10} textAnchor="end">{span.toFixed(0)} bps moved in the last block</text>
         <text x={px(0) + 6} y={py(1) - 8}>K = 1</text>
       </svg>
       <figcaption className="w-out">
-        A move of <b className="num">{move} bps</b> from μ pays <b className="num w-rate">{rate.toFixed(1)} bps</b> on top
-        of the LP fee. w = σ√T = <span className="num">{(w / BPS).toFixed(2)} bps</span>.
+        After a block that moved the price <b className="num">{move} bps</b>, a swap that continues it pays{" "}
+        <b className="num w-rate">{rate.toFixed(2)} bps</b> on top of the LP fee. w = k<sub>W</sub>·σ ={" "}
+        <span className="num">{(w / BPS).toFixed(2)} bps</span>, dead zone <span className="num">{zBps.toFixed(2)} bps</span>.
       </figcaption>
       <div className="w-sliders">
-        {slider("Move", move, setMove, 0, 60, 1, "bps")}
-        {slider("σ", sigmaMin, setSigma, 0.5, 20, 0.01, "bps/min")}
-        {slider("Window T", T, setT, 6, 300, 1, "s")}
-        {slider("LP fee (dead zone)", fee, setFee, 0.5, 30, 0.1, "bps")}
-        {slider("Cap", cap, setCap, 5, 100, 1, "bps")}
+        {slider("Last block's move", move, setMove, 0, 10, 0.1, "bps")}
+        {slider("σ", sigmaS, setSigma, 0.1, 5, 0.01, "bps/s")}
+        {slider("Width k_W", kW, setKW, 0.2, 5, 0.1, "")}
+        {slider("LP fee", fee, setFee, 0.5, 30, 0.1, "bps")}
+        {slider("Cap", cap, setCap, 0.5, 10, 0.5, "bps")}
       </div>
     </figure>
   );
@@ -122,16 +124,17 @@ function Introduction() {
   return (
     <>
       <p className="doc-lede">
-        Pawtom is a Uniswap v4 hook. It charges swaps for how far they move the pool’s price away from where it was last
-        measured, and pays that charge to the pool’s in-range liquidity providers in the same swap.
+        Pawtom is a Uniswap v4 hook. It charges the swaps that keep pushing the price the way the last block moved it,
+        and the swaps that bid to be first in a block, and pays both charges to the pool’s in-range liquidity providers in
+        the same swap. No oracle, keeper or auction is involved.
       </p>
       <h2 id="in-one-minute">In one minute</h2>
       <ul>
-        <li>At the first swap after each window (60 s by default), the hook records the price as the reference μ.</li>
-        <li>Moves within the dead zone, equal to the LP fee, pay only the LP fee.</li>
-        <li>Beyond it, each part of the path pays a share K = 1 − exp(−x²/2w²) of a 40 bps cap, with w = σ√T measured from the pool’s own volatility.</li>
-        <li>The charge is donated to in-range LPs before the swap ends. Moves back toward μ are free.</li>
-        <li>Splitting a move into many swaps doesn’t lower the charge: the charge is an integral over the path.</li>
+        <li>At the first swap of each block, the hook measures how far the last block that traded moved the price.</li>
+        <li>A swap that continues that move pays a share K = 1 − exp(−x²/2w²) of a 2 bps cap, where x is the move beyond a 0.5 bps dead zone and w comes from the pool’s own volatility.</li>
+        <li>A swap against the move, or after a quiet block, or once the move is over a minute old, pays only the LP fee.</li>
+        <li>A transaction that bids a priority fee above 0.1 gwei also pays a charge on that bid, capped at 0.1%. The app always bids below it.</li>
+        <li>Swaps in one block share one measurement, so splitting a swap inside a block saves nothing; walking a move across blocks pays at every step.</li>
       </ul>
       <SwapSequence />
       <h2 id="where-next">Where next</h2>
@@ -139,14 +142,14 @@ function Introduction() {
         <li><Link viewTransition to="/docs/mechanism">The mechanism</Link>: exact formulas, properties and the tests that check them, with a live widget.</li>
         <li><Link viewTransition to="/docs/integrating">Integrating</Link>: quoting, slippage, events and the allowlist checklist for routers and indexers.</li>
         <li><Link viewTransition to="/docs/contracts">Contracts</Link>: addresses on Unichain Sepolia, and a quote in a few lines of viem.</li>
-        <li><Link viewTransition to="/docs/strategies">Strategy examples</Link>: a restoring-flow trader you can run, and patient execution across windows.</li>
+        <li><Link viewTransition to="/docs/strategies">Strategy examples</Link>: a restoring-flow trader you can run, and patient execution across blocks.</li>
         <li><Link viewTransition to="/docs/audit">Internal review</Link> and <Link viewTransition to="/docs/deployments">deployments</Link>: what was found and what is live.</li>
       </ul>
       <h2 id="honest-limits">Honest limits</h2>
       <p>
-        The hook charges distance moved, not information. On three days of real Unichain flow, swaps that pushed the price
-        away from the exchange price would have paid about twice as much per dollar as swaps that brought it back. The
-        next step is a reference that tracks fair value inside the window without an oracle.
+        From inside a pool, informed and uninformed flow look alike: on 30,562 real Unichain swaps the best on-chain signals separate them only weakly.
+        Pawtom’s charges fall on informed flow 1.2 to 1.3 times as heavily per dollar as on uninformed flow, recover 13 to 17% of informed flow’s
+        profit for LPs, and add about 1 bp for everyone else. That is a measured improvement on the previous design, not a cure for LVR.
       </p>
     </>
   );
@@ -240,13 +243,12 @@ const { result } = await client.simulateContract({
 
 /* ---------- Strategy examples ---------- */
 
-const SLICE_SRC = `// One slice per window: the largest USDC input that keeps a swap inside the dead zone,
-// measured from a just-collapsed μc (the first swap of a window re-measures μc at the
-// current price before it runs, so the slice starts at u = μc).
-// L: in-range liquidity, u: pool log-price, z: dead zone (both read as in restoring-flow.ts).
+const SLICE_SRC = `// Patient execution: one slice per block, each slice small enough that the block's move stays inside the
+// dead zone (z = 0.111 x the LP fee, ~0.5 bps), so the next slice faces no measured move and pays only the LP fee.
+// L: in-range liquidity, u: pool log-price, z: dead zone (log units, as in restoring-flow.ts).
 function sliceUsdc(L: number, u: number, z: number): number {
   const s0 = Math.exp(u / 2);
-  const s1 = Math.exp((u - z) / 2); // selling USDC (token0) lowers u
+  const s1 = Math.exp((u - 0.9 * z) / 2); // selling USDC (token0) lowers u; stay 10% inside the dead zone
   const rawIn = (L * (1 / s1 - 1 / s0)) / (1 - 450 / 1e6); // gross of the 4.5 bps LP fee
   return rawIn / 1e6;
 }`;
@@ -256,24 +258,21 @@ function Strategies() {
     <>
       <p className="doc-lede">
         Two strategies that follow from how the charge works, with code you can run against the testnet pool. Both use the properties in{" "}
-        <Link viewTransition to="/docs/mechanism">the mechanism</Link>: only moves away from μc are charged, and only beyond the dead zone.
+        <Link viewTransition to="/docs/mechanism">the mechanism</Link>: only swaps that continue the last block’s measured move are charged, and only
+        when that move is beyond the dead zone and under a minute old.
       </p>
 
-      <h2 id="restoring-flow">Restoring flow: trade the pool back toward μc</h2>
+      <h2 id="restoring-flow">Restoring flow: trade against the last move</h2>
       <p>
-        When a trade pushes the pool away from its measured price μc, it pays the charge. A later trade that pulls the price back toward μc pays the
-        LP fee and nothing else (property 3). If your outside price says μc was right, closing that gap is the cheapest trade on the pool: you earn
-        the gap, and the pool returns to where the market is.
+        When the pool has been pushed away from where your outside price says it should be, pulling it back usually goes against the move that pushed
+        it, and a swap against the measured move pays the LP fee and nothing else. If it does continue the move, the hook’s own{" "}
+        <code>momentumRates()</code> says what it costs, so you can decide with the real number.
       </p>
       <ol>
-        <li>Read the pool price u, the hook’s μc, the window and the dead zone, at one block.</li>
-        <li>
-          Skip if the window is due. The next swap re-measures μc at the current price first, so a trade back toward the old μc would be measured
-          from the new one and could be charged.
-        </li>
-        <li>Take your reference price as the target, clamped at μc: past it, the trade moves away again.</li>
-        <li>Skip unless the gap beats the 4.5 bps LP fee by a margin.</li>
-        <li>Size the swap from the in-range liquidity, quote it through the hook with the V4Quoter, and send it only when asked.</li>
+        <li>Read the pool price u, the in-range liquidity and the hook’s <code>momentumRates()</code>, at one block.</li>
+        <li>Take your reference price as the target, and the direction that moves the pool toward it.</li>
+        <li>Skip unless the gap beats the 4.5 bps LP fee, plus that direction’s momentum rate, by a margin.</li>
+        <li>Size the swap from the in-range liquidity, quote it through the hook with the V4Quoter, and send it only when asked, with a priority fee below 0.1 gwei.</li>
       </ol>
       <CodeBlock lang="ts" file="examples/strategies/restoring-flow.ts" code={restoringFlowSrc} />
       <CodeBlock
@@ -288,24 +287,24 @@ REFERENCE_PRICE=3010.5 PRIVATE_KEY=0x… node restoring-flow.ts --send`}
         so pass the price you want to test against.
       </p>
 
-      <h2 id="patient-execution">Patient execution: one slice per window</h2>
+      <h2 id="patient-execution">Patient execution: slices the hook does not count as a move</h2>
       <p>
-        Within a window, splitting a trade saves nothing: one swap or twenty through the same prices pay the same total (property 4). Across windows
-        it is different. At the first swap after each window, μc is measured again at the current price, so a slice that moves the price no further
-        than the dead zone from the new μc pays only the LP fee.
+        Inside a block, splitting saves nothing: every swap in the block faces the same measurement. Across blocks, each block’s net move becomes the
+        next block’s measurement, so pushing hard in one block makes your next slice pay. Two ways avoid it: keep each block’s move inside the dead zone
+        (about 0.5 bps here), or wait more than a minute between slices so the measurement expires.
       </p>
       <p>
-        A large order can therefore move the price slowly, one slice per window, instead of paying the charge to move it at once. That is the
-        behaviour the mechanism is built to allow: slow drift is free, fast moves pay. The cost is time (this pool's window is 60 seconds) and the
-        risk that the price moves while you wait.
+        That is the behaviour the mechanism is built to allow: slow, patient flow pays the LP fee, while flow that chases a move the market is making
+        pays a little more to the LPs who carry it. The cost is time, and the risk that the price moves while you wait.
       </p>
       <CodeBlock lang="ts" file="slice.ts" code={SLICE_SRC} />
 
       <h2 id="what-does-not-work">What does not work</h2>
       <ul>
-        <li>Splitting inside a window: the charge is the same, by construction.</li>
-        <li>Crossing μc: the swap pays for the part of its path beyond μc on the far side.</li>
-        <li>Re-measuring at a pushed price without liquidity in range: the hook does not collapse then, so μc stays put.</li>
+        <li>Splitting inside a block: every piece faces the same measurement and pays the same rate.</li>
+        <li>Walking a large move over consecutive blocks: each step continues the previous block’s move and pays.</li>
+        <li>Bidding a high priority fee to land first after a jump: the bid itself is charged, above the 0.1 gwei floor.</li>
+        <li>Moving the price while the pool has no liquidity in range: such a block is never a measurement, in either direction.</li>
       </ul>
     </>
   );

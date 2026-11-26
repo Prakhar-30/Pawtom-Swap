@@ -1,14 +1,12 @@
 import { useCallback, useMemo, useRef, useState } from "react";
 import { SPACING, liquidityAt, priceAtTick, type LiquidityBand } from "../../lib/pool";
 
-// Liquidity by price, with the current price, the measured price μ and its dead zone, and the chosen range. Prices
+// Liquidity by price, with the current price and the chosen range. Prices
 // increase left to right; because a higher tick is a lower USDC-per-WETH price, x runs against the tick.
 
 type Props = {
   bands: LiquidityBand[];
   currentTick: number;
-  muTick: number;
-  deadZoneTicks: number;
   lower: number;
   upper: number;
   /** Omit for a read-only chart. */
@@ -23,7 +21,7 @@ type Props = {
 const W = 640;
 const fmt = (p: number) => (p >= 1000 ? p.toLocaleString("en-US", { maximumFractionDigits: 0 }) : p.toPrecision(4));
 
-export function RangeChart({ bands, currentTick, muTick, deadZoneTicks, lower, upper, onChange, height = 260, status = "ready", onRetry }: Props) {
+export function RangeChart({ bands, currentTick, lower, upper, onChange, height = 260, status = "ready", onRetry }: Props) {
   const H = height;
   const padB = 28;
   const plotH = H - padB - 16;
@@ -115,13 +113,11 @@ export function RangeChart({ bands, currentTick, muTick, deadZoneTicks, lower, u
         aria-label={`Liquidity by price. Your range ${fmt(priceAtTick(upper))} to ${fmt(priceAtTick(lower))} USDC per WETH; price now ${fmt(priceAtTick(currentTick))}.`}
       >
         <rect x={Math.min(xl, xr)} y={8} width={Math.abs(xr - xl)} height={plotH + 8} className="rc-range" />
-        <rect x={Math.min(x(muTick - deadZoneTicks), x(muTick + deadZoneTicks))} y={8} width={Math.abs(x(muTick - deadZoneTicks) - x(muTick + deadZoneTicks))} height={plotH + 8} className="rc-deadzone" />
         {bars.map((b, i) => (
           <rect key={i} x={b.x} y={plotH + 16 - b.h} width={Math.max(0, b.w)} height={b.h} className="rc-bar" />
         ))}
         <line x1={0} x2={W} y1={plotH + 16} y2={plotH + 16} className="rc-axis" />
         <line x1={x(currentTick)} x2={x(currentTick)} y1={4} y2={plotH + 16} className="rc-now" />
-        <path d={`M${x(muTick)} ${plotH + 16} l6 9 h-12 Z`} className="rc-mu" />
         {handle("upper", xl, "Minimum price handle")}
         {handle("lower", xr, "Maximum price handle")}
         {status !== "ready" ? (
@@ -135,7 +131,7 @@ export function RangeChart({ bands, currentTick, muTick, deadZoneTicks, lower, u
       </svg>
       <div className="rc-tools">
         <span className="rc-legend">
-          <i className="k-range" /> your range <i className="k-dz" /> dead zone around μ <i className="k-bar" /> liquidity
+          <i className="k-range" /> your range <i className="k-bar" /> liquidity
         </span>
         <span className="rc-zoom">
           {status === "error" && onRetry ? (

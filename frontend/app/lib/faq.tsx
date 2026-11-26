@@ -4,11 +4,12 @@ import { Link } from "react-router";
 /** One source for the FAQ, shown in full in the docs and in part on the landing page. */
 export const FAQ: { q: string; a: ReactNode; landing?: boolean }[] = [
   { q: "Do I need a wallet to use the site?", a: "No. Every page reads the chain directly, and you can simulate any swap. A wallet is only needed to send one.", landing: true },
-  { q: "Why did my small swap pay a charge?", a: "The charge depends on where the price is relative to μ, not on trade size. A small swap that starts beyond the dead zone and pushes further away pays.", landing: true },
-  { q: "Why did my big swap pay nothing?", a: "It either stayed within the dead zone of μ, or it moved the price back toward μ. Moves toward the measured price are free." },
-  { q: "When does μ change?", a: "At the first swap after the window has passed, and only while the pool has liquidity in range. There’s no timer: a quiet pool keeps its μ until someone swaps." },
+  { q: "Why did my small swap pay a charge?", a: "The charge depends on the last block’s move and your direction, not on your size. A small swap that keeps pushing the price the way the last block moved it pays up to 2 bps.", landing: true },
+  { q: "Why did my big swap pay nothing?", a: "It went against the last block’s move, or the last move was inside the 0.5 bps dead zone, or it was more than a minute old. Any of those pays only the LP fee." },
+  { q: "When does the measurement change?", a: "At the first swap of every block, and only while the pool has liquidity in range. A measurement counts for 60 seconds; a quiet pool goes back to the LP fee alone." },
+  { q: "What is the priority charge?", a: "A transaction that bids a priority fee above 0.1 gwei, to be ordered first in a block, pays a charge on that bid, at most 0.1% of the swap. Contested arbitrage bids this way; the app always bids below it, so you never pay it here." },
   { q: "Where does the charge go?", a: "To the liquidity in range at that moment, in the same swap, through the PoolManager’s donate. If no liquidity is in range, the hook holds it and donates it at the next measurement.", landing: true },
-  { q: "Can I avoid it by splitting my trade?", a: "No. The charge is an integral over the price path within a window, so one swap or twenty through the same prices pay the same total.", landing: true },
+  { q: "Can I avoid it by splitting my trade?", a: "Not inside a block: every swap in it faces the same measurement and pays the same rate. Across blocks, each step of a walked move continues the previous one and pays. Slicing patiently, a minute apart or inside the dead zone, pays only the LP fee.", landing: true },
   {
     q: "Is this audited?",
     a: (

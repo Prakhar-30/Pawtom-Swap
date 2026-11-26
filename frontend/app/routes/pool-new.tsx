@@ -6,7 +6,7 @@ import { Deposit } from "../components/pool/Deposit";
 import { RangeChart } from "../components/pool/RangeChart";
 import { displayPrice } from "../lib/chain";
 import { fullRange } from "../lib/liquidity";
-import { SPACING, priceAtTick, priceRangeForTicks, ticksForPriceRange, useLiquidityBands } from "../lib/pool";
+import { SPACING, priceRangeForTicks, ticksForPriceRange, useLiquidityBands } from "../lib/pool";
 import { usePool } from "../lib/usePool";
 import { TokenIcon } from "../components/TokenIcon";
 import { useUrlState } from "../lib/urlState";
@@ -108,8 +108,6 @@ export default function NewPosition() {
           <RangeChart
             bands={bands}
             currentTick={pool.tick}
-            muTick={Math.round(pool.mu / Math.log(1.0001))}
-            deadZoneTicks={Math.round(pool.z / Math.log(1.0001))}
             lower={isFull ? pool.tick - 20000 : range.lower}
             upper={isFull ? pool.tick + 20000 : range.upper}
             status={bandStatus}
@@ -117,7 +115,7 @@ export default function NewPosition() {
             onChange={custom}
           />
           <p className="panel-foot">
-            Drag the handles or type prices. Prices snap to the pool’s tick spacing. A swap past the dead zone around μ pays its charge to whatever liquidity is in range at that moment.
+            Drag the handles or type prices. Prices snap to the pool’s tick spacing. A swap that continues the last measured move pays its charge to whatever liquidity is in range at that moment.
           </p>
         </section>
 
@@ -147,7 +145,7 @@ export default function NewPosition() {
               <PriceInput label="Max price" value={pr.max} sub={pct(pr.max)} onCommit={(v) => custom(ticksForPriceRange(pr.min, v).lower, range.upper)} />
             </div>
           )}
-          <p className="unit-note">USDC per WETH. Now {fmtP(now)}; μ {fmtP(priceAtTick(Math.round(pool.mu / Math.log(1.0001))))}.</p>
+          <p className="unit-note">USDC per WETH. Now {fmtP(now)}.</p>
           <Deposit pool={pool} lower={range.lower} upper={range.upper} />
         </section>
       </div>

@@ -1,5 +1,5 @@
 // One swap through the Pawtom hook, as a sequence: who calls whom, in time order, top to bottom.
-// Two focal messages only: re-measuring μ (the accent: measurement) and the donation (LP green: value to LPs).
+// Two focal messages only: measuring the last block (the accent: measurement) and the donation (LP green: value to LPs).
 // Geometry on a 4px grid; arrows drawn before boxes; every label on an opaque mask clear of its stroke.
 
 const W = 704;
@@ -42,8 +42,7 @@ export function SwapSequence() {
       <svg viewBox={`0 0 ${W} ${H}`} className="sq" role="img" aria-labelledby="swap-seq-title swap-seq-desc">
         <title id="swap-seq-title">One swap through the Pawtom hook</title>
         <desc id="swap-seq-desc">
-          The router calls the PoolManager; the hook re-measures μ and σ first if the window is due; the swap runs; the hook charges the part of the
-          path beyond the dead zone and donates it to in-range LPs; the swapper receives the output minus the charge.
+          The router calls the PoolManager; at the first swap of a block the hook measures the last block’s move and updates σ; the swap runs; the hook charges it if it continues that move, or bids above the priority floor, and donates the charge to in-range LPs; the swapper receives the output minus the charge.
         </desc>
         <defs>
           <marker id="sq-arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
@@ -62,14 +61,14 @@ export function SwapSequence() {
           <line key={cx} x1={cx} y1={60} x2={cx} y2={440} className="sq-life" />
         ))}
 
-        {/* window-due fragment, around the hook's self-message */}
+        {/* first-swap-of-block fragment, around the hook's self-message */}
         <rect x={276} y={152} width={324} height={72} rx={4} className="sq-frame" />
         <rect x={276} y={152} width={40} height={16} rx={2} fill="var(--surface)" stroke="var(--line-strong)" />
         <text x={296} y={164} textAnchor="middle" className="sq-eyebrow">
           opt
         </text>
         <text x={324} y={164} className="sq-guard">
-          [window due]
+          [new block]
         </text>
 
         {/* activation bars */}
@@ -83,9 +82,9 @@ export function SwapSequence() {
         {/* 2. beforeSwap */}
         <line x1={256} y1={136} x2={418} y2={136} className="sq-msg" markerEnd="url(#sq-arrow)" />
         <Label x={337} y={126} text="beforeSwap" mono />
-        {/* 3. re-measure (focal: measurement) */}
+        {/* 3. measure the last block (focal: measurement) */}
         <path d="M428 192 H460 V208 H430" className="sq-msg sq-msg-accent" markerEnd="url(#sq-arrow-accent)" />
-        <Label x={472} y={204} text="re-measure μ and σ" anchor="start" tone="accent" bare />
+        <Label x={472} y={204} text="measure the last block, σ" anchor="start" tone="accent" bare />
         {/* 4. the swap runs */}
         <path d="M256 244 H288 V260 H258" className="sq-msg" markerEnd="url(#sq-arrow)" />
         <Label x={300} y={256} text="swap runs" anchor="start" />
@@ -94,7 +93,7 @@ export function SwapSequence() {
         <Label x={337} y={282} text="afterSwap" mono />
         {/* 6. charge */}
         <path d="M428 316 H460 V332 H430" className="sq-msg" markerEnd="url(#sq-arrow)" />
-        <Label x={472} y={328} text="charge = cap × avg K" anchor="start" />
+        <Label x={472} y={328} text="charge = cap × K(move)" anchor="start" />
         {/* 7. donate (focal: paid to LPs) */}
         <line x1={428} y1={368} x2={618} y2={368} className="sq-msg sq-msg-lp" markerEnd="url(#sq-arrow-lp)" />
         <Label x={523} y={358} text="donate the charge" tone="lp" />
@@ -105,7 +104,7 @@ export function SwapSequence() {
         {/* actors last, over the lifelines */}
         <Actor cx={X.swapper} name="Swapper" sub="wallet + router" />
         <Actor cx={X.pm} name="PoolManager" sub="Uniswap v4" />
-        <Actor cx={X.hook} name="Pawtom hook" sub="μ, σ, the charge" focal />
+        <Actor cx={X.hook} name="Pawtom hook" sub="the move, σ, the charge" focal />
         <Actor cx={X.lps} name="LPs in range" sub="at that moment" />
 
         {/* legend strip */}
@@ -119,7 +118,7 @@ export function SwapSequence() {
           <line x1={284} y1={0} x2={308} y2={0} className="sq-msg sq-msg-lp" />
           <text x={316} y={4}>paid to LPs</text>
           <rect x={404} y={-6} width={24} height={12} rx={2} className="sq-frame" />
-          <text x={436} y={4}>only when the window is due</text>
+          <text x={436} y={4}>only at a block's first swap</text>
         </g>
       </svg>
     </div>

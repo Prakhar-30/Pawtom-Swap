@@ -11,8 +11,8 @@ import { PoolActivity } from "../components/pool/PoolActivity";
 import { SimulationModal } from "../components/swap/SimulationModal";
 import { SwapButton } from "../components/swap/SwapButton";
 import { SwapCard, effectiveSlippage, type Slippage } from "../components/swap/SwapCard";
-import { inputForMove } from "../lib/amounts";
-import { MAIN_POOL, USDC, WETH } from "../lib/contracts";
+import { USDC, WETH } from "../lib/contracts";
+import { displayMoveBps, measurementStatus } from "../lib/chain";
 import { BPS, kernel } from "../lib/pawtom-math";
 import { formatAmount, getQuote, parseAmount, rateBps, type Quote } from "../lib/quote";
 import { usePool, useNow } from "../lib/usePool";
@@ -37,48 +37,37 @@ function useSize<T extends HTMLElement>(fallback = { width: 640, height: 420 }) 
 }
 
 // The tabs take stable props, so the page's one-second clock does not re-render them.
-const CurveTab = memo(function CurveTab({ quote, w, z, cap }: { quote?: Quote; w: number; z: number; cap: number }) {
-  // K(x) beyond the dead zone, with this swap's path shaded: the shaded area over the path length is avgK.
+const CurveTab = memo(function CurveTab({ quote, measured, w, z, cap }: { quote?: Quote; measured: number; w: number; z: number; cap: number }) {
+  // K(x) against the size of the last block's move, with the live measurement marked.
   const W = 560;
   const H = 240;
-  const span = (z + 5 * w) / BPS;
+  const m = Math.abs(measured);
+  const span = Math.max((z + 5 * w) / BPS, m + 0.5);
   const px = (b: number) => 40 + (b / span) * (W - 60);
   const py = (k: number) => H - 36 - k * (H - 70);
   const pts = Array.from({ length: 121 }, (_, i) => (i / 120) * span);
   const curve = pts.map((b, i) => `${i ? "L" : "M"}${px(b).toFixed(1)} ${py(kernel(b * BPS - z, w)).toFixed(1)}`).join("");
-  const a = quote ? Math.abs(quote.u0 - quote.mu) / BPS : 0;
-  const b = quote ? Math.abs(quote.u1 - quote.mu) / BPS : 0;
-  const lo = Math.min(a, b);
-  const hi = Math.min(span, Math.max(a, b));
-  const away = quote ? Math.abs(quote.u1 - quote.mu) > Math.abs(quote.u0 - quote.mu) : false;
-  const area = away
-    ? [
-        `M${px(lo).toFixed(1)} ${py(0)}`,
-        ...Array.from({ length: 41 }, (_, i) => {
-          const x = lo + ((hi - lo) * i) / 40;
-          return `L${px(x).toFixed(1)} ${py(kernel(x * BPS - z, w)).toFixed(1)}`;
-        }),
-        `L${px(hi).toFixed(1)} ${py(0)}Z`,
-      ].join("")
-    : "";
+  const k = kernel(m * BPS - z, w);
   return (
     <figure className="curve">
-      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Charge kernel: zero inside the dead zone, rising to one far beyond it; this swap's path shaded">
+      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Momentum kernel: zero inside the dead zone, rising to one for large measured moves; the live measurement marked">
         <rect x={px(0)} y={py(1)} width={px(z / BPS) - px(0)} height={py(0) - py(1)} className="curve-dz" />
         <line x1={px(0)} x2={px(span)} y1={py(0)} y2={py(0)} className="curve-axis" />
         <line x1={px(0)} x2={px(span)} y1={py(1)} y2={py(1)} className="curve-cap" />
-        {area ? <path d={area} className="curve-area" /> : null}
         <path d={curve} className="curve-line" />
+        {m > 0 ? <line x1={px(m)} x2={px(m)} y1={py(0)} y2={py(k)} className="curve-area" strokeWidth={3} /> : null}
         <text x={px(0)} y={H - 12}>0</text>
         <text x={px(z / BPS)} y={H - 12} textAnchor="middle">{(z / BPS).toFixed(1)}</text>
-        <text x={px(span)} y={H - 12} textAnchor="end">{span.toFixed(0)} bps from μ</text>
+        <text x={px(span)} y={H - 12} textAnchor="end">{span.toFixed(1)} bps moved in the last block</text>
         <text x={px(0) - 8} y={py(1) + 4} textAnchor="end">K = 1</text>
         <text x={px(0) + 6} y={py(1) - 8}>dead zone</text>
       </svg>
       <figcaption>
         {quote && quote.rate > 0
-          ? `This swap averages K = ${(quote.rate / cap).toFixed(2)} over its path, so it pays ${rateBps(quote.rate).toFixed(1)} bps of the 40 bps cap.`
-          : "Moves inside the dead zone or back toward μ pay no charge."}
+          ? `Your swap continues a ${m.toFixed(1)} bps move: K = ${(quote.rate / cap).toFixed(2)}, so it pays ${rateBps(quote.rate).toFixed(2)} bps of the ${(cap / BPS).toFixed(0)} bps cap.`
+          : quote && quote.withMove
+            ? "Your swap continues the last move, but the move is inside the dead zone: no charge."
+            : "Swaps against the last measured move, or with no recent move, pay only the LP fee."}
       </figcaption>
     </figure>
   );
@@ -113,7 +102,7 @@ export default function SwapPage() {
 
   const q = useQuery({
     queryKey: ["quote", tokenIn.address, exactIn, amount?.toString(), pool?.block.toString()],
-    queryFn: () => getQuote({ tokenIn, tokenOut, amount: amount!, exactIn }, pool!, Math.floor(Date.now() / 1000)),
+    queryFn: () => getQuote({ tokenIn, tokenOut, amount: amount!, exactIn }, pool!),
     enabled: !!pool && !!amount && amount > 0n,
     placeholderData: (prev) => (prev && prev.tokenIn.address === tokenIn.address && prev.exactIn === exactIn ? prev : undefined),
     retry: 1,
@@ -144,20 +133,13 @@ export default function SwapPage() {
     else apply();
   };
 
-  // The map and the card are one control: dragging the paw sets the amount that moves the price that far.
-  const moveBps = quote ? (quote.u1 - quote.u0) / BPS : 0;
-  const onMove = (bps: number) => {
-    if (!pool) return;
-    const { zeroForOne, amountIn } = inputForMove(pool, bps);
-    const t = zeroForOne ? MAIN_POOL.token0 : MAIN_POOL.token1;
-    setTokenIn(t);
-    setExactIn(true);
-    setText(formatAmount(amountIn, t.decimals, t.decimals === 6 ? 2 : 6).replace(/,/g, ""));
-    setSimulated(null);
-  };
+  // The valley shows the measurement your swap faces, and which way your trade goes on the displayed price.
+  const fresh = pool ? measurementStatus(pool, now).fresh : false;
+  const measured = pool && fresh ? displayMoveBps(pool.delta) : 0;
+  const tradeDir = quote && quote.u1 !== quote.u0 ? (Math.sign(displayMoveBps(quote.u1 - quote.u0)) as -1 | 1) : 0;
 
   const { ref, width, height } = useSize<HTMLDivElement>();
-  const slip = effectiveSlippage(slippage, quote, pool, now);
+  const slip = effectiveSlippage(slippage, quote, pool);
 
   return (
     <main id="main" className="swap-page" style={cardH ? ({ "--card-h": `${cardH}px` } as CSSProperties) : undefined}>
@@ -210,15 +192,18 @@ export default function SwapPage() {
           <Tabs.Content value="window" className="tab-panel">
             <div className="mech-map" ref={ref}>
               {pool ? (
-                <PriceValley params={pool} now={now} move={moveBps || 0} onMove={onMove} width={width} height={height} />
+                <PriceValley params={pool} measured={measured} trade={tradeDir} width={width} height={height} />
               ) : (
                 <div className="map-skeleton skeleton" />
               )}
             </div>
-            <p className="mech-note">Drag along the valley to set how far the trade moves the price. Climbing the wall is charged (green, paid to LPs); the free zone and moves back toward μ are not.</p>
+            <p className="mech-note">
+              The marker is how far the last block moved the price. A swap that keeps pushing it the same way pays the wall's height to LPs; a swap against it,
+              or a move inside the free zone, pays only the LP fee.
+            </p>
           </Tabs.Content>
           <Tabs.Content value="curve" className="tab-panel">
-            {pool ? <CurveTab quote={quote} w={pool.w} z={pool.z} cap={pool.cap} /> : <div className="map-skeleton skeleton" />}
+            {pool ? <CurveTab quote={quote} measured={measured} w={pool.w} z={pool.z} cap={pool.cap} /> : <div className="map-skeleton skeleton" />}
           </Tabs.Content>
         </Tabs.Root>
       </section>

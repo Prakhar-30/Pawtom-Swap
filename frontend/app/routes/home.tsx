@@ -2,7 +2,6 @@ import "../styles/landing.css";
 
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
-import { gsap } from "gsap";
 import { PriceValley, type ValleyParams } from "../components/PriceValley";
 import { CatActor } from "../components/art/CatActor";
 import { HowItWorks } from "../components/HowItWorks";
@@ -10,19 +9,15 @@ import { Tagline } from "../components/Tagline";
 import { ReviewPreview } from "../components/ReviewPreview";
 import { FAQ, faqId } from "../lib/faq";
 import { useAnalytics } from "../lib/analytics";
-import { displayPrice } from "../lib/chain";
-import { BPS, chargeRate } from "../lib/pawtom-math";
+import { displayMoveBps, displayPrice, measurementStatus } from "../lib/chain";
+import { BPS, momentumRate } from "../lib/pawtom-math";
 import { usePool, useNow } from "../lib/usePool";
 
 // The defaults the hook was deployed with, so the pre-rendered valley is real geometry before the live read lands.
 const DEFAULTS: ValleyParams = {
-  u: 19.6240451,
-  mu: 19.6240451,
-  w: 3.4875e-4,
-  z: 4.5e-4,
-  cap: 0.004,
-  interval: 60,
-  lastCollapse: 0,
+  w: 1.1 * 9.0369611411506e-5, // kW * sigma0
+  z: 0.111 * 4.5e-4, // kZ * fee
+  cap: 0.0002,
 };
 
 function useSize<T extends HTMLElement>() {
@@ -46,32 +41,25 @@ const fmtPct = (bps: number, sign = false) => `${sign && bps > 0 ? "+" : ""}${(b
 function Hero() {
   const { data } = usePool();
   const now = useNow();
-  const params: ValleyParams = data ?? { ...DEFAULTS, lastCollapse: now - 20 };
-  const [move, setMove] = useState(10);
-  const [remeasure, setRemeasure] = useState(0);
-  const preview = useRef<gsap.core.Tween | null>(null);
+  const params: ValleyParams = data ?? DEFAULTS;
+  // "What if the last block had moved the price this much": the reader drags it; it starts at the live measurement.
+  const [measured, setMeasured] = useState(1.5);
+  const live = data ? displayMoveBps(data.delta) : null;
+  const ms = data ? measurementStatus(data, now) : null;
+  useEffect(() => {
+    if (live !== null && ms?.fresh) setMeasured(Math.round(live * 10) / 10);
+    // Only on the first live read: after that the slider is the reader's.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [data === undefined]);
   const { ref, width, height } = useSize<HTMLDivElement>();
-
-  const due = now - params.lastCollapse >= params.interval;
-  const mu = due ? params.u : params.mu + (params.u - params.mu) * remeasure;
-  const rate = chargeRate(params.u, params.u + move * BPS, mu, params.w, params.z, params.cap);
-  const elapsed = Math.max(0, now - params.lastCollapse);
-
-  // The re-measure preview glides μ to the price (or back), so the valley visibly moves under the trade.
-  const togglePreview = () => {
-    preview.current?.kill();
-    const state = { v: remeasure };
-    const to = remeasure > 0.5 ? 0 : 1;
-    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return setRemeasure(to);
-    preview.current = gsap.to(state, { v: to, duration: 0.9, ease: "power3.out", onUpdate: () => setRemeasure(state.v) });
-  };
+  const rate = momentumRate(measured * BPS, params.w, params.z, params.cap);
 
   return (
     <section className="hero" aria-labelledby="hero-title">
       <div className="hero-left">
         <div className="title-block float-card">
-          <h1 id="hero-title">Swaps pay for how far they move the price.</h1>
-          <p className="lede">Swaps near the last measured price pay the LP fee. Moves away pay LPs.</p>
+          <h1 id="hero-title">Swaps that chase the market pay the LPs.</h1>
+          <p className="lede">Each block, the hook measures how far the last one moved the price. Swaps that keep pushing that way pay a little extra to LPs; everyone else pays the LP fee.</p>
           <div className="title-actions">
             <Link to="/swap" className="btn btn-primary" viewTransition>
               Try a swap, no wallet needed
@@ -81,7 +69,7 @@ function Hero() {
             </Link>
           </div>
           <p className="title-foot">
-            <b className="num">2,190 of 2,190</b> replayed swaps matched the model, on the live hook. Drag your trade along the valley, or{" "}
+            Tested on <b className="num">30,562</b> real Unichain swaps. Drag the last block's move along the valley, or{" "}
             <a href="#how" className="text-link">
               see how it works
             </a>
@@ -96,46 +84,43 @@ function Hero() {
 
       <div className="hero-right">
         <div className="hero-valley" ref={ref}>
-          <PriceValley params={params} now={now} move={move} onMove={setMove} width={width} height={height} remeasure={remeasure} />
+          <PriceValley params={params} measured={measured} onMeasured={setMeasured} width={width} height={height} />
         </div>
 
         <div className="legend float-card" role="group" aria-labelledby="legend-title" aria-live="polite">
           <div className="legend-result" data-charged={rate > 0 || undefined}>
             <p className="legend-title" id="legend-title">
-              Your trade moves the price <span className="num">{fmtPct(move, true)}</span>
+              If the last block moved the price <span className="num">{fmtPct(measured, true)}</span>
             </p>
             <span className="num legend-big">{rate > 0 ? `${fmtPct(rate / BPS)} extra` : "No extra charge"}</span>
             <span>
               {rate > 0
-                ? "paid to the pool's LPs, on top of the 0.045% LP fee"
-                : "inside the free zone, or back toward μ: only the 0.045% LP fee"}
+                ? "for a swap that keeps pushing it that way, paid to LPs. A swap against it pays only the 0.045% LP fee."
+                : "inside the free zone: every swap pays only the 0.045% LP fee"}
             </span>
           </div>
           <dl>
             <div>
               <dt>Price now</dt>
-              <dd className="num">{data ? `${fmtPrice(displayPrice(params.u))} USDC per WETH` : <span className="skeleton" />}</dd>
+              <dd className="num">{data ? `${fmtPrice(displayPrice(data.u))} USDC per WETH` : <span className="skeleton" />}</dd>
             </div>
             <div>
-              <dt>Measured price μ</dt>
-              <dd className="num">{data ? fmtPrice(displayPrice(mu)) : <span className="skeleton" />}</dd>
+              <dt>Last measured move</dt>
+              <dd className="num">{data && ms && live !== null ? (ms.fresh ? fmtPct(live, true) : "none in the last minute") : <span className="skeleton" />}</dd>
             </div>
             <div>
-              <dt>Re-measures</dt>
-              <dd className="num">{due ? "at the next swap" : `in ${Math.ceil(params.interval - elapsed)} s`}</dd>
+              <dt>A move counts for</dt>
+              <dd className="num">{data ? `${data.gap} s` : <span className="skeleton" />}</dd>
             </div>
           </dl>
-          {due ? null : (
-            <button type="button" className="btn btn-sm legend-preview" onClick={togglePreview} aria-pressed={remeasure > 0.5}>
-              {remeasure > 0.5 ? "Back to the live price" : "Preview a re-measure"}
-            </button>
-          )}
         </div>
       </div>
     </section>
   );
 }
 
+// Share of the one-swap charge a split keeps: Pawtom applies one rate per block, so splitting inside a block keeps
+// all of it; a linear surcharge measured from a fixed anchor charges each piece by its own end point.
 const SPLIT = [1, 0.7499, 0.6665, 0.6248, 0.5998, 0.5832, 0.5713, 0.5623, 0.5554, 0.5498, 0.5453, 0.5415, 0.5383, 0.5355, 0.5332, 0.5311, 0.5292, 0.5276, 0.5261, 0.5248];
 
 function SplitChart() {
@@ -147,9 +132,9 @@ function SplitChart() {
   return (
     <figure className="chart" aria-labelledby="split-title">
       <h3 className="chart-title" id="split-title">
-        Splitting a +40 bps move into 1 to 20 swaps saves nothing with Pawtom
+        Splitting a swap into 1 to 20 pieces in a block saves nothing with Pawtom
       </h3>
-      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Share of the one-swap charge kept when a 40 bps move is split into up to 20 swaps: Pawtom keeps 99.97 percent, a linear anchor surcharge falls to 52 percent">
+      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Share of the one-swap charge kept when a swap is split into up to 20 pieces in one block: Pawtom keeps 100 percent, a linear anchor surcharge falls to 52 percent">
         {[1, 0.75, 0.5].map((v) => (
           <g key={v} className="chart-grid">
             <line x1={44} x2={W - 20} y1={py(v)} y2={py(v)} />
@@ -161,8 +146,8 @@ function SplitChart() {
         ))}
         <text className="chart-axis" x={(W + 24) / 2} y={H - 1} textAnchor="middle">swaps the move is split into</text>
         <path d={linear} className="series-other" />
-        <line x1={px(1)} x2={px(20)} y1={py(0.99969)} y2={py(0.99969)} className="series-pawtom" />
-        <text x={px(20)} y={py(0.99969) - 10} textAnchor="end" className="series-label pawtom">Pawtom 99.97%</text>
+        <line x1={px(1)} x2={px(20)} y1={py(1)} y2={py(1)} className="series-pawtom" />
+        <text x={px(20)} y={py(1) - 10} textAnchor="end" className="series-label pawtom">Pawtom 100%</text>
         <text x={px(20)} y={py(0.5248) - 10} textAnchor="end" className="series-label">Linear surcharge 52%</text>
       </svg>
     </figure>
@@ -172,23 +157,26 @@ function SplitChart() {
 function Evidence() {
   return (
     <section className="evidence" aria-labelledby="evidence-title">
-      <h2 id="evidence-title">Backtests and an on-chain replay, including where they fall short</h2>
+      <h2 id="evidence-title">Tested on real swaps, including where it falls short</h2>
       <div className="evidence-grid">
         <SplitChart />
         <div className="evidence-facts">
           <div className="fact">
-            <p className="fact-num">8 to 10%</p>
-            <p>less LP loss than a plain pool across six years of minute data, with retail routed to the better price.</p>
+            <p className="fact-num">1.2 to 1.3×</p>
+            <p>
+              more charge per dollar on informed flow than on uninformed flow, across 30,562 real Unichain ETH/USDC swaps judged against Binance's
+              one-second price. The previous design charged it 0.7×.
+            </p>
           </div>
           <div className="fact">
-            <p className="fact-num">2,190 of 2,190</p>
-            <p>daily swaps from six years, replayed through the live hook on Unichain Sepolia, matched the model. The total charge agreed to 100.000000%.</p>
+            <p className="fact-num">About 1 bp</p>
+            <p>extra for uninformed flow on average, against about 7 bps before, while recovering two to three times more of informed flow's profit for LPs.</p>
           </div>
           <div className="fact fact-caveat">
-            <p className="fact-num">About 2×</p>
+            <p className="fact-num">Modest by nature</p>
             <p>
-              On real Unichain flow, moves away paid about twice as much per dollar as moves back. The charge measures distance, not information. Next: a reference that tracks fair value
-              inside the window, without an oracle.
+              From inside a pool, informed and uninformed flow look alike: the best on-chain signals separate them only weakly. Pawtom charges the
+              ones that keep pushing the market and the ones that bid to be first, and says so.
             </p>
           </div>
         </div>

@@ -1,31 +1,33 @@
-// Restoring-flow trader for a Pawtom pool.
+// Restoring-flow trader for a Pawtom v7 pool.
 //
-// Pawtom charges only the part of a swap's price path that moves AWAY from the measured price μc, beyond the dead
-// zone (MECHANISM.md, property 3). A swap that moves the price back toward μc pays the LP fee and nothing else.
-// So when a trade has pushed the pool away from μc and your outside price says μc was right, pulling the pool back
-// is the cheapest trade there is: you earn the gap, and LPs are not charged anything extra for it.
+// Pawtom charges a swap only when it continues the move the last block made (MECHANISM.md): a swap against that move,
+// or after a quiet block, pays the LP fee and nothing else. So when the pool has been pushed away from where your
+// outside price says it should be, pulling it back usually goes against the last move: it is the cheapest trade on
+// the pool. When it does continue the move, the hook's own momentumRates() says what it costs, and the trade has to
+// beat that too.
 //
 // What it does, once per run:
-//   1. Read the pool price u, the hook's μc, the window, and the dead zone z.
-//   2. Skip if the window is due: the next swap re-measures μc at the current price first, so a trade "back toward
-//      μc" would be measured against the new reference and could be charged.
-//   3. Take the target as your reference price, clamped so the trade never crosses μc (past μc it moves away again).
-//   4. Skip unless the gap beats the LP fee by a margin.
-//   5. Size the swap to move the price to the target with the in-range liquidity, quote it through the hook with the
-//      V4Quoter (the quote includes any charge), and send it only with --send.
+//   1. Read the pool price u, the in-range liquidity and the hook's momentumRates() for each direction, at one block.
+//   2. Take your reference price as the target and the direction that moves the pool toward it.
+//   3. Skip unless the gap beats the LP fee, plus the momentum rate for that direction (0 against the move), plus a
+//      margin.
+//   4. Size the swap to move the price to the target with the in-range liquidity, quote it through the hook with the
+//      V4Quoter (the quote includes the momentum charge), and send it only with --send, bidding a priority fee below
+//      the hook's 0.1 gwei floor so the priority charge does not apply.
 //
 // Run (Node 22.18+ or 23.6+ runs TypeScript directly; `npm install` in this folder adds viem):
 //   REFERENCE_PRICE=3010.5 node restoring-flow.ts            # dry run: prints the decision and the quote
 //   REFERENCE_PRICE=3010.5 PRIVATE_KEY=0x… node restoring-flow.ts --send
 //
 // Testnet only (Unichain Sepolia). This is an example, not a production bot: it ignores gas, assumes the move stays
-// inside the current liquidity range, and trusts REFERENCE_PRICE.
+// inside the current liquidity range, and trusts REFERENCE_PRICE. A swap that lands in a later block faces that
+// block's measurement, so the charge can differ by up to the 2 bps cap from the one quoted.
 
 import { createPublicClient, createWalletClient, encodeAbiParameters, http, keccak256, parseAbi, type Hex } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
 
 const RPC = "https://sepolia.unichain.org";
-const HOOK = "0x4c252FC4735909D935e1BdD29C82ab3E130510c4";
+const HOOK = "0x0517AF831F3Afcca2A7C9E64FC2F5e5a279bD0c4"; // PawtomHook v7
 const POOL_MANAGER = "0x00b036b58a818b1bc34d502d3fe730db729e62ac";
 const QUOTER = "0x56dcd40a3f2d466f48e7f48bdbe5cc9b92ae4472";
 const ROUTER = "0x9cD2b0a732dd5e023a5539921e0FD1c30E198Dba";
@@ -37,15 +39,13 @@ const key = {
   hooks: HOOK,
 } as const;
 
-const MARGIN_BPS = 2; // edge required beyond the LP fee
+const MARGIN_BPS = 2; // edge required beyond the fees
 const MAX_IN_USDC = 5_000; // never trade more than this much value in one run
 const SLIPPAGE = 0.003;
+const PRIORITY_FEE = 1_000_000n; // 0.001 gwei, far below the hook's 0.1 gwei floor
 
 const KEY = "(address currency0, address currency1, uint24 fee, int24 tickSpacing, address hooks)";
-const hookAbi = parseAbi([
-  "function state(bytes32 id) view returns (uint40 lastCollapse, uint32 interval, int80 muC, uint104 sigma2)",
-  `function widths(${KEY} key) view returns (int256 w, int256 z)`,
-]);
+const hookAbi = parseAbi([`function momentumRates(${KEY} key) view returns (uint256 upRate, uint256 downRate)`]);
 const pmAbi = parseAbi(["function extsload(bytes32 slot) view returns (bytes32)"]);
 const quoterAbi = parseAbi([
   `function quoteExactInputSingle((${KEY} poolKey, bool zeroForOne, uint128 exactAmount, bytes hookData) params) returns (uint256 amountOut, uint256 gasEstimate)`,
@@ -69,7 +69,7 @@ async function main() {
   const send = process.argv.includes("--send");
   const client = createPublicClient({ transport: http(RPC) });
 
-  // 1. Pool and hook state, read at one block.
+  // 1. Pool price, liquidity and the hook's momentum rates, read at one block.
   const id = keccak256(
     encodeAbiParameters(
       [{ type: "address" }, { type: "address" }, { type: "uint24" }, { type: "int24" }, { type: "address" }],
@@ -80,38 +80,34 @@ async function main() {
   const slot = (n: bigint) => `0x${n.toString(16).padStart(64, "0")}` as Hex;
   const block = await client.getBlock();
   const at = { blockNumber: block.number };
-  const [slot0, liq, [lastCollapse, interval, muC], [, z]] = await Promise.all([
+  const [slot0, liq, [upRate, downRate]] = await Promise.all([
     client.readContract({ address: POOL_MANAGER, abi: pmAbi, functionName: "extsload", args: [slot(base)], ...at }),
     client.readContract({ address: POOL_MANAGER, abi: pmAbi, functionName: "extsload", args: [slot(base + 3n)], ...at }),
-    client.readContract({ address: HOOK, abi: hookAbi, functionName: "state", args: [id], ...at }),
-    client.readContract({ address: HOOK, abi: hookAbi, functionName: "widths", args: [key], ...at }),
+    client.readContract({ address: HOOK, abi: hookAbi, functionName: "momentumRates", args: [key], ...at }),
   ]);
   const sqrtPriceX96 = BigInt(slot0) & ((1n << 160n) - 1n);
   const L = Number(BigInt(liq) & ((1n << 128n) - 1n));
   const u = 2 * Math.log(Number(sqrtPriceX96) / Q96);
-  const mu = Number(muC) / WAD;
-  const deadZone = Number(z) / WAD;
   const now = Number(block.timestamp);
 
-  console.log(`pool ${priceFromU(u).toFixed(2)}  μc ${priceFromU(mu).toFixed(2)}  reference ${reference.toFixed(2)} USDC per WETH`);
-  console.log(`pool is ${bps(u - mu).toFixed(1)} bps from μc (dead zone ±${bps(deadZone).toFixed(1)} bps)`);
+  // 2. Target and direction: selling USDC (token0, zeroForOne) lowers u, which raises the USDC price of WETH.
+  const target = uFromPrice(reference);
+  const zeroForOne = target < u;
+  const rate = Number(zeroForOne ? downRate : upRate) / WAD;
+  console.log(`pool ${priceFromU(u).toFixed(2)}  reference ${reference.toFixed(2)} USDC per WETH`);
+  console.log(
+    rate > 0
+      ? `moving toward the reference continues the last block's move: ${bps(rate).toFixed(2)} bps momentum charge`
+      : "moving toward the reference goes against the last move (or there is none): LP fee only",
+  );
 
-  // 2. A due window re-measures μc at the current price before the next swap runs.
-  if (now - Number(lastCollapse) >= Number(interval)) return console.log("skip: the window is due, μc re-measures at the next swap");
-
-  // 3. Target: the reference, but never past μc.
-  const uRef = uFromPrice(reference);
-  const towardMu = Math.sign(uRef - u) === Math.sign(mu - u);
-  if (!towardMu || u === mu) return console.log("skip: the reference is not on μc's side of the pool, so a trade toward it would move away from μc");
-  const target = Math.abs(uRef - u) > Math.abs(mu - u) ? mu : uRef;
-
-  // 4. Edge: the gap you close, against the LP fee.
+  // 3. Edge: the gap you close, against the LP fee and the momentum charge for this direction.
   const gapBps = bps(Math.abs(target - u));
-  if (gapBps <= key.fee / 100 + MARGIN_BPS) return console.log(`skip: a ${gapBps.toFixed(1)} bps gap does not cover the fee and margin`);
+  const costBps = key.fee / 100 + bps(rate);
+  if (gapBps <= costBps + MARGIN_BPS) return console.log(`skip: a ${gapBps.toFixed(1)} bps gap does not cover ${costBps.toFixed(2)} bps of fees and the margin`);
 
-  // 5. Size within the current range: Δx = L·(1/√P₁ − 1/√P₀) for token0 in, Δy = L·(√P₁ − √P₀) for token1 in,
+  // 4. Size within the current range: Δx = L·(1/√P₁ − 1/√P₀) for token0 in, Δy = L·(√P₁ − √P₀) for token1 in,
   //    with √P = e^(u/2) in raw units, grossed up for the LP fee.
-  const zeroForOne = target < u; // selling USDC (token0) lowers u
   const s0 = Math.exp(u / 2);
   const s1 = Math.exp(target / 2);
   const rawIn = (zeroForOne ? L * (1 / s1 - 1 / s0) : L * (s1 - s0)) / (1 - key.fee / 1e6);
@@ -126,7 +122,7 @@ async function main() {
     args: [{ poolKey: key, zeroForOne, exactAmount: amountIn, hookData: "0x" }],
   });
   const amountOut = result[0];
-  console.log(`trade toward μc: ${Number(amountIn) / 10 ** inDec} ${inSym} for ${Number(amountOut) / 10 ** outDec} ${outSym} (quoted through the hook)`);
+  console.log(`trade: ${Number(amountIn) / 10 ** inDec} ${inSym} for ${Number(amountOut) / 10 ** outDec} ${outSym} (quoted through the hook)`);
 
   if (!send) return console.log("dry run: add --send and PRIVATE_KEY to trade");
   const account = privateKeyToAccount(process.env.PRIVATE_KEY as Hex);
@@ -134,7 +130,8 @@ async function main() {
   const tokenIn = zeroForOne ? key.currency0 : key.currency1;
   const approve = await wallet.writeContract({ address: tokenIn, abi: erc20Abi, functionName: "approve", args: [ROUTER, amountIn], chain: null });
   await client.waitForTransactionReceipt({ hash: approve });
-  const minOut = (amountOut * BigInt(Math.round((1 - SLIPPAGE) * 1e6))) / 1_000_000n;
+  // A new block can bring a new measurement: allow for the momentum cap on top of the price slippage.
+  const minOut = (amountOut * BigInt(Math.round((1 - SLIPPAGE - 0.0002) * 1e6))) / 1_000_000n;
   const hash = await wallet.writeContract({
     address: ROUTER,
     abi: routerAbi,
@@ -142,6 +139,7 @@ async function main() {
     args: [amountIn, minOut, zeroForOne, key, "0x", account.address, BigInt(now + 300)],
     chain: null,
     gas: 3_000_000n,
+    maxPriorityFeePerGas: PRIORITY_FEE,
   });
   console.log(`sent ${hash}`);
 }

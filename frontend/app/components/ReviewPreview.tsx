@@ -16,7 +16,7 @@ export function ReviewPreview() {
   const { data: pool } = usePool();
   const q = useQuery({
     queryKey: ["preview-quote", pool?.block.toString()],
-    queryFn: () => getQuote({ tokenIn: USDC, tokenOut: WETH, amount: AMOUNT, exactIn: true }, pool!, Math.floor(Date.now() / 1000)),
+    queryFn: () => getQuote({ tokenIn: USDC, tokenOut: WETH, amount: AMOUNT, exactIn: true }, pool!),
     enabled: !!pool,
     staleTime: 30_000,
     placeholderData: (prev) => prev,

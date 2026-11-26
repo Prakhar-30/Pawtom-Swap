@@ -1,10 +1,10 @@
 import { Link } from "react-router";
-import { displayPrice } from "../../lib/chain";
+import { displayMoveBps, displayPrice, measurementStatus } from "../../lib/chain";
 import { useAnalytics } from "../../lib/analytics";
 import { useNow, usePool } from "../../lib/usePool";
 
-// The pool at a glance, as a vertical list: the live price, the measured price μ and its window, what LPs have been
-// paid. The side column on Pool, and the card under the swap form on Swap.
+// The pool at a glance, as a vertical list: the live price, the last measured move and how long it still counts, what
+// LPs have been paid. The side column on Pool, and the card under the swap form on Swap.
 
 const fmtP = (p: number) => p.toLocaleString("en-US", { maximumFractionDigits: 2 });
 const fmt = (v: number, d = 2) => v.toLocaleString("en-US", { minimumFractionDigits: d, maximumFractionDigits: d });
@@ -13,13 +13,15 @@ export function PoolStats({ links = false }: { links?: boolean }) {
   const { data: pool } = usePool();
   const { data: an } = useAnalytics();
   const now = useNow();
-  const left = pool ? Math.max(0, pool.lastCollapse + pool.interval - now) : 0;
+  const ms = pool ? measurementStatus(pool, now) : null;
+  const move = pool ? displayMoveBps(pool.delta) : 0;
   const rows: [string, string | null, boolean?][] = [
     ["Price", pool ? `${fmtP(displayPrice(pool.u))} USDC` : null],
-    ["Measured price μ", pool ? `${fmtP(displayPrice(pool.mu))} USDC` : null],
-    ["Re-measured", pool ? (left === 0 ? "On the next swap" : `In ${left} s`) : null],
+    ["Last measured move", pool && ms ? (ms.fresh ? `${move > 0 ? "+" : ""}${fmt(move, 2)} bps` : "None in the last minute") : null],
+    ["Counts for", pool && ms ? (ms.fresh ? `${Math.ceil(ms.expiresIn)} s more` : "—") : null],
     ["LP fee", pool ? `${fmt(pool.fee * 1e4, 1)} bps` : null],
-    ["Pawtom charge", pool ? `0 to ${fmt(pool.cap * 1e4, 0)} bps` : null],
+    ["Momentum charge", pool ? `0 to ${fmt(pool.cap * 1e4, 0)} bps` : null],
+    ["Priority charge", pool ? `above ${fmt(Number(pool.priorityFloor) / 1e9, 1)} gwei tips` : null],
     ["Paid to LPs", an ? `${fmt(an.totals.chargeUsdc)} USDC` : null, true],
     ["Volume", an ? `${fmt(an.totals.volumeUsdc, 0)} USDC` : null],
     ["Charged swaps", an ? `${an.totals.charged} of ${an.totals.swaps.toLocaleString("en-US")}` : null],

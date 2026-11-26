@@ -7,7 +7,7 @@ import { PawtomFigure, PawtomMark, type PawtomState } from "./Pawtom";
 //   strokes: 2.5 key curve · 1.5 secondary · 1 hairline guide (dashed 2 4)
 //   colour:  --ink structure · --accent the measurement and the charge · --lp liquidity · --muted guides
 //            --surface the dead zone slab
-//   the reference price μ is always marked by Pawtom's head, sitting under the axis.
+//   the price at the start of the measured block is always marked by Pawtom's head, sitting under the axis.
 // state: "idle" (before the beat is reached) or "active" (the beat is on screen). Static in reduced motion.
 
 export type BeatState = "idle" | "active";
@@ -34,7 +34,7 @@ function Frame({ size, state, title, className, children }: BeatProps & { childr
   );
 }
 
-/** μ marker: Pawtom's head, centred on x, its crown touching the axis from below. */
+/** Block-start marker: Pawtom's head, centred on x, its crown touching the axis from below. */
 function MuMark({ x, y, s = 26, state = "measured" }: { x: number; y: number; s?: number; state?: PawtomState }) {
   return (
     <svg x={x - s / 2} y={y} width={s} height={s} viewBox="0 0 32 32" aria-hidden className="pawtom" data-state={state} overflow="visible">
@@ -127,21 +127,21 @@ export function BeatMeasurement(props: BeatProps) {
         <PawtomFigure detail="mid" />
       </svg>
 
-      {/* after: μ is fixed for the window, the price wanders around it */}
+      {/* after: the block's start price is fixed, the price wanders from it */}
       <g className="pt-draw">
         <line x1={xm} x2={x1} y1={yMu} y2={yMu} stroke="var(--accent)" strokeWidth={2.5} strokeLinecap="round" />
       </g>
       <path d={price} fill="none" stroke="var(--ink, currentColor)" strokeWidth={1.75} strokeLinecap="round" strokeLinejoin="round" className="pt-in pt-stagger-2" />
       <text x={x1 + 10} y={yMu + 5} {...math} fill="var(--accent-text, var(--accent))" className="pt-in pt-stagger-1">
-        μ
+        block start
       </text>
 
-      {/* window bracket */}
+      {/* block bracket */}
       <g className="pt-in pt-stagger-3" stroke="var(--muted)" strokeWidth={1} fill="none">
         <path d={`M${xm} ${floor + 10}v8M${x1} ${floor + 10}v8M${xm} ${floor + 14}H${x1}`} />
       </g>
       <text x={(xm + x1) / 2} y={floor + 34} textAnchor="middle" {...label} className="pt-in pt-stagger-3">
-        one window, T
+        one block
       </text>
 
       {/* the measurement: a reticle on the point every history agrees on */}
@@ -179,7 +179,7 @@ export function BeatUncertainty(props: BeatProps) {
         dead zone
       </text>
 
-      {/* the packet one window ago would have been narrower: √T */}
+      {/* the packet: its width follows the pool's volatility */}
       <path d={narrow} fill="none" stroke="var(--muted)" strokeWidth={1} strokeDasharray="2 4" opacity={0.7} />
 
       {/* the packet: shaded by standard deviation, it diffuses from narrow to w on activation */}
@@ -206,7 +206,7 @@ export function BeatUncertainty(props: BeatProps) {
         <path d={`M${mu - z} ${dim}H${mu + w}M${mu + w} ${dim - 5}v10M${mu - z} ${dim - 5}v10M${mu} ${dim - 8}v16`} />
       </g>
       <text x={mu + w + 8} y={dim + 5} {...math} className="pt-in pt-stagger-3">
-        w = σ√T
+        w = k·σ
       </text>
       <text x={mu - z - 8} y={dim + 5} textAnchor="end" {...math} className="pt-in pt-stagger-3">
         z
@@ -279,7 +279,7 @@ export function BeatPayment(props: BeatProps) {
         charge
       </text>
 
-      {/* the swap: μ → xEnd along the axis */}
+      {/* the swap: block start → xEnd along the axis */}
       <line x1={x0 - 8} x2={x1 + 8} y1={axis} y2={axis} stroke="var(--ink, currentColor)" strokeWidth={1.5} />
       <g className="pt-draw">
         <path d={`M${mu} ${axis - 0}H${xEnd - 10}`} stroke="var(--ink, currentColor)" strokeWidth={4} strokeLinecap="round" />

@@ -1,6 +1,6 @@
 import { ADDR, MAIN_POOL, quoterAbi, type Token } from "./contracts";
 import { publicClient, type PoolSnapshot } from "./chain";
-import { BPS, chargeRate } from "./pawtom-math";
+import { BPS } from "./pawtom-math";
 
 export type QuoteInput = {
   tokenIn: Token;
@@ -17,21 +17,22 @@ export type Quote = QuoteInput & {
   rate: number;
   /** Charge in the unspecified token's raw units. */
   charge: bigint;
-  /** Log-price before and after the swap, and the reference μ the charge was computed against. */
+  /** Log-price before and after the swap. */
   u0: number;
   u1: number;
-  mu: number;
+  /** The measured move the swap faces (log units, 0 = none) and whether the swap continues it while it is fresh. */
+  delta: number;
+  withMove: boolean;
   /** Price impact on the pool price, as a fraction (positive). */
   impact: number;
-  /** True when this swap opens a new window (it re-measures μ at the current price first). */
-  remeasures: boolean;
   block: bigint;
 };
 
 const pool = MAIN_POOL;
 
-/** Exact quote from the on-chain V4Quoter (includes the hook's charge), plus the charge's share from the formula. */
-export async function getQuote(q: QuoteInput, p: PoolSnapshot, now: number): Promise<Quote> {
+/** Exact quote from the on-chain V4Quoter (includes the hook's charge), plus the charge's share from the hook's own
+ *  momentumRates() view. The app bids a priority fee below the hook's floor, so no priority charge applies. */
+export async function getQuote(q: QuoteInput, p: PoolSnapshot): Promise<Quote> {
   const zeroForOne = q.tokenIn.address.toLowerCase() === pool.key.currency0.toLowerCase();
   const fn = q.exactIn ? "quoteExactInputSingle" : "quoteExactOutputSingle";
   const { result } = await publicClient.simulateContract({
@@ -50,9 +51,11 @@ export async function getQuote(q: QuoteInput, p: PoolSnapshot, now: number): Pro
   const inNet = Number(amountIn) * (1 - p.fee);
   const sp1 = zeroForOne ? 1 / (1 / sp0 + inNet / L) : sp0 + inNet / L;
   const u1 = 2 * Math.log(sp1);
-  const remeasures = now - p.lastCollapse >= p.interval;
-  const mu = remeasures ? p.u : p.mu;
-  const rate = chargeRate(p.u, u1, mu, p.w, p.z, p.cap);
+  // zeroForOne lowers the raw price; a swap continuing the measured move pays the hook's rate for its direction.
+  const rate = zeroForOne ? p.downRate : p.upRate;
+  // Only a fresh measurement counts (the hook ignores one more than `gap` seconds old).
+  const fresh = p.delta !== 0 && p.blockTime - p.measuredAt <= p.gap;
+  const withMove = fresh && (zeroForOne ? p.delta < 0 : p.delta > 0);
   // The charge is taken from the unspecified side: out = raw·(1 − rate) for exact-in; in = raw·(1 + rate) for exact-out.
   const charge = q.exactIn
     ? BigInt(Math.round((Number(amountOut) * rate) / Math.max(1e-12, 1 - rate)))
@@ -65,9 +68,9 @@ export async function getQuote(q: QuoteInput, p: PoolSnapshot, now: number): Pro
     charge,
     u0: p.u,
     u1,
-    mu,
+    delta: p.delta,
+    withMove,
     impact: Math.abs(1 - Math.exp(u1 - p.u)),
-    remeasures,
     block: p.block,
   };
 }
