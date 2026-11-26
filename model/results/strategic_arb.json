@@ -1,0 +1,131 @@
+{
+  "assumptions": {
+    "L": 36330.0,
+    "gas_units": 152000,
+    "psi": 0.06,
+    "retail_rate": 0.1,
+    "retail_median": 120.0
+  },
+  "results": [
+    {
+      "mechanism": "plain 5 bps",
+      "strategy": "competitive",
+      "competition": 1.0,
+      "lp_pnl_usd": 6623.85,
+      "charges_usd": 0.0,
+      "arb_profit_usd": 3429.21,
+      "staleness_bps": 3.445,
+      "retail_bps": 8.571
+    },
+    {
+      "mechanism": "Pawtom v7 momentum",
+      "strategy": "competitive",
+      "competition": 1.0,
+      "lp_pnl_usd": 5955.39,
+      "charges_usd": 222.68,
+      "arb_profit_usd": 3605.08,
+      "staleness_bps": 3.215,
+      "retail_bps": 8.17
+    },
+    {
+      "mechanism": "Pawtom v8",
+      "strategy": "competitive",
+      "competition": 1.0,
+      "lp_pnl_usd": 6021.61,
+      "charges_usd": 288.9,
+      "arb_profit_usd": 3605.08,
+      "staleness_bps": 3.215,
+      "retail_bps": 8.17
+    },
+    {
+      "mechanism": "Pawtom v8 at 5 bps",
+      "strategy": "competitive",
+      "competition": 1.0,
+      "lp_pnl_usd": 6821.76,
+      "charges_usd": 276.99,
+      "arb_profit_usd": 3405.91,
+      "staleness_bps": 3.473,
+      "retail_bps": 8.662
+    },
+    {
+      "mechanism": "Pawtom v7 momentum",
+      "strategy": "wait-out",
+      "competition": 0.0,
+      "lp_pnl_usd": 5839.68,
+      "charges_usd": 116.49,
+      "arb_profit_usd": 3983.69,
+      "staleness_bps": 3.248,
+      "retail_bps": 8.185
+    },
+    {
+      "mechanism": "Pawtom v7 momentum",
+      "strategy": "wait-out",
+      "competition": 0.1,
+      "lp_pnl_usd": 5824.24,
+      "charges_usd": 118.47,
+      "arb_profit_usd": 3701.98,
+      "staleness_bps": 3.23,
+      "retail_bps": 8.157
+    },
+    {
+      "mechanism": "Pawtom v7 momentum",
+      "strategy": "wait-out",
+      "competition": 0.5,
+      "lp_pnl_usd": 5894.04,
+      "charges_usd": 158.49,
+      "arb_profit_usd": 3776.23,
+      "staleness_bps": 3.241,
+      "retail_bps": 8.24
+    },
+    {
+      "mechanism": "Pawtom v7 momentum",
+      "strategy": "merge",
+      "competition": 0.0,
+      "lp_pnl_usd": 5825.45,
+      "charges_usd": 115.41,
+      "arb_profit_usd": 3963.01,
+      "staleness_bps": 3.228,
+      "retail_bps": 8.168
+    },
+    {
+      "mechanism": "Pawtom v8",
+      "strategy": "wait-out",
+      "competition": 0.0,
+      "lp_pnl_usd": 5839.68,
+      "charges_usd": 116.49,
+      "arb_profit_usd": 3983.69,
+      "staleness_bps": 3.248,
+      "retail_bps": 8.185
+    },
+    {
+      "mechanism": "Pawtom v8",
+      "strategy": "wait-out",
+      "competition": 0.1,
+      "lp_pnl_usd": 5893.46,
+      "charges_usd": 187.7,
+      "arb_profit_usd": 3701.98,
+      "staleness_bps": 3.23,
+      "retail_bps": 8.157
+    },
+    {
+      "mechanism": "Pawtom v8",
+      "strategy": "wait-out",
+      "competition": 0.5,
+      "lp_pnl_usd": 5967.81,
+      "charges_usd": 232.26,
+      "arb_profit_usd": 3776.23,
+      "staleness_bps": 3.241,
+      "retail_bps": 8.24
+    },
+    {
+      "mechanism": "Pawtom v8",
+      "strategy": "merge",
+      "competition": 0.0,
+      "lp_pnl_usd": 5825.45,
+      "charges_usd": 115.41,
+      "arb_profit_usd": 3963.01,
+      "staleness_bps": 3.228,
+      "retail_bps": 8.168
+    }
+  ]
+}

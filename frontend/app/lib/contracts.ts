@@ -13,7 +13,7 @@ export const unichainSepolia = defineChain({
 export const EXPLORER = "https://unichain-sepolia.blockscout.com";
 
 export const ADDR = {
-  hook: "0x0517AF831F3Afcca2A7C9E64FC2F5e5a279bD0c4", // PawtomHook v7: measured momentum + priority
+  hook: "0x62b688EacD74A2a8Ea2453FCc7DEFE692f5510c4", // PawtomHook v8: measured momentum + priority rate
   poolManager: "0x00B036B58a818B1BC34d502D3fE730Db729e62AC",
   router: "0x9cD2b0a732dd5e023a5539921e0FD1c30E198Dba",
   quoter: "0x56dcd40a3f2d466f48e7f48bdbe5cc9b92ae4472",
@@ -42,13 +42,13 @@ export type PoolKey = {
   hooks: Address;
 };
 
-/** The v7 USDC/WETH main pool: 4.5 bps LP fee; momentum charge up to 2 bps, priority charge up to 0.1%. */
+/** The v8 USDC/WETH main pool: 4.5 bps LP fee; momentum charge up to 2 bps, priority charge up to 0.1%. */
 export const MAIN_POOL = {
   key: {
     currency0: USDC.address,
     currency1: WETH.address,
     fee: 450,
-    tickSpacing: 10,
+    tickSpacing: 20,
     hooks: ADDR.hook,
   } satisfies PoolKey,
   token0: USDC,
@@ -72,7 +72,8 @@ export const POOL_KEY_TUPLE =
 
 export const hookAbi = parseAbi([
   "function state(bytes32 id) view returns (uint32 blockNumber, uint32 blockTime, uint32 prevTime, int80 uStart, int64 delta, uint256 sigmaPerSecond)",
-  "function params(bytes32 id) view returns (uint24 capPips, uint24 priorityCapPips, uint64 kW, uint64 kZ, uint64 alpha, uint32 gap, uint64 sigma0, uint64 sigmaMin, uint64 sigmaMax, uint64 priorityFloor, uint64 priorityK, uint8 ethCurrency)",
+  "function params(bytes32 id) view returns (uint24 capPips, uint24 priorityCapPips, uint64 kW, uint64 kZ, uint64 alpha, uint32 gap, uint64 sigma0, uint64 sigmaMin, uint64 sigmaMax, uint64 priorityFloor, uint64 priorityRate)",
+  `function priorityRateFor(${POOL_KEY_TUPLE} key, uint256 priorityFeePerGas) view returns (uint256)`,
   `function momentumRates(${POOL_KEY_TUPLE} key) view returns (uint256 upRate, uint256 downRate)`,
   "function accrued(bytes32 id) view returns (uint128 amount0, uint128 amount1)",
   "event Measured(bytes32 indexed id, int256 delta, uint256 sigmaPerSecond)",

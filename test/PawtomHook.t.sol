@@ -88,7 +88,7 @@ contract PawtomHookTest is PawtomFixture {
         assertEq(uStart, 0, "price 1");
         assertEq(delta, 0);
         assertEq(sig, SIGMA0);
-        (uint24 cap, uint24 pcap,,,,,,,,,,) = hook.params(hookId);
+        (uint24 cap, uint24 pcap,,,,,,,,,) = hook.params(hookId);
         assertEq(cap, CAP);
         assertEq(pcap, PCAP);
     }
@@ -117,13 +117,13 @@ contract PawtomHookTest is PawtomFixture {
         PoolKey memory k = PoolKey(currency0, currency1, FEE, 60, IHooks(address(hook)));
         PawtomHook.Params memory p = defaultParams();
         p.capPips = 777;
-        p.ethCurrency = 2;
+        p.priorityRate = 0;
         vm.prank(hookOwner);
         hook.setPoolParams(k, p);
         poolManager.initialize(k, Constants.SQRT_PRICE_1_1);
-        (uint24 cap,,,,,,,,,,, uint8 eth) = hook.params(k.toId());
+        (uint24 cap,,,,,,,,,, uint64 rate) = hook.params(k.toId());
         assertEq(cap, 777);
-        assertEq(eth, 2);
+        assertEq(rate, 0);
     }
 
     function test_setPoolParams_onlyOwner() public {
@@ -144,7 +144,7 @@ contract PawtomHookTest is PawtomFixture {
         for (uint256 i; i < 10; i++) {
             bad[i] = defaultParams();
         }
-        bad[0].capPips = 0;
+        bad[0].priorityCapPips = 999_350; // cap (200) + priority cap + fee (450) = 100%
         bad[1].capPips = 998_600; // cap + priority cap (1000) + fee (450) >= 100%
         bad[2].kW = 0;
         bad[3].alpha = 1e18 + 1;
@@ -153,7 +153,7 @@ contract PawtomHookTest is PawtomFixture {
         bad[6].sigmaMax = 1e18 + 1;
         bad[7].gap = 0;
         bad[8].gap = 1 days + 1;
-        bad[9].ethCurrency = 3;
+        bad[9].sigma0 = SIGMA0 * 3 + 1; // above sigmaMax
         for (uint256 i; i < 10; i++) {
             vm.prank(hookOwner);
             vm.expectRevert(PawtomHook.InvalidParams.selector);
@@ -320,30 +320,36 @@ contract PawtomHookTest is PawtomFixture {
         assertEq(hookOut, plainOut);
     }
 
-    function test_priority_chargedAboveFloor_ethOutput() public {
-        // Currency1 plays ETH. zeroForOne exact-in outputs currency1: the charge is ETH, k * (tip - floor) wei.
+    /// @dev 0.5 gwei above the floor at 10 bps per gwei: exactly 5 bps of the output, rounded up, whichever currency
+    ///      the output is: the rate needs no price conversion.
+    function test_priority_rateAboveFloor_exactInBothDirections() public {
         vm.fee(1 gwei);
-        vm.txGasPrice(1 gwei + FLOOR + 2 gwei);
+        vm.txGasPrice(1 gwei + FLOOR + 0.5 gwei);
         (uint256 hookOut,, uint256 p, uint256 plainOut) = _both(true, ARB);
-        assertEq(p, uint256(PK) * 2 gwei, "300,000 x 2 gwei = 0.0006 ETH");
+        assertEq(p, FixedPointMathLib.mulDivUp(plainOut, 5e14, 1e18), "5 bps of the output (currency1)");
+        assertEq(hookOut + p, plainOut);
+        nextBlock(61); // past the measurement, so the next pair is uncharged by momentum
+        (hookOut,, p, plainOut) = _both(false, RETAIL);
+        assertEq(p, FixedPointMathLib.mulDivUp(plainOut, 5e14, 1e18), "5 bps of the output (currency0)");
         assertEq(hookOut + p, plainOut);
     }
 
-    function test_priority_chargedAboveFloor_convertedAtPoolPrice() public {
-        // oneForZero exact-in outputs currency0: the ETH amount is valued at the pool's price after the swap.
+    function test_priority_exactOut_chargesTheInput() public {
         vm.fee(1 gwei);
-        vm.txGasPrice(1 gwei + FLOOR + 2 gwei);
-        (,, uint256 p,) = _both(false, ARB);
-        (uint160 sqrtP,,,) = poolManager.getSlot0(hookId);
-        assertEq(p, PawtomMath.ethTo(uint256(PK) * 2 gwei, sqrtP, false));
-        assertApproxEqRel(p, uint256(PK) * 2 gwei, 0.004e18, "price ~1: about the same amount");
+        vm.txGasPrice(1 gwei + FLOOR + 0.5 gwei);
+        vm.recordLogs();
+        (uint256 hookIn,) = swapExactOut(hookKey, true, RETAIL);
+        (, uint256 p) = _parseCharge(vm.getRecordedLogs());
+        (uint256 plainIn,) = swapExactOut(plainKey, true, RETAIL);
+        assertEq(p, FixedPointMathLib.mulDivUp(plainIn, 5e14, 1e18), "5 bps of the input");
+        assertEq(hookIn, plainIn + p);
     }
 
     function test_priority_capped() public {
         vm.fee(1 gwei);
         vm.txGasPrice(1_000_000 gwei); // an absurd tip
         (,, uint256 p, uint256 plainOut) = _both(true, RETAIL);
-        assertEq(p, plainOut * PCAP / 1e6, "0.1% of the output");
+        assertEq(p, FixedPointMathLib.mulDivUp(plainOut, uint256(PCAP) * 1e12, 1e18), "0.1% of the output");
     }
 
     function test_priority_gasPriceBelowBaseFeeIsNotABid() public {
@@ -353,30 +359,95 @@ contract PawtomHookTest is PawtomFixture {
         assertEq(p, 0);
     }
 
-    function test_priority_oncePerTransaction() public {
+    /// @dev A rate on every swap: a dust swap first cannot absorb it for the real one (a once-per-transaction rule
+    ///      would let it).
+    function test_priority_everySwapOfTheTransactionPays() public {
         vm.fee(1 gwei);
         vm.txGasPrice(1 gwei + FLOOR + 1 gwei);
         TwoSwaps two = new TwoSwaps();
-        (uint256 p1, uint256 p2) = two.run(this, true, RETAIL, RETAIL);
+        (uint256 p1, uint256 p2) = two.run(this, true, 1e15, RETAIL);
         assertGt(p1, 0);
-        assertEq(p2, 0, "a second swap of the same transaction does not pay again");
+        assertGt(p2, 0, "the second swap pays its own priority charge");
+        assertGt(p2, p1 * 1000, "in proportion to its size");
     }
 
-    function test_priority_offWithoutAnEthSide() public {
-        PoolKey memory k = PoolKey(currency0, currency1, FEE, 60, IHooks(address(hook)));
-        PawtomHook.Params memory p = defaultParams();
-        p.ethCurrency = 2;
-        vm.prank(hookOwner);
-        hook.setPoolParams(k, p);
-        poolManager.initialize(k, Constants.SQRT_PRICE_1_1);
-        addFullRange(k, LIQUIDITY, address(this));
-        nextBlock(1);
+    function test_priority_offWhenTheRateIsZero() public {
+        PoolKey memory k = _customPool(60, 200, 0);
         vm.fee(1 gwei);
         vm.txGasPrice(100 gwei);
         vm.recordLogs();
         swapExactIn(k, true, ARB);
         (uint256 m, uint256 pr) = _parseCharge(vm.getRecordedLogs());
         assertEq(m + pr, 0);
+    }
+
+    function test_momentumOff_priorityOnlyPool() public {
+        PoolKey memory k = _customPool(60, 0, PRATE);
+        swapExactIn(k, false, ARB); // a large up-move to measure
+        nextBlock(1);
+        vm.recordLogs();
+        swapExactIn(k, false, RETAIL); // continues it: no momentum charge with cap 0
+        (uint256 m, uint256 pr) = _parseCharge(vm.getRecordedLogs());
+        assertEq(m + pr, 0, "momentum off");
+        (uint256 up, uint256 down) = hook.momentumRates(k);
+        assertEq(up + down, 0, "and the view agrees");
+        vm.fee(1 gwei);
+        vm.txGasPrice(1 gwei + FLOOR + 1 gwei);
+        vm.recordLogs();
+        swapExactIn(k, false, RETAIL);
+        (m, pr) = _parseCharge(vm.getRecordedLogs());
+        assertEq(m, 0);
+        assertGt(pr, 0, "the priority charge still applies");
+    }
+
+    /// @dev With the largest rate and a 1 ETH-per-gas tip, the rate is compared with the cap before multiplying: no
+    ///      overflow, the cap applies.
+    function test_priority_noOverflowAtTheLargestRate() public {
+        PoolKey memory k = _customPool(40, CAP, type(uint64).max);
+        vm.fee(1 gwei);
+        vm.txGasPrice(1 ether);
+        vm.recordLogs();
+        (, uint256 out) = swapExactIn(k, false, RETAIL);
+        (, uint256 pr) = _parseCharge(vm.getRecordedLogs());
+        assertEq(pr, FixedPointMathLib.mulDivUp(out + pr, uint256(PCAP) * 1e12, 1e18), "capped at 0.1%");
+    }
+
+    function test_priorityRateFor_matchesSettlement() public {
+        assertEq(hook.priorityRateFor(hookKey, FLOOR), 0, "at the floor");
+        assertEq(hook.priorityRateFor(hookKey, FLOOR + 0.5 gwei), 5e14, "5 bps at 0.5 gwei above it");
+        assertEq(hook.priorityRateFor(hookKey, 1_000_000 gwei), uint256(PCAP) * 1e12, "capped");
+        PoolKey memory unknown = PoolKey(currency0, currency1, FEE, 200, IHooks(address(hook)));
+        assertEq(hook.priorityRateFor(unknown, 1 gwei), 0, "no pool, no rate");
+        vm.fee(1 gwei);
+        vm.txGasPrice(1 gwei + FLOOR + 0.5 gwei);
+        (,, uint256 p, uint256 plainOut) = _both(true, ARB);
+        assertEq(p, FixedPointMathLib.mulDivUp(plainOut, hook.priorityRateFor(hookKey, FLOOR + 0.5 gwei), 1e18));
+    }
+
+    /// @dev A quote simulated at the gas price the sender will use includes the priority charge exactly: the charge
+    ///      depends on nothing else the sender does not choose.
+    function test_priority_quoteAtTheSendersGasPriceEqualsSettlement() public {
+        vm.fee(1 gwei);
+        vm.txGasPrice(1 gwei); // no tip
+        uint256 free = _quoteIn(true, ARB);
+        vm.txGasPrice(1 gwei + FLOOR + 0.7 gwei); // the gas price the sender will use
+        uint256 quoted = _quoteIn(true, ARB);
+        assertEq(free - quoted, FixedPointMathLib.mulDivUp(free, 7e14, 1e18), "7 bps lower: the priority charge");
+        (, uint256 out) = swapExactIn(hookKey, true, ARB);
+        assertEq(out, quoted, "settlement at that gas price equals its quote");
+    }
+
+    /// @dev A fresh pool with its own momentum cap and priority rate, full-range liquidity, one block in.
+    function _customPool(int24 spacing, uint24 cap, uint64 rate) internal returns (PoolKey memory k) {
+        k = PoolKey(currency0, currency1, FEE, spacing, IHooks(address(hook)));
+        PawtomHook.Params memory p = defaultParams();
+        p.capPips = cap;
+        p.priorityRate = rate;
+        vm.prank(hookOwner);
+        hook.setPoolParams(k, p);
+        poolManager.initialize(k, Constants.SQRT_PRICE_1_1);
+        addFullRange(k, LIQUIDITY, address(this));
+        nextBlock(1);
     }
 
     // ------------------------------------------------------------------
@@ -617,25 +688,6 @@ contract PawtomHookTest is PawtomFixture {
         assertEq(poolManager.balanceOf(address(hook), currency1.toId()), 0);
         (, uint256 f1) = _collect(posId, makeAddr("narrowLp1"));
         assertGe(f1, acc1 - 2);
-    }
-
-    /// @dev With the default k (300,000) the 2^120 clamp is unreachable: tx.gasprice is below 2^64. A pool with the
-    ///      largest k reaches it with a 1 ETH-per-gas tip; the clamped amount still converts and is capped.
-    function test_priority_clampAtTheLargestK() public {
-        PoolKey memory k = PoolKey(currency0, currency1, FEE, 40, IHooks(address(hook)));
-        PawtomHook.Params memory p = defaultParams();
-        p.priorityK = type(uint64).max;
-        vm.prank(hookOwner);
-        hook.setPoolParams(k, p);
-        poolManager.initialize(k, Constants.SQRT_PRICE_1_1);
-        addFullRange(k, LIQUIDITY, address(this));
-        nextBlock(1);
-        vm.fee(1 gwei);
-        vm.txGasPrice(1 ether);
-        vm.recordLogs();
-        (, uint256 out) = swapExactIn(k, false, RETAIL); // output currency0: the ETH amount is converted
-        (, uint256 pr) = _parseCharge(vm.getRecordedLogs());
-        assertEq(pr, (out + pr) * PCAP / 1e6, "clamped, converted and capped at 0.1%");
     }
 
     function test_hugeBlockMoveIsClampedAndCharged() public {

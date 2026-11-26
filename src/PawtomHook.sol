@@ -16,28 +16,30 @@ import {FixedPointMathLib} from "solady/utils/FixedPointMathLib.sol";
 
 import {PawtomMath} from "./libraries/PawtomMath.sol";
 
-/// @title PawtomHook (v7: measured momentum)
+/// @title PawtomHook (v8: measured momentum and a priority rate)
 /// @notice Every swap pays the pool's static LP fee. On top of it the hook charges, and donates to in-range LPs in the
 ///         same swap, two oracle-free charges aimed at informed flow:
 ///         - Momentum: at the first swap of each block the hook measures the last active block's net log-price move
 ///           delta. A swap that continues delta while it is at most `gap` seconds old pays
 ///           cap * K(|delta| - z) of its unspecified amount, with K(x) = 1 - exp(-x^2 / 2w^2), w = kW * sigma, z = kZ
 ///           * fee and sigma an EWMA of per-second volatility measured from the same block moves. Swaps against
-///           the move, swaps in a quiet market and swaps after the pool has been idle pay only the LP fee.
+///           the move, swaps in a quiet market and swaps after the pool has been idle pay only the LP fee. A pool
+///           can turn it off (capPips = 0).
 ///         - Priority: a transaction that bids a priority fee above `priorityFloor` (Unichain's builder orders by it)
-///           pays priorityK * (priority fee - floor) wei of ETH, once per pool and transaction, in the unspecified
-///           currency at the pool's price, capped at priorityCapPips of the unspecified amount.
-/// @dev Measured on 30,562 real Unichain ETH/USDC swaps against Binance's one-second price (model/flow_eval.py), these
-///      charge informed flow more per dollar than uninformed flow, the reverse of v6's fixed-window reference. A
-///      measurement needs in-range liquidity: a move made while the pool had none is never charged.
+///           pays priorityRate * (priority fee - floor) of each swap's unspecified amount, capped at
+///           priorityCapPips. It needs no ETH side, so it works on every pool, and it depends only on the gas price
+///           the sender chose: a quote simulated at that gas price includes it exactly.
+/// @dev Judged on real Unichain swaps against Binance's one-second price (model/flow_eval.py), out of sample on three
+///      unseen ETH/USDC weeks and four other pools (model/PREREGISTRATION.md): informed flow pays more per dollar than
+///      uninformed flow. A measurement needs in-range liquidity: a move made while the pool had none is never charged.
 contract PawtomHook is BaseHook {
     using PoolIdLibrary for PoolKey;
     using CurrencyLibrary for Currency;
     using LPFeeLibrary for uint24;
 
-    /// @notice Per-pool parameters. Values other than pips, seconds, wei and the currency index are 1e18 fixed point.
+    /// @notice Per-pool parameters. Values other than pips, seconds and wei are 1e18 fixed point.
     struct Params {
-        uint24 capPips; // momentum charge cap, pips (1e6 = 100%)
+        uint24 capPips; // momentum charge cap, pips (1e6 = 100%); 0 turns the momentum charge off
         uint24 priorityCapPips; // priority charge cap, pips of the unspecified amount
         uint64 kW; // kernel width: w = kW * sigma (sigma per second)
         uint64 kZ; // dead zone: z = kZ * fee
@@ -47,8 +49,7 @@ contract PawtomHook is BaseHook {
         uint64 sigmaMin;
         uint64 sigmaMax;
         uint64 priorityFloor; // priority fee per gas, wei, that is never charged
-        uint64 priorityK; // ETH charged per wei of priority fee per gas above the floor
-        uint8 ethCurrency; // 0 or 1: the pool's ETH (or WETH) currency; NO_ETH: priority charge off
+        uint64 priorityRate; // charge per wei of priority fee per gas above the floor, 1e18 = 100%; 0: off
     }
 
     /// @notice Per-pool measurement state (one slot).
@@ -84,17 +85,12 @@ contract PawtomHook is BaseHook {
 
     uint256 internal constant WAD = 1e18;
     uint256 internal constant PIPS = 1e6;
-    uint8 internal constant NO_ETH = 2;
     int256 internal constant LN_2_POW_96 = 66542129333754749704; // 96 * ln(2), 1e18
     uint256 internal constant MAX_GAP = 7 days; // bounds the elapsed time folded into sigma
     uint256 internal constant MAX_MEASURE_GAP = 1 days;
     uint256 internal constant MIN_SIGMA = 1e9; // keeps sigma^2 (1e18 fixed point) non-zero
     /// @dev A block's move counts at most 4 sigma in the volatility sample, so one push cannot spike sigma (PWT-13).
     uint256 internal constant MAX_SAMPLE_RATIO = 16;
-    /// @dev ETH amounts above this are clamped before conversion, so the conversion can never overflow.
-    uint256 internal constant MAX_ETH = 1 << 120;
-    /// @dev Transient set of pools whose priority charge this transaction has paid: slot = keccak(id, salt).
-    bytes32 internal constant PRIORITY_SALT = keccak256("pawtom.priorityPaid");
     uint8 internal constant CUSTOM_PARAMS = 1;
     uint8 internal constant HAS_ACCRUED = 2;
     /// @dev The current block started without liquidity in range: its move will not be a measurement.
@@ -114,8 +110,7 @@ contract PawtomHook is BaseHook {
     uint64 internal immutable D_SMIN;
     uint64 internal immutable D_SMAX;
     uint64 internal immutable D_PFLOOR;
-    uint64 internal immutable D_PK;
-    uint8 internal immutable D_ETH;
+    uint64 internal immutable D_PRATE;
 
     /// @notice A pool's parameters (written at initialisation for every pool, for reading).
     mapping(PoolId => Params) public params;
@@ -130,7 +125,7 @@ contract PawtomHook is BaseHook {
         owner = _owner;
         (D_CAP, D_PCAP, D_KW, D_KZ, D_ALPHA, D_GAP) = (p.capPips, p.priorityCapPips, p.kW, p.kZ, p.alpha, p.gap);
         (D_SIGMA0, D_SMIN, D_SMAX) = (p.sigma0, p.sigmaMin, p.sigmaMax);
-        (D_PFLOOR, D_PK, D_ETH) = (p.priorityFloor, p.priorityK, p.ethCurrency);
+        (D_PFLOOR, D_PRATE) = (p.priorityFloor, p.priorityRate);
     }
 
     /// @notice The parameters pools use unless the owner set their own before initialisation.
@@ -146,8 +141,7 @@ contract PawtomHook is BaseHook {
             sigmaMin: D_SMIN,
             sigmaMax: D_SMAX,
             priorityFloor: D_PFLOOR,
-            priorityK: D_PK,
-            ethCurrency: D_ETH
+            priorityRate: D_PRATE
         });
     }
 
@@ -227,6 +221,16 @@ contract PawtomHook is BaseHook {
         return delta > 0 ? (rate, uint256(0)) : (uint256(0), rate);
     }
 
+    /// @notice The priority charge rate (1e18 = 100% of the unspecified amount) a swap in this pool would pay at a
+    ///         priority fee per gas of `priorityFeePerGas` (tx.gasprice - block.basefee): for a wallet or router to
+    ///         show before the trader signs.
+    function priorityRateFor(PoolKey calldata key, uint256 priorityFeePerGas) external view returns (uint256) {
+        PoolId id = key.toId();
+        State memory s = _state[id];
+        if (s.blockNumber == 0) return 0;
+        return _priorityRate(_paramsOf(id, s.flags), priorityFeePerGas);
+    }
+
     function _afterInitialize(address, PoolKey calldata key, uint160 sqrtPriceX96, int24)
         internal
         override
@@ -236,7 +240,8 @@ contract PawtomHook is BaseHook {
         PoolId id = key.toId();
         Params memory p = params[id];
         uint8 flags = CUSTOM_PARAMS;
-        if (p.capPips == 0) {
+        if (p.kW == 0) {
+            // never valid, so it marks a pool without its own parameters
             p = defaultParams();
             _validate(p, key.fee); // custom params were validated against this fee in setPoolParams
             params[id] = p;
@@ -347,7 +352,7 @@ contract PawtomHook is BaseHook {
         Params memory p = _paramsOf(id, s.flags);
         // A zeroForOne swap lowers the price, a oneForZero swap raises it.
         uint256 momentum = _momentumCharge(id, key.fee, s, p, !swapParams.zeroForOne, unspecified);
-        uint256 priority = _priorityCharge(id, p, specifiedIs0, unspecified);
+        uint256 priority = _priorityCharge(p, unspecified);
         charge = momentum + priority;
         if (charge == 0) return 0;
         emit Charged(id, !specifiedIs0, momentum, priority);
@@ -361,7 +366,9 @@ contract PawtomHook is BaseHook {
         view
         returns (uint256)
     {
-        if (s.delta == 0 || up != (s.delta > 0) || block.timestamp > uint256(s.prevTime) + p.gap) return 0;
+        if (p.capPips == 0 || s.delta == 0 || up != (s.delta > 0) || block.timestamp > uint256(s.prevTime) + p.gap) {
+            return 0;
+        }
         // |unspecified| < 2^128 and the rate <= 1e18: the product fits in 256 bits.
         return FixedPointMathLib.mulDivUp(unspecified, _kernelRate(p, fee, sigma[id], s.delta), WAD);
     }
@@ -393,42 +400,23 @@ contract PawtomHook is BaseHook {
         return uint256(p.capPips) * PawtomMath.kernel(d - z, w) / PIPS;
     }
 
-    /// @dev priorityK * (priority fee per gas - floor) wei of ETH, once per pool and transaction, in the unspecified
-    ///      currency at the pool's price after the swap, capped at priorityCapPips of the unspecified amount. A
-    ///      gas price at or below the base fee (L1 deposits run at 0) is no priority bid.
-    function _priorityCharge(PoolId id, Params memory p, bool specifiedIs0, uint256 unspecified)
-        internal
-        returns (uint256 charge)
-    {
-        if (p.ethCurrency == NO_ETH || p.priorityK == 0) return 0;
-        uint256 eth = _priorityEth(p);
-        if (eth == 0 || !_firstPriorityInTx(id)) return 0;
-        // The unspecified currency is currency1 when the specified one is currency0.
-        if ((p.ethCurrency == 1) == specifiedIs0) charge = eth;
-        else charge = PawtomMath.ethTo(eth, _sqrtPrice(_poolSlot(id)), p.ethCurrency == 0);
-        uint256 cap = unspecified * p.priorityCapPips / PIPS;
-        if (charge > cap) charge = cap;
+    /// @dev priorityRate * (priority fee per gas - floor) of the unspecified amount, rounded up, capped at
+    ///      priorityCapPips. Charged on every swap: a once-per-transaction rule would let a dust swap absorb it.
+    function _priorityCharge(Params memory p, uint256 unspecified) internal view returns (uint256) {
+        // A gas price at or below the base fee (L1 deposits run at 0) is no priority bid.
+        uint256 bid = tx.gasprice > block.basefee ? tx.gasprice - block.basefee : 0;
+        uint256 rate = _priorityRate(p, bid);
+        // |unspecified| < 2^128 and rate <= 1e18: the product fits in 256 bits.
+        return rate == 0 ? 0 : FixedPointMathLib.mulDivUp(unspecified, rate, WAD);
     }
 
-    /// @dev priorityK * (tx.gasprice - block.basefee - floor) wei, or 0 if the bid is at or below the floor (a gas
-    ///      price at or below the base fee, as for L1 deposits at 0, is no bid), clamped to MAX_ETH.
-    function _priorityEth(Params memory p) internal view returns (uint256) {
-        uint256 threshold = block.basefee + p.priorityFloor;
-        if (tx.gasprice <= threshold) return 0;
-        uint256 over = tx.gasprice - threshold;
-        return over > MAX_ETH / p.priorityK ? MAX_ETH : over * p.priorityK;
-    }
-
-    /// @dev True the first time it is called for a pool in a transaction (transient storage), false after.
-    function _firstPriorityInTx(PoolId id) internal returns (bool first) {
-        bytes32 salt = PRIORITY_SALT;
-        assembly ("memory-safe") {
-            mstore(0, id)
-            mstore(0x20, salt)
-            let slot := keccak256(0, 0x40)
-            first := iszero(tload(slot))
-            if first { tstore(slot, 1) }
-        }
+    /// @dev min(priorityCapPips, priorityRate * (bid - floor)) as a 1e18 fraction; 0 at or below the floor. Compared
+    ///      before multiplying, so no bid can overflow.
+    function _priorityRate(Params memory p, uint256 bid) internal pure returns (uint256) {
+        if (p.priorityRate == 0 || bid <= p.priorityFloor) return 0;
+        uint256 over = bid - p.priorityFloor;
+        uint256 cap = uint256(p.priorityCapPips) * (WAD / PIPS);
+        return over >= cap / p.priorityRate ? cap : over * p.priorityRate;
     }
 
     function _clampDelta(int256 d) internal pure returns (int64) {
@@ -515,12 +503,13 @@ contract PawtomHook is BaseHook {
         if (a.amount1 > 0) poolManager.burn(address(this), key.currency1.toId(), a.amount1);
     }
 
-    /// @dev kW and kZ are uint64, so at most ~18.4 (1e18 fixed point).
+    /// @dev kW and kZ are uint64, so at most ~18.4 (1e18 fixed point). capPips may be 0 (momentum off); kW may not,
+    ///      which is what lets kW == 0 mark a pool without its own parameters.
     function _validate(Params memory p, uint24 fee) internal pure {
         if (
-            p.capPips == 0 || uint256(p.capPips) + p.priorityCapPips + fee >= PIPS || p.kW == 0 || p.alpha > WAD
-                || p.sigmaMin < MIN_SIGMA || p.sigmaMin > p.sigma0 || p.sigma0 > p.sigmaMax || p.sigmaMax > WAD
-                || p.gap == 0 || p.gap > MAX_MEASURE_GAP || p.ethCurrency > NO_ETH
+            uint256(p.capPips) + p.priorityCapPips + fee >= PIPS || p.kW == 0 || p.alpha > WAD || p.sigmaMin < MIN_SIGMA
+                || p.sigmaMin > p.sigma0 || p.sigma0 > p.sigmaMax || p.sigmaMax > WAD || p.gap == 0
+                || p.gap > MAX_MEASURE_GAP
         ) {
             revert InvalidParams();
         }

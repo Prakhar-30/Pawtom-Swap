@@ -2,7 +2,6 @@
 pragma solidity ^0.8.26;
 
 import {Test} from "forge-std/Test.sol";
-import {TickMath} from "@uniswap/v4-core/src/libraries/TickMath.sol";
 import {PawtomMath} from "../src/libraries/PawtomMath.sol";
 
 contract PawtomMathTest is Test {
@@ -39,28 +38,5 @@ contract PawtomMathTest is Test {
         w = bound(w, 1e10, 1e18);
         dw = bound(dw, 0, 1e18);
         assertGe(PawtomMath.kernel(x, w), PawtomMath.kernel(x, w + dw), "wider packet: smaller charge");
-    }
-
-    // ------------------------------------------------------------------
-    // ethTo: an ETH amount in the pool's other currency
-    // ------------------------------------------------------------------
-
-    function test_ethTo_priceOne() public pure {
-        uint160 one = 79228162514264337593543950336; // 2^96
-        assertEq(PawtomMath.ethTo(1e18, one, true), 1e18);
-        assertEq(PawtomMath.ethTo(1e18, one, false), 1e18);
-    }
-
-    function test_ethTo_priceFour() public pure {
-        uint160 two = 158456325028528675187087900672; // sqrt(4) * 2^96: 4 token1 per token0
-        assertEq(PawtomMath.ethTo(1e18, two, true), 4e18, "ETH is token0: 1 ETH = 4 token1");
-        assertEq(PawtomMath.ethTo(1e18, two, false), 0.25e18, "ETH is token1: 1 ETH = 0.25 token0");
-    }
-
-    /// @dev The hook clamps ETH amounts to 2^120; at that size the conversion never overflows at any valid price.
-    function testFuzz_ethTo_neverOverflowsBelowClamp(uint256 eth, uint160 sqrtP, bool ethIs0) public pure {
-        eth = bound(eth, 0, 2 ** 120);
-        sqrtP = uint160(bound(sqrtP, TickMath.MIN_SQRT_PRICE, TickMath.MAX_SQRT_PRICE - 1));
-        PawtomMath.ethTo(eth, sqrtP, ethIs0);
     }
 }

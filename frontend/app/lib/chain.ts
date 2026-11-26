@@ -36,8 +36,8 @@ export type PoolSnapshot = {
   /** The hook's own rates for a swap now: raising the price (oneForZero) or lowering it (zeroForOne). */
   upRate: number;
   downRate: number;
-  /** Priority charge: wei of ETH per wei of priority fee above the floor (wei per gas), capped at a fraction. */
-  priorityK: number;
+  /** Priority charge: fraction of the swap per wei of priority fee above the floor (wei per gas), capped. */
+  priorityRate: number;
   priorityFloor: bigint;
   priorityCap: number;
 };
@@ -67,7 +67,7 @@ export async function readPool(pool = MAIN_POOL): Promise<PoolSnapshot> {
   const tick = rawTick >= 0x800000 ? rawTick - 0x1000000 : rawTick;
   const liquidity = BigInt(liq as Hex) & ((1n << 128n) - 1n);
   const [blockNumber, blockTime, prevTime, uStart, delta, sigmaPs] = st;
-  const [capPips, priorityCapPips, kW, kZ, , gap, , , , priorityFloor, priorityK] = prm;
+  const [capPips, priorityCapPips, kW, kZ, , gap, , , , priorityFloor, priorityRate] = prm;
   const u = logPriceFromSqrt(sqrtPriceX96);
   // The measurement a swap now faces, as the hook's momentumRates() sees it: a swap in a new block measures the
   // block that started at uStart.
@@ -90,7 +90,7 @@ export async function readPool(pool = MAIN_POOL): Promise<PoolSnapshot> {
     fee: pool.key.fee / 1e6,
     upRate: Number(rates[0]) / WAD,
     downRate: Number(rates[1]) / WAD,
-    priorityK: Number(priorityK),
+    priorityRate: Number(priorityRate) / WAD,
     priorityFloor: BigInt(priorityFloor),
     priorityCap: Number(priorityCapPips) / 1e6,
   };

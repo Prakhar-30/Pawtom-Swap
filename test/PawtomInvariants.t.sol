@@ -30,7 +30,9 @@ contract PawtomInvariantsTest is PawtomFixture {
 
             assertEq(hookOut + m + p, plainOut, "the charge is the only difference to a plain pool");
             assertLe(m, FixedPointMathLib.mulDivUp(plainOut, uint256(CAP) * 1e12, 1e18), "momentum cap");
-            assertLe(p, plainOut * PCAP / 1e6, "priority cap");
+            assertLe(p, FixedPointMathLib.mulDivUp(plainOut, uint256(PCAP) * 1e12, 1e18), "priority cap");
+            // The priority part is exactly the rate for this tip, on this swap's output.
+            assertEq(p, FixedPointMathLib.mulDivUp(plainOut, hook.priorityRateFor(hookKey, tip), 1e18), "priority rate");
             // Moving against the measurement (or with none) never pays the momentum charge.
             if (delta == 0 || (delta > 0) == zfo) assertEq(m, 0, "against the move: no momentum charge");
             deltaBefore; // (the measurement in force is the one read after the swap's beforeSwap)

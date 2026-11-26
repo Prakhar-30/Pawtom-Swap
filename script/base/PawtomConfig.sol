@@ -5,7 +5,7 @@ import {Hooks} from "@uniswap/v4-core/src/libraries/Hooks.sol";
 
 import {PawtomHook} from "../../src/PawtomHook.sol";
 
-/// @notice Recommended Pawtom v7 parameters for L2 timing (1 s blocks).
+/// @notice Recommended Pawtom v8 parameters for L2 timing (1 s blocks).
 library PawtomConfig {
     /// @dev ETH/USDC 5 bps class: the pool's static LP fee f0 = 4.5 bps; tick spacing of the 5 bps tier.
     uint24 internal constant LP_FEE = 450;
@@ -17,14 +17,14 @@ library PawtomConfig {
             | Hooks.AFTER_SWAP_RETURNS_DELTA_FLAG
     );
 
-    /// @dev Pools without an ETH side: the priority charge is off.
-    uint8 internal constant NO_ETH = 2;
+    /// @dev 10 bps of the unspecified amount per gwei of priority fee above the floor: 1e-3 / 1e9 wei, 1e18 scale.
+    uint64 internal constant PRIORITY_RATE = 1e6;
 
-    /// @notice ETH/USDC 5 bps class, chosen on 30,562 real Unichain ETH/USDC swaps against Binance's one-second
-    ///         price (model/flow_eval.py): momentum cap 2 bps, w = 1.1 sigma, dead zone 0.111 x fee (0.5 bps), a
-    ///         block's move counts for 60 s; priority charge 300,000 x (priority fee - 0.1 gwei) wei, capped at 0.1%.
-    /// @param ethCurrency the pool's ETH or WETH currency: 0 or 1 (native ETH is always currency0).
-    function ethUsdc5bps(uint8 ethCurrency) internal pure returns (PawtomHook.Params memory) {
+    /// @notice ETH/USDC 5 bps class. Momentum: cap 2 bps, w = 1.1 sigma, dead zone 0.111 x fee (0.5 bps), a block's
+    ///         move counts for 60 s (chosen on real Unichain ETH/USDC flow, model/flow_eval.py). Priority: 10 bps per
+    ///         gwei of priority fee above 0.1 gwei, capped at 0.1% (pre-registered and validated out of sample,
+    ///         model/PREREGISTRATION.md).
+    function ethUsdc5bps() internal pure returns (PawtomHook.Params memory) {
         uint64 sigma0 = 90369611411506; // 7 bps per minute = 0.0007 / sqrt(60) per second
         return PawtomHook.Params({
             capPips: 200,
@@ -37,29 +37,34 @@ library PawtomConfig {
             sigmaMin: sigma0 / 3,
             sigmaMax: sigma0 * 3,
             priorityFloor: 0.1 gwei,
-            priorityK: 300_000,
-            ethCurrency: ethCurrency
+            priorityRate: PRIORITY_RATE
         });
     }
 
     /// @notice BTC/USDC (WBTC/USDC), 5 bps class, sigma calibrated on Nov 2025 - Oct 2026 minute data (robust sigma
-    ///         3.57 bps/min, `python3 model/calibrate.py BTCUSDT`). No ETH side, so no priority charge.
+    ///         3.57 bps/min, `python3 model/calibrate.py BTCUSDT`).
     function btcUsdc5bps() internal pure returns (PawtomHook.Params memory p) {
-        p = ethUsdc5bps(NO_ETH);
-        p.priorityK = 0;
+        p = ethUsdc5bps();
         p.sigma0 = 46095495155518;
         p.sigmaMin = 15365165051839;
         p.sigmaMax = 138286485466554;
     }
 
     /// @notice UNI/USDC, 30 bps class (LP fee 27 bps): momentum cap 6 bps, sigma calibrated on Nov 2025 - Oct 2026
-    ///         (robust sigma 8.49 bps/min, `python3 model/calibrate.py UNIUSDT`). No ETH side.
+    ///         (robust sigma 8.49 bps/min, `python3 model/calibrate.py UNIUSDT`).
     function uniUsdc30bps() internal pure returns (PawtomHook.Params memory p) {
-        p = ethUsdc5bps(NO_ETH);
+        p = ethUsdc5bps();
         p.capPips = 600;
-        p.priorityK = 0;
         p.sigma0 = 109592237159299;
         p.sigmaMin = 36530745719766;
         p.sigmaMax = 328776711477897;
+    }
+
+    /// @notice A pool that competes for routed flow with a cheaper plain pool: the priority charge alone (momentum
+    ///         off). In a two-pool replay of real order flow, the priority charge never lost LPs money, while the
+    ///         momentum charge's effect swung by week (model/competition_sim.py).
+    function priorityOnly(PawtomHook.Params memory p) internal pure returns (PawtomHook.Params memory) {
+        p.capPips = 0;
+        return p;
     }
 }

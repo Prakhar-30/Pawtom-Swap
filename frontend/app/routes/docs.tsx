@@ -133,7 +133,7 @@ function Introduction() {
         <li>At the first swap of each block, the hook measures how far the last block that traded moved the price.</li>
         <li>A swap that continues that move pays a share K = 1 − exp(−x²/2w²) of a 2 bps cap, where x is the move beyond a 0.5 bps dead zone and w comes from the pool’s own volatility.</li>
         <li>A swap against the move, or after a quiet block, or once the move is over a minute old, pays only the LP fee.</li>
-        <li>A transaction that bids a priority fee above 0.1 gwei also pays a charge on that bid, capped at 0.1%. The app always bids below it.</li>
+        <li>A transaction that bids a priority fee above 0.1 gwei also pays 10 bps of each swap per gwei above it, capped at 0.1%. The app always bids below it.</li>
         <li>Swaps in one block share one measurement, so splitting a swap inside a block saves nothing; walking a move across blocks pays at every step.</li>
       </ul>
       <SwapSequence />
@@ -182,7 +182,7 @@ function Contracts() {
   ];
   return (
     <>
-      <p className="doc-lede">Unichain Sepolia, chain id 1301. The main pool's key is (USDC, WETH, fee 450, tick spacing 10, PawtomHook v6).</p>
+      <p className="doc-lede">Unichain Sepolia, chain id 1301. The main pool's key is (USDC, WETH, fee 450, tick spacing 20, PawtomHook v8).</p>
       <h2 id="addresses">Addresses</h2>
       <div className="doc-table">
         <table>
@@ -221,7 +221,7 @@ const quoter = "${ADDR.quoter}";
 const key = {
   currency0: "${USDC.address}",
   currency1: "${WETH.address}",
-  fee: 450, tickSpacing: 10,
+  fee: 450, tickSpacing: 20,
   hooks: "${ADDR.hook}",
 };
 
