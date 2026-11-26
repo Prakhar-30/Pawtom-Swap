@@ -48,3 +48,26 @@ On SOL/USDC and WBTC/USDT0 (momentum only): criteria 1 at 10 s, 3 and 4.
 Every number is reported whether it passes or not, with its interval. If a criterion fails, the README says so. A
 failure is fixed only by a change justified on the dev span or on mechanism grounds, then re-tested on a span neither
 change has seen.
+
+## Amendment 1 (2026-11-26, before fetching the pools it adds)
+
+**What happened.** The SOL/USDC and WBTC/USDT0 weeks were fetched and judged as above. Both turned out not to be
+markets: over the week, SOL/USDC traded $79k and WBTC/USDT0 $51k, every swap was under $100, and one address sent 88%
+and 83% of their swaps. Frozen v7 passed on SOL/USDC (10 s ratio 1.23, 90% interval [1.20, 1.26]) and failed on
+WBTC/USDT0 (1.01, [0.96, 1.05]). Neither result says anything about arbitrage against retail flow, and both are
+reported as uninformative, not as evidence. This rule should have been written first:
+
+**Eligibility.** A pool tests the mechanism only if it trades at least **$1M a week** in the span. A day's scan of
+every active Unichain v4 pool (Nov 25–26) finds three besides ETH/USDC: HYPE/USDC 5 bps ($1.6M a day), ETH/WBTC
+5 bps ($1.1M a day) and ETH/USDT0 5 bps ($0.2M a day). They are added, for Nov 19–25, before any of their swaps are
+fetched:
+
+| Dataset | Pool | Reference (fair value) | Priority charge |
+|---|---|---|---|
+| `unichain-usdchype-nov19` | HYPE/USDC 5 bps | Binance HYPEUSDC | off (no ETH side) |
+| `unichain-ethwbtc-nov19` | ETH/WBTC 5 bps | Binance ETHBTC; WBTC valued at BTCUSDT | on (ETH side) |
+| `unichain-ethusdt0-nov19` | ETH/USDT0 5 bps | Binance ETHUSDT | on (ETH side) |
+
+σ0 for each comes from the fixed rule on the seven days before the span. The criteria are the ones above: for the
+two pools with an ETH side, criteria 1, 3, 4 and 5 on their week; for HYPE/USDC, criteria 1 (at 10 s), 3 and 4. If a
+pool falls below $1M in the span itself, it is reported and marked ineligible.
