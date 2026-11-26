@@ -2,7 +2,7 @@
 //
 // Runs every minute (pg_cron + pg_net, sending the project's secret key) and on demand for a backfill. Each run reads
 // the cursor, then walks forward from it in block ranges up to the chain head minus a 2-block safety lag. For each
-// range it fetches the pool's PoolManager logs (Swap, ModifyLiquidity) and the v7 hook's Measured and Charged logs,
+// range it fetches the pool's PoolManager logs (Swap, ModifyLiquidity) and the v8 hook's Measured and Charged logs,
 // decodes them exactly as the app does, and hands the range to pawtom.indexer_ingest(), which writes it in one transaction:
 // idempotent upserts, a cursor check, reorg detection and one writer per stream. A run stops after its time budget
 // and the next run carries on from the cursor, which bounds the work per run (backpressure).
@@ -14,14 +14,14 @@ import { createPublicClient, decodeEventLog, http, parseAbi, type Hex, type Log 
 import { unichainSepolia } from "npm:viem@2.58.4/chains";
 
 const CHAIN_ID = 1301;
-const STREAM = "unichain-sepolia:pawtom-v7"; // v6 history stays under "unichain-sepolia:pawtom-main"
+const STREAM = "unichain-sepolia:pawtom-v8"; // v7 history stays under "unichain-sepolia:pawtom-v7", v6 under "pawtom-main"
 const POOL_MANAGER = "0x00B036B58a818B1BC34d502D3fE730Db729e62AC";
 const POSITION_MANAGER = "0xf969Aee60879C54bAAed9F3eD26147Db216Fd664";
-const HOOK = "0x0517AF831F3Afcca2A7C9E64FC2F5e5a279bD0c4"; // PawtomHook v7
+const HOOK = "0x62b688EacD74A2a8Ea2453FCc7DEFE692f5510c4"; // PawtomHook v8
 const TOKEN0 = "0x577CC3ab9650832658029E3C9dd051A035f8eD23"; // test USDC, 6 decimals
 const TOKEN1 = "0x6e28800a4f656E30C03B3d26cF097C624a3932B1"; // test WETH, 18 decimals
-const POOL_ID = "0x1c245d43249e7a1d93d93b423df6cc89b1d57427d5ac8d235a0e0b93e05fafb9" as Hex;
-const START_BLOCK = 68806262n; // the v7 pool's Initialize
+const POOL_ID = "0xa44025b9aae971eb76839a3f87af584d9d8b447ad23924bfbd95c6b4a6044862" as Hex;
+const START_BLOCK = 68828524n; // the v8 pool's Initialize
 const LAG = 2n; // blocks behind the head, so a range is never read mid-reorg
 const CHUNK = BigInt(Deno.env.get("INDEXER_CHUNK") ?? "1000"); // the public RPC's eth_getLogs limit
 const TIME_BUDGET_MS = 100_000; // stay well inside the Edge Function wall-clock limit
@@ -287,7 +287,7 @@ async function run(db: any): Promise<Response> {
           start_block: Number(START_BLOCK),
           from_block: Number(from),
           to_block: Number(to),
-          pool: { pool_id: POOL_ID, hook: lower(HOOK), token0: lower(TOKEN0), token1: lower(TOKEN1), fee: 450, tick_spacing: 10, created_block: Number(START_BLOCK) },
+          pool: { pool_id: POOL_ID, hook: lower(HOOK), token0: lower(TOKEN0), token1: lower(TOKEN1), fee: 450, tick_spacing: 20, created_block: Number(START_BLOCK) },
           ...batch,
           parent_hash: s.last_block === null && from === START_BLOCK ? null : batch.parent_hash,
         },
