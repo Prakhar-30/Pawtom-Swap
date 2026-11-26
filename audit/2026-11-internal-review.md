@@ -131,3 +131,87 @@ No new finding beyond PWT-14 (fixed before merge) and PWT-15.
 | MEV / front-running | PWT-06, PWT-07, PWT-08; the Quoter result equals settlement (tested). |
 | DoS | PWT-01 fixed. Donation is skipped without in-range liquidity rather than reverting. `accrued` (uint128) could only overflow beyond 3.4e38 token units. |
 | Flash loans / oracle manipulation | No external oracle; the reference price is the pool's own price at the last collapse. Manipulating it within a window is charged by the path integral (`test_crossingMuChargesOnlyTheFarSide`, split-invariance fuzz tests). |
+
+## Review of v7: measured momentum and priority charges
+
+**Scope:** `src/PawtomHook.sol` and `src/libraries/PawtomMath.sol` at the v7 rewrite (`git diff e081aee -- src/`).
+**Method:**
+- The *security-review* skill (business logic, authorization, error handling).
+- Uniswap's *v4-security-foundations* checklist: caller verification, delta accounting, permission risk, router identity, token hazards.
+- A red-team and pre-mortem pass on the economics.
+- Slither, before and after the fixes.
+
+Every swap path is also exercised by unit, fuzz and invariant tests (1,000 runs each in CI), by parity with the floating-point model, and by forks of Unichain Sepolia and of Unichain mainnet's live ETH/USDC pool.
+**Status:** every finding is fixed or acknowledged. This is an internal review, **not a professional audit**.
+
+### Checklist
+
+| Area | Result |
+|---|---|
+| Caller verification | Every callback is `onlyPoolManager` (BaseHook). `setPoolParams` is owner-only, and only before the pool is initialised. |
+| Permissions | `afterInitialize`, `beforeSwap`, `afterSwap`, `afterSwapReturnDelta`. No `beforeSwapReturnDelta`, so no NoOp path. No liquidity hooks, so LPs can always withdraw. |
+| Delta accounting | The hook's `+charge` from `afterSwapReturnDelta` is cancelled in the same call by `donate(charge)`, or by `mint(charge)` claims when no liquidity is in range. Held claims are donated and burned at the next backed measurement. Every path nets to zero; tests check that a plain pool's output equals the hook pool's output plus the charge. |
+| Charge bounds | momentum ≤ cap × \|unspecified\| (rounded up by at most 1 wei); priority ≤ priorityCap × \|unspecified\|. `_validate` requires cap + priorityCap + fee < 100%, so the returned delta never exceeds the unspecified amount. |
+| Router identity | Not used: neither charge depends on who calls. The priority charge reads `tx.gasprice`, which is the outer transaction's price (see PWT-16). |
+| Token hazards | The hook never transfers tokens; donations and claims move through the PoolManager. |
+| Denial of service | `kernel` never reverts (PWT-18). `ethTo` inputs are clamped to 2^120. Deltas are clamped to int64. σ ≥ 1e9. There are no loops. A swap cannot be made to revert through hook state. |
+| Transient storage | One flag per pool per transaction (the priority charge is paid once). It holds no value that persists or that another pool can read. |
+
+### Findings
+
+| ID | Severity | Title | Status |
+|---|---|---|---|
+| PWT-16 | Medium | The priority charge can fall on retail through a wallet's or bundler's tip, and quotes omit it | Fixed (cap 0.1%) and documented |
+| PWT-17 | Low | `_measure` wrote state after donating held charges | Fixed |
+| PWT-18 | Low | `kernel` overflowed for extreme x / w | Fixed during development |
+| PWT-19 | Low | A block that started without liquidity was measured once liquidity returned | Fixed during development |
+| PWT-20 | Informational | Uncontested arbitrage avoids the priority charge by bidding at or below the floor | Acknowledged (measured) |
+| PWT-21 | Informational | Retail trading with the measured move pays the momentum charge | Acknowledged (by design, measured) |
+| PWT-22 | Informational | A swap that lands in a later block than its quote is measured against that block | Acknowledged (documented) |
+| PWT-23 | Informational | The priority signal depends on Unichain's priority ordering and its single sequencer | Acknowledged |
+| PWT-24 | Informational | An LP can create a measured move to raise the charge on the next block | Acknowledged (unprofitable) |
+
+PWT-06 (front-running `setPoolParams`), PWT-08 (JIT shares a charge it was in range for), PWT-10 (held charges and JIT) and PWT-15 (`_id` from calldata) carry over unchanged.
+
+### PWT-16: the priority charge can fall on retail (Medium)
+
+The charge is `priorityK × (tx.gasprice − basefee − floor)`. The trader doesn't always choose `tx.gasprice`:
+- a wallet that defaults to a 1.5 gwei tip, or
+- an ERC-4337 bundler that adds one
+
+can make a retail swap pay it. At the original 1% cap, a $50 swap from such a wallet would pay $0.50. Quotes from `eth_call` usually run at gas price 0 or the base fee, so they don't show the charge.
+
+**Fix:**
+- **Lower cap:** 1% → 0.1% of the unspecified amount. On the real-flow judge (`model/flow_eval.py`) this recovers the same share of toxic profit (17.1% at the 0 s horizon, 13.2% at 10 s) as the 1% cap, because the cap only ever bound retail-sized swaps. It also lowers the charge on benign flow and raises the toxic-to-benign ratio from 1.15 to 1.31.
+- **Low tip in the Pawtom app:** the frontend sends its swaps with a priority fee below the floor.
+- **Integrator note:** `INTEGRATING.md` tells integrators to do the same, or to add up to 0.1% to slippage.
+
+### PWT-17: state written after donating held charges (Low)
+
+`_measure` donated held charges (calls to the PoolManager) before writing the pool's new state (Slither: reentrancy-benign). This undid PWT-03's checks-effects-interactions ordering. It wasn't exploitable: the PoolManager is trusted, and `donate`, `burn` and `mint` can't call back into this hook. **Fix:** the state is written first; `test_chargeHeldOnlyWhenNoInRangeLiquidity_thenDonated` covers the path.
+
+### PWT-18: `kernel` overflow for extreme inputs (Low, fixed during development)
+
+The first `kernel` computed x²/w in full precision, which overflows when x and w are both near 2^256. The hook can't reach it (|Δ| < 2^63), but the library must not depend on its caller. **Fix:** saturate once x ≥ 10w, then compute r = x/w (< 10e18) and e = r²/2. `testFuzz_kernel_boundedAndMonotone` fuzzes the whole uint256 domain.
+
+### PWT-19: measuring a block that began without liquidity (Low, fixed during development)
+
+After a drain sends the price to MAX_TICK, the block that starts there has no liquidity. Measuring its move once liquidity returned would read "edge − MAX_TICK" as information, and would charge the next swap that continued the rescue at the cap: v6's PWT-11 in a new form. **Fix:** a block counts as a measurement only if it started with liquidity in range and the pool still has liquidity when the next block begins (`UNBACKED` flag). Covered by `test_rescueAfterDrainIsNotCharged`.
+
+### PWT-20 to PWT-24 (Informational)
+
+- **PWT-20.** On three days of real flow, the swaps whose transaction bid at least 0.1 gwei were 1% of volume and earned 43% of toxic profit. These are contested trades, where bidding below the floor loses the race. Uncontested arbitrage bids about 0.005 gwei and pays only the momentum charge. This is inherent to any priority-based charge.
+- **PWT-21.** Swaps that continue the last block's move pay at most 2 bps. On real flow, benign flow pays about 0.95 bps of momentum charge on average, against 7.3 bps under v6's charge.
+- **PWT-22.** Within a block, the quote equals settlement for any transaction at or below the priority floor (tested with the V4Quoter). A swap that lands in a later block is measured against that block's move: the difference is bounded by the 2 bps cap. `momentumRates()` previews the rate for the current block.
+- **PWT-23.** Unichain's builder orders by priority fee within each Flashblock, so a contested arbitrage reveals itself by its bid. With a single sequencer, ordering is trusted. Block numbers and timestamps are stored as uint32 (they wrap in about 136 years and in 2106).
+- **PWT-24.** An LP who pushes the price to create a measured move pays the LP fee and the price impact. Arbitrage then trades the price back against the move, which is free. Only swaps continuing the push pay, and that charge is shared by every in-range LP pro rata. The attacker's cost exceeds its share.
+
+### Slither 0.11.6 on v7
+
+After the fixes: 37 results from 6 detectors, all triaged.
+- **divide-before-multiply (4):** the σ update in 1e18 fixed point. There's one rounding per step and the result is clamped to [σ_min, σ_max], as in PWT-05.
+- **incorrect-equality (6):** comparisons with zero for empty states and zero charges.
+- **unused-return (1):** the `BalanceDelta` returned by `donate` for held charges, which is settled by the swap's returned delta.
+- **timestamp (9):** the measurement's 60 s lifetime and the σ update (PWT-07). A sequencer can skew time by seconds against a 60 s lifetime.
+- **assembly (5):** the hand-encoded `donate`, the key hash, slot reads and the transient flag.
+- **naming-convention (12):** immutables in the `D_` style.
