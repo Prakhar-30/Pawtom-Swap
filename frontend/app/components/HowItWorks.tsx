@@ -8,20 +8,20 @@ const STEPS = [
   {
     Art: BeatMeasurement,
     kicker: "Schrödinger",
-    title: "The hook measures the price once per window",
-    body: "At the first swap after each window, the hook records the pool price as the reference μ. Until the next window, μ stays put, whatever trades do.",
+    title: "The hook measures every block's move",
+    body: "At the first swap of each block, the hook measures how far the last block that traded moved the price. Every swap in the block faces that one measurement, for up to a minute.",
   },
   {
     Art: BeatUncertainty,
     kicker: "Heisenberg",
-    title: "The dead zone: normal drift is free",
-    body: "Over a window of T seconds, a normal move is about w = σ√T, from the pool's own volatility. Moves inside the dead zone, equal to the 4.5 bps LP fee, pay nothing extra.",
+    title: "The dead zone: quiet blocks are free",
+    body: "A move inside the 0.5 bps dead zone is not a trend, so nothing extra is due. Beyond it the charge builds at the pace of the pool's own volatility σ, measured from the same block moves.",
   },
   {
     Art: BeatPayment,
     kicker: "Uniswap v4",
-    title: "Moves beyond it pay LPs, in the same swap",
-    body: "The charge rises with distance from μ, capped at 40 bps. The hook takes it in afterSwap and donates it to the liquidity in range before the swap ends.",
+    title: "Swaps that chase the move pay LPs, in the same swap",
+    body: "A swap that keeps pushing the price the same way pays up to 2 bps; a swap against it pays only the LP fee. The hook takes the charge in afterSwap and donates it to the liquidity in range before the swap ends.",
   },
 ] as const;
 

@@ -81,8 +81,9 @@ function PoolSide() {
       <section className="panel" aria-labelledby="earn-title">
         <h2 id="earn-title">How LPs earn here</h2>
         <p className="side-copy">
-          Every swap pays the 4.5 bps LP fee. A swap that drags the price away from the measured price μ also pays a
-          Pawtom charge, and that goes to LPs whose range holds the price, in proportion to their liquidity.
+          Every swap pays the 4.5 bps LP fee. A swap that keeps pushing the price the way the last block moved it, or that
+          bids to be first in a block, also pays a Pawtom charge, and that goes to LPs whose range holds the price, in
+          proportion to their liquidity.
         </p>
         <Link to="/docs/mechanism" className="text-link" viewTransition>
           How the charge works

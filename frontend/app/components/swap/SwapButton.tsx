@@ -2,7 +2,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { maxUint256, parseEventLogs } from "viem";
 import { useAccount, useBalance, useReadContract, useSwitchChain, useWriteContract } from "wagmi";
-import { ADDR, MAIN_POOL, erc20Abi, poolManagerAbi, routerAbi, unichainSepolia } from "../../lib/contracts";
+import { ADDR, APP_PRIORITY_FEE, MAIN_POOL, erc20Abi, hookAbi, routerAbi, unichainSepolia } from "../../lib/contracts";
 import { publicClient, readPool } from "../../lib/chain";
 import { formatAmount, getQuote, rateBps, type Quote } from "../../lib/quote";
 import { ReviewRow, TxSheet, type TxStep } from "../tx/TxSheet";
@@ -90,8 +90,8 @@ export function SwapButton({ quote, slippage, onSimulate, onSwapped, loading }: 
           key: "swap",
           label: `Swap ${q.tokenIn.symbol} for ${q.tokenOut.symbol}`,
           run: async () => {
-            // Re-quote at submit: if the window re-measured since the review, the charge may differ.
-            const fresh = await getQuote(q, await readPool(), Math.floor(Date.now() / 1000));
+            // Re-quote at submit: a new block brings a new measurement, so the charge may differ from the review.
+            const fresh = await getQuote(q, await readPool());
             if (q.exactIn && fresh.amountOut < minOut)
               throw new Error(`The price moved: you would now receive ${formatAmount(fresh.amountOut, q.tokenOut.decimals)} ${q.tokenOut.symbol}, below your minimum. Close and re-quote.`);
             if (!q.exactIn && fresh.amountIn > maxIn)
@@ -106,17 +106,20 @@ export function SwapButton({ quote, slippage, onSimulate, onSwapped, loading }: 
                 : [q.amountOut, maxIn, zeroForOne, MAIN_POOL.key, "0x", address!, deadline],
               chainId: unichainSepolia.id,
               gas: 3_000_000n,
+              // A priority fee below the hook's floor: the app's swaps never pay the priority charge.
+              maxPriorityFeePerGas: APP_PRIORITY_FEE,
             });
-            // Read the charge actually paid from the receipt: the PoolManager's Donate sent by the hook.
+            // Read the charge actually paid from the receipt: the hook's Charged event (momentum and priority parts).
             publicClient.waitForTransactionReceipt({ hash }).then((rc) => {
-              const ev = parseEventLogs({ abi: poolManagerAbi, logs: rc.logs, eventName: "Donate" }).find(
-                (l) => (l.args as { sender: string }).sender.toLowerCase() === ADDR.hook.toLowerCase(),
+              const ev = parseEventLogs({ abi: hookAbi, logs: rc.logs, eventName: "Charged" }).find(
+                (l) => l.address.toLowerCase() === ADDR.hook.toLowerCase(),
               );
-              if (!ev) setPaid("No charge: the swap stayed within the dead zone.");
+              if (!ev) setPaid("No extra charge: your swap did not continue the last measured move.");
               else {
-                const a = ev.args as { amount0: bigint; amount1: bigint };
-                const parts = [a.amount0 > 0n ? `${formatAmount(a.amount0, 6, 4)} USDC` : "", a.amount1 > 0n ? `${formatAmount(a.amount1, 18, 6)} WETH` : ""].filter(Boolean);
-                setPaid(`${parts.join(" and ")} paid to in-range LPs in this swap.`);
+                const a = ev.args as { inCurrency0: boolean; momentum: bigint; priority: bigint };
+                const total = a.momentum + a.priority;
+                const amt = a.inCurrency0 ? `${formatAmount(total, 6, 4)} USDC` : `${formatAmount(total, 18, 6)} WETH`;
+                setPaid(`${amt} paid to in-range LPs in this swap${a.priority > 0n ? ", including a priority charge" : ""}.`);
               }
             });
             return hash;
@@ -156,8 +159,8 @@ export function SwapButton({ quote, slippage, onSimulate, onSwapped, loading }: 
             onSwapped();
           }}
           warning={
-            q.remeasures
-              ? "The window is due: your swap re-measures the price first, so the charge is re-quoted when you confirm. If it moved past your slippage, nothing is sent."
+            q.rate > 0
+              ? "Your swap continues the last measured move, so it pays the momentum charge. A new block can change the measurement: the charge is re-quoted when you confirm, and nothing is sent if it moved past your slippage."
               : undefined
           }
           review={

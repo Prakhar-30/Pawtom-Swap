@@ -109,8 +109,6 @@ export default function PositionPage() {
           <RangeChart
             bands={bands}
             currentTick={pool.tick}
-            muTick={Math.round(pool.mu / Math.log(1.0001))}
-            deadZoneTicks={Math.round(pool.z / Math.log(1.0001))}
             lower={pos.lower}
             upper={pos.upper}
             status={bandStatus}

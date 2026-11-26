@@ -4,9 +4,9 @@ import "../styles/analytics.css";
 import { PriceChart, SigmaChart } from "../components/analytics/PriceChart";
 import { LoadError } from "../components/LoadError";
 import { EXPLORER } from "../lib/contracts";
-import { displayPrice } from "../lib/chain";
-import { summarize, useAnalytics, type PoolSwap, type Remeasure } from "../lib/analytics";
-import { useNow, usePool } from "../lib/usePool";
+import { displayMoveBps } from "../lib/chain";
+import { summarize, useAnalytics, type Measurement, type PoolSwap } from "../lib/analytics";
+import { useNow } from "../lib/usePool";
 import { TokenIcon } from "../components/TokenIcon";
 import { useUrlState } from "../lib/urlState";
 
@@ -19,19 +19,19 @@ const when = (t: number) =>
 const usdc = (v: number) => (v > 0 && v < 0.0001 ? "under 0.0001 USDC" : `${fmt(v, 4)} USDC`);
 
 function DirectionChart({ byDirection }: { byDirection: ReturnType<typeof summarize>["byDirection"] }) {
-  // Charge per 1,000 test USDC traded, for swaps moving the price away from μ vs back toward it.
-  const rows = (["away", "toward"] as const).map((k) => {
+  // Charge per 1,000 test USDC traded, for swaps that continued the last block's move vs swaps against it.
+  const rows = (["with", "against"] as const).map((k) => {
     const d = byDirection[k];
     return { k, per: d.volumeUsdc > 0 ? (d.chargeUsdc / d.volumeUsdc) * 1000 : 0, count: d.count, vol: d.volumeUsdc };
   });
   const max = Math.max(0.0001, ...rows.map((r) => r.per));
   return (
     <section className="panel" aria-labelledby="who-title">
-      <h2 id="who-title">Who pays: moves away from μ pay, moves back toward it don’t</h2>
+      <h2 id="who-title">Who pays: swaps that continue the last move pay, swaps against it don’t</h2>
       <div className="bars">
         {rows.map((r) => (
-          <div key={r.k} className="bar-row" data-kind={r.k}>
-            <span className="bar-label">{r.k === "away" ? "Away from μ" : "Toward μ"}</span>
+          <div key={r.k} className="bar-row" data-kind={r.k === "with" ? "away" : "toward"}>
+            <span className="bar-label">{r.k === "with" ? "With the move" : "Against the move"}</span>
             <span className="bar-track">
               <span className="bar-fill" style={{ transform: `translateX(${(r.per / max) * 100 - 100}%)` }} />
             </span>
@@ -42,14 +42,15 @@ function DirectionChart({ byDirection }: { byDirection: ReturnType<typeof summar
         ))}
       </div>
       <p className="panel-foot">
-        Testnet, live: a swap counts as “away” when it ends farther from the μ in force than it started. By design only moves away from μ pay. A charge per 1,000 USDC traded, valued at each swap’s price.
+        Testnet, live: a swap counts as “with the move” when it pushes the price the same way the last block that traded did. Only those pay the
+        momentum charge; a priority bid above 0.1 gwei pays either way. A charge per 1,000 USDC traded, valued at each swap’s price.
       </p>
       <div className="reference">
         <h3>For comparison: real flow on Unichain mainnet</h3>
         <p>
-          Over three days of the live ETH/USDC pool, re-priced with Pawtom, swaps that moved the price away from Binance’s paid{" "}
-          <b className="num">10.23 bps</b> per dollar; swaps that moved it back paid <b className="num">4.72 bps</b>. That uses a different
-          definition (distance from the exchange price, not from μ), and it’s here because it cuts against the design.
+          On 30,562 real ETH/USDC swaps, each judged by its profit against Binance’s one-second price 10 s later, this design would have charged
+          informed flow <b className="num">1.36 bps</b> per dollar and uninformed flow <b className="num">1.09 bps</b>. The previous design charged them
+          4.87 and 7.28 bps, the wrong way round.
         </p>
       </div>
     </section>
@@ -64,7 +65,7 @@ const RANGES = [
 
 function LargestCharges({ swaps }: { swaps: PoolSwap[] }) {
   const rows = swaps.filter((s) => s.chargeUsdc > 0).sort((x, y) => y.chargeUsdc - x.chargeUsdc).slice(0, 10);
-  if (!rows.length) return <p className="panel-empty">No charged swaps in this range: every swap stayed inside the dead zone.</p>;
+  if (!rows.length) return <p className="panel-empty">No charged swaps in this range: no swap continued a measured move or bid for priority.</p>;
   return (
     <div className="table-wrap scroll-mask-x">
       <table className="table">
@@ -72,6 +73,7 @@ function LargestCharges({ swaps }: { swaps: PoolSwap[] }) {
           <tr>
             <th>Time</th>
             <th className="n">Charge to LPs</th>
+            <th>Kind</th>
             <th className="n">Swap size</th>
             <th>Tx</th>
           </tr>
@@ -81,6 +83,7 @@ function LargestCharges({ swaps }: { swaps: PoolSwap[] }) {
             <tr key={`${s.tx}-${i}`} data-charged>
               <td className="num">{when(s.time)}</td>
               <td className="num charge-cell">{usdc(s.chargeUsdc)}</td>
+              <td>{s.priorityUsdc > 0 ? (s.momentumUsdc > 0 ? "Momentum and priority" : "Priority bid") : "Momentum"}</td>
               <td className="num">{fmt(s.volumeUsdc, 2)} USDC</td>
               <td>
                 <a href={`${EXPLORER}/tx/${s.tx}`} target="_blank" rel="noreferrer" className="mono tx-link">
@@ -95,28 +98,29 @@ function LargestCharges({ swaps }: { swaps: PoolSwap[] }) {
   );
 }
 
-function RemeasureTable({ remeasures }: { remeasures: Remeasure[] }) {
-  if (!remeasures.length) return <p className="panel-empty">No re-measures in this range.</p>;
+function MeasurementTable({ measurements }: { measurements: Measurement[] }) {
+  if (!measurements.length) return <p className="panel-empty">No measurements in this range.</p>;
   return (
     <div className="table-wrap scroll-mask-x">
       <table className="table">
         <thead>
           <tr>
             <th>Time</th>
-            <th className="n">μ, USDC per WETH</th>
+            <th className="n">Block’s move, USDC price</th>
             <th className="n">σ per minute</th>
-            <th className="n">Window</th>
           </tr>
         </thead>
         <tbody>
-          {remeasures.slice(0, 20).map((r, i) => (
-            <tr key={r.tx + i}>
-              <td className="num">{when(r.time)}</td>
-              <td className="num">{fmt(displayPrice(r.mu), 2)}</td>
-              <td className="num">{fmt(r.sigma * Math.sqrt(60) * 1e4, 2)} bps</td>
-              <td className="num">{r.interval} s</td>
-            </tr>
-          ))}
+          {measurements.slice(0, 20).map((r, i) => {
+            const m = displayMoveBps(r.delta);
+            return (
+              <tr key={r.tx + i}>
+                <td className="num">{when(r.time)}</td>
+                <td className="num">{`${m > 0 ? "+" : ""}${fmt(m, 2)} bps`}</td>
+                <td className="num">{fmt(r.sigma * Math.sqrt(60) * 1e4, 2)} bps</td>
+              </tr>
+            );
+          })}
         </tbody>
       </table>
     </div>
@@ -138,14 +142,13 @@ export default function AnalyticsPage() {
   const { data: a, isLoading, isError, isFetching, dataUpdatedAt, refetch, failureCount } = useAnalytics();
   // Say so after the first failed read, while the automatic retries continue.
   const failed = !a && (isError || failureCount > 0);
-  const { data: pool } = usePool();
   // The range is anchored to when the data was read, not to a ticking clock.
   const now = Math.floor((dataUpdatedAt || Date.now()) / 1000);
   const [range, setRange] = useUrlState("range", "All", ["24h", "7d", "All"] as const);
   const span = RANGES.find((r) => r[0] === range)![1];
   const from = now - span;
   const swaps = a ? a.swaps.filter((s) => s.time >= from) : [];
-  const remeasures = a ? a.remeasures.filter((r) => r.time >= from) : [];
+  const measurements = a ? a.measurements.filter((r) => r.time >= from) : [];
   const sum = summarize(swaps);
   const avgBps = sum.totals.volumeUsdc > 0 ? (sum.totals.chargeUsdc / sum.totals.volumeUsdc) * 1e4 : 0;
   const facts: [string, string][] = [
@@ -204,8 +207,8 @@ export default function AnalyticsPage() {
       ) : (
         <>
           <section className="panel chart-panel" aria-labelledby="price-title" data-stale={(isFetching && !!a) || undefined}>
-            <h2 id="price-title">Price after every swap, against the measured price μ</h2>
-            {a ? <PriceChart swaps={swaps} remeasures={a.remeasures} z={pool?.z ?? 0.00045} /> : <div className="map-skeleton skeleton" />}
+            <h2 id="price-title">Price after every swap, and the swaps that paid LPs</h2>
+            {a ? <PriceChart swaps={swaps} /> : <div className="map-skeleton skeleton" />}
           </section>
 
           {a ? (
@@ -213,8 +216,8 @@ export default function AnalyticsPage() {
               <div className="an-grid">
                 <DirectionChart byDirection={sum.byDirection} />
                 <section className="panel" aria-labelledby="sigma-title">
-                  <h2 id="sigma-title">Volatility σ at each re-measure</h2>
-                  <SigmaChart remeasures={remeasures} />
+                  <h2 id="sigma-title">Volatility σ at each measurement</h2>
+                  <SigmaChart measurements={measurements} />
                   <p className="panel-foot">σ sets the width of the charge curve: w = σ√T. Calmer markets mean a narrower curve, so smaller moves start paying.</p>
                 </section>
               </div>
@@ -224,8 +227,8 @@ export default function AnalyticsPage() {
                   <LargestCharges swaps={swaps} />
                 </section>
                 <section className="panel" aria-labelledby="log-title">
-                  <h2 id="log-title">Re-measures</h2>
-                  <RemeasureTable remeasures={remeasures} />
+                  <h2 id="log-title">Measurements</h2>
+                  <MeasurementTable measurements={measurements} />
                 </section>
               </div>
             </>

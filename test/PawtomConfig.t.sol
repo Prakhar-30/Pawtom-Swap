@@ -24,24 +24,24 @@ contract PawtomConfigTest is PawtomFixture {
         hook.setPoolParams(k, p);
         poolManager.initialize(k, Constants.SQRT_PRICE_1_1);
         addFullRange(k, LIQUIDITY, address(this));
-        (uint24 cap,,,,,,, uint64 sigma0,,) = hook.params(k.toId());
+        (uint24 cap,,,,,, uint64 sigma0,,,,,) = hook.params(k.toId());
         assertEq(cap, p.capPips);
         assertEq(sigma0, p.sigma0);
-        nextWindow();
-        swapExactIn(k, false, 1e18); // a small swap
-        swapExactIn(k, false, 20_000e18); // a large one, moving well past the dead zone
+        nextBlock(1);
+        swapExactIn(k, false, 20_000e18); // a large move
+        nextBlock(1);
+        vm.recordLogs();
+        swapExactIn(k, false, 1e18); // continues it: charged
+        (uint256 m,) = _parseCharge(vm.getRecordedLogs());
+        assertGt(m, 0);
     }
 
-    function test_config_ethUsdc5bps() public {
-        _check(PawtomConfig.ethUsdc5bps(), PawtomConfig.LP_FEE, 12);
+    function test_config_ethUsdc5bps_wethIsCurrency1() public {
+        _check(PawtomConfig.ethUsdc5bps(1), PawtomConfig.LP_FEE, 12);
     }
 
-    function test_config_ethUsdc5bpsAdaptive() public {
-        _check(PawtomConfig.ethUsdc5bpsAdaptive(), PawtomConfig.LP_FEE, 18);
-    }
-
-    function test_config_ethUsdc5bpsCalibrated() public {
-        _check(PawtomConfig.ethUsdc5bpsCalibrated(), PawtomConfig.LP_FEE, 14);
+    function test_config_ethUsdc5bps_nativeEth() public {
+        _check(PawtomConfig.ethUsdc5bps(0), PawtomConfig.LP_FEE, 14);
     }
 
     function test_config_btcUsdc5bps() public {

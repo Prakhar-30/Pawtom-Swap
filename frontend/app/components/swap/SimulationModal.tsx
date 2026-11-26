@@ -51,8 +51,8 @@ export function SimulationModal({ quote, slip, onClose }: { quote: Quote | null;
                   <dd className="num">{(((q.u1 - q.u0) / BPS) / 100).toFixed(3)}%</dd>
                 </div>
                 <div className="row">
-                  <dt>Measured price μ</dt>
-                  <dd>{q.remeasures ? "Re-measured first" : "Unchanged this window"}</dd>
+                  <dt>Last block's move</dt>
+                  <dd>{q.delta === 0 ? "None to continue" : q.withMove ? "Your swap continues it" : "Your swap goes against it"}</dd>
                 </div>
                 <div className="row">
                   <dt>Max slippage</dt>

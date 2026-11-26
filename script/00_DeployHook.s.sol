@@ -12,10 +12,13 @@ import {PawtomHook} from "../src/PawtomHook.sol";
 /// @notice Mines a CREATE2 salt that gives an address with the hook's permission flags, and deploys PawtomHook
 ///         with the recommended ETH/USDC 5 bps parameters as its defaults.
 /// @dev Env: HOOK_OWNER (optional, defaults to the deployer) may set per-pool params before a pool is initialised.
+///      ETH_CURRENCY (optional, default 1): which currency of the default pools is ETH or WETH, for the priority
+///      charge: 0 (native ETH), 1 (WETH sorting after the stablecoin, as on the Unichain Sepolia test tokens), or 2
+///      (no ETH side: priority charge off).
 contract DeployHookScript is BaseScript {
     function run() public returns (PawtomHook hook) {
         address owner = vm.envOr("HOOK_OWNER", deployerAddress);
-        PawtomHook.Params memory params = PawtomConfig.ethUsdc5bps();
+        PawtomHook.Params memory params = PawtomConfig.ethUsdc5bps(uint8(vm.envOr("ETH_CURRENCY", uint256(1))));
 
         bytes memory constructorArgs = abi.encode(poolManager, owner, params);
         (address hookAddress, bytes32 salt) =

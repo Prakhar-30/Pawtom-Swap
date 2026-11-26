@@ -1,15 +1,35 @@
 # Pawtom on Unichain Sepolia
 
-Live deployments of `PawtomHook` against the canonical Uniswap v4 contracts. They use the ETH/USDC 5 bps defaults: f0 = 4.5 bps, cap 40 bps, a 60 s collapse window and sigma0 = 7 bps/min. The swaps below exercise the edge cases of the collapse charge. The [six-year history replay](#v6-six-years-of-ethusdc-replayed-on-chain) has been run through v6: 2,190 daily swaps, all matching the model.
+Live deployments of `PawtomHook` against the canonical Uniswap v4 contracts. **v7** is the current design: a momentum charge on swaps that continue the last block's measured move and a priority charge on high priority-fee bids ([`MECHANISM.md`](../../MECHANISM.md)). v1 to v6 charged moves away from a reference re-measured every 60 s, which real flow showed charging uninformed flow more than informed flow; they stay deployed as the record.
 
 | Version | Hook | Status |
 |---|---|---|
-| **v6** | [`0x4c252FC4735909D935e1BdD29C82ab3E130510c4`](https://unichain-sepolia.blockscout.com/address/0x4c252FC4735909D935e1BdD29C82ab3E130510c4) | **Latest hook code: gas-optimised.** Every swap costs under 30k gas on top of a plain v4 swap. See [v6](#v6-gas-optimised-every-swap-under-30k). |
+| **v7** | [`0x0517AF831F3Afcca2A7C9E64FC2F5e5a279bD0c4`](https://unichain-sepolia.blockscout.com/address/0x0517AF831F3Afcca2A7C9E64FC2F5e5a279bD0c4) | **Current: measured momentum + priority.** Runs the app's main USDC/WETH pool. See [v7](#v7-measured-momentum). |
+| v6 | [`0x4c252FC4735909D935e1BdD29C82ab3E130510c4`](https://unichain-sepolia.blockscout.com/address/0x4c252FC4735909D935e1BdD29C82ab3E130510c4) | Superseded. Gas-optimised 60 s-window design; ran the app's main pool and the [six-year replay](#v6-six-years-of-ethusdc-replayed-on-chain). |
 | v5 | [`0x540567F4C0Fb08817e92bC13C9E412503fe450c4`](https://unichain-sepolia.blockscout.com/address/0x540567F4C0Fb08817e92bC13C9E412503fe450c4) | Superseded. Its first gas-optimised build held a charge whenever `donate` failed for any reason; v6 holds only when no liquidity is in range. |
 | v4 | [`0x7387BEb979DB68E264DF712992fbd908bA0F90C4`](https://unichain-sepolia.blockscout.com/address/0x7387BEb979DB68E264DF712992fbd908bA0F90C4) | The PWT-13 volatility cap. It runs the native ETH/USDC pool. See [v4](#v4-pwt-13-and-a-native-eth-pool). |
-| v3 | [`0x876d1D611c905ADE7Ce7DC3d2f65d72de71FD0c4`](https://unichain-sepolia.blockscout.com/address/0x876d1D611c905ADE7Ce7DC3d2f65d72de71FD0c4) | The platform's WETH/USDC pools. Same code as v2, on the platform's own WETH/USDC test tokens, with real decimals. See [v3](#v3-the-platform-deployment). |
+| v3 | [`0x876d1D611c905ADE7Ce7DC3d2f65d72de71FD0c4`](https://unichain-sepolia.blockscout.com/address/0x876d1D611c905ADE7Ce7DC3d2f65d72de71FD0c4) | The platform's first WETH/USDC pools. See [v3](#v3-the-platform-deployment). |
 | v2 | [`0x9cEDea13Ec37604259C2613a7ac0bd96901410C4`](https://unichain-sepolia.blockscout.com/address/0x9cEDea13Ec37604259C2613a7ac0bd96901410C4) | The PWT-11 fix proven live: no collapse without in-range liquidity. See [v2](#v2-the-pwt-11-fix-live). |
 | v1 | [`0xBab51E49B798D166f7C1b4cdb69840D25b8450c4`](https://unichain-sepolia.blockscout.com/address/0xBab51E49B798D166f7C1b4cdb69840D25b8450c4) | Kept as-is: its pools and the 14 swaps below are the record of the first live test. |
+
+## v7: measured momentum
+
+| | |
+|---|---|
+| Hook | [`0x0517AF831F3Afcca2A7C9E64FC2F5e5a279bD0c4`](https://unichain-sepolia.blockscout.com/address/0x0517AF831F3Afcca2A7C9E64FC2F5e5a279bD0c4), source verified (solc 0.8.30, 10,000 runs), deployed at block 68,806,209 |
+| Defaults | `PawtomConfig.ethUsdc5bps(1)`: momentum cap 2 bps, w = 1.1σ, dead zone 0.111 × fee, a measurement counts for 60 s; priority 300,000 × (bid − 0.1 gwei) wei, capped at 0.1%; WETH is currency1 |
+| Main pool | USDC/WETH, fee 450, tick spacing 10, id `0x1c245d43249e7a1d93d93b423df6cc89b1d57427d5ac8d235a0e0b93e05fafb9`, initialised at block 68,806,262 at the v6 pool's price (3,006.30 USDC per WETH), liquidity L = 5.2538e16 on ticks 188,730 to 203,730 (v6: 5.2511e16) |
+
+Four live checks, each read from its receipt ([log](logs/v7/live_checks.txt)):
+
+| Swap | Block | Hook events | Result |
+|---|---:|---|---|
+| A: 3,000 USDC in (price down), 1 wei tip | 68,806,364 | `Measured` 0 (first block after creation) | No charge |
+| B: 500 USDC in, continuing A's −20.8 bps move | 68,806,372 | `Measured` −20.809 bps; `Charged` momentum 3.317e13 WETH | **2.00 bps**, the cap |
+| C: 0.1 WETH in, against B's −3.5 bps move | 68,806,380 | `Measured` −3.466 bps | No charge |
+| D: 2,000 USDC in, against C's move, **2 gwei tip** | 68,806,455 | `Measured` +2.089 bps; `Charged` priority 5.7e14 WETH | **300,000 × (2 − 0.1) gwei = 0.00057 WETH** exactly; no momentum |
+
+The Supabase indexer reads the same four swaps with the same charges, directions and tips (`unichain-sepolia:pawtom-v7` stream). Gas over a plain swap, on a fork of this deployment: 12.4k uncharged, 43.7k for a block's first swap (measure + charge).
 
 ## v6: gas-optimised, every swap under 30k
 
@@ -38,7 +58,7 @@ The −9,688 on every charged leg matches the unit-test overhead, which went fro
 
 ## v6: six years of ETH/USDC, replayed on chain
 
-[`script/04_ReplayHistory.s.sol`](../../script/04_ReplayHistory.s.sol) created a fresh pool on hook v6 with its own test tokens, then swapped it to each of 2,190 daily ETH/USDC closes (Nov 2020 to Oct 2026), one swap a day, in chunks of 150 steps. That is 2,204 transactions: 14 to set up, 2,190 swaps, every receipt successful, from block 68,172,786 to 68,179,156.
+`script/04_ReplayHistory.s.sol` (in the git history up to commit e081aee; v7 has no 60 s window to replay a day into) created a fresh pool on hook v6 with its own test tokens, then swapped it to each of 2,190 daily ETH/USDC closes (Nov 2020 to Oct 2026), one swap a day, in chunks of 150 steps. That is 2,204 transactions: 14 to set up, 2,190 swaps, every receipt successful, from block 68,172,786 to 68,179,156.
 
 | | Address |
 |---|---|

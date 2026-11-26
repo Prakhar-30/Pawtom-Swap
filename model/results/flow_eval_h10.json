@@ -1,0 +1,126 @@
+{
+  "horizon": 10,
+  "swaps": 30562,
+  "results": [
+    {
+      "mechanism": "flat 10 bps (reference)",
+      "toxic_bps": 10.000300306347093,
+      "benign_bps": 9.998504317458112,
+      "ratio": 1.0001796257552087,
+      "capture": 1.1848664167300895,
+      "recovered": 0.22121918380691027,
+      "killed_share": 0.8134679011012662,
+      "small_bps": 9.998067456439575,
+      "total_charge": 2816.079995699813,
+      "toxic_profit": 1269.624339943796,
+      "toxic_swaps": 13026,
+      "benign_swaps": 17536,
+      "toxic_volume": 1504290.0674769976,
+      "benign_volume": 1311940.9781590044
+    },
+    {
+      "mechanism": "Pawtom v6 (deployed)",
+      "toxic_bps": 4.873853621205605,
+      "benign_bps": 7.283216896729948,
+      "ratio": 0.6691896850406707,
+      "capture": 0.5774692058157099,
+      "recovered": 0.05398568549269765,
+      "killed_share": 0.2171582255740677,
+      "small_bps": 5.530858892638104,
+      "total_charge": 1688.6840292356464,
+      "toxic_profit": 1269.624339943796,
+      "toxic_swaps": 13026,
+      "benign_swaps": 17536,
+      "toxic_volume": 1504290.0674769976,
+      "benign_volume": 1311940.9781590044
+    },
+    {
+      "mechanism": "Pawtom v7 momentum only",
+      "toxic_bps": 1.1224857964715922,
+      "benign_bps": 0.9537268951727419,
+      "ratio": 1.176946778111237,
+      "capture": 0.1329955784079385,
+      "recovered": 0.11000160586053705,
+      "killed_share": 0.11170923619594385,
+      "small_bps": 1.083246976875725,
+      "total_charge": 293.97776302657,
+      "toxic_profit": 1269.624339943796,
+      "toxic_swaps": 13026,
+      "benign_swaps": 17536,
+      "toxic_volume": 1504290.0674769976,
+      "benign_volume": 1311940.9781590044
+    },
+    {
+      "mechanism": "Pawtom v7 (momentum + priority)",
+      "toxic_bps": 1.3562463207202504,
+      "benign_bps": 1.0868510797001605,
+      "ratio": 1.2478676665568667,
+      "capture": 0.16069224613337285,
+      "recovered": 0.13198567588664611,
+      "killed_share": 0.11901362642929098,
+      "small_bps": 1.1626090056583323,
+      "total_charge": 346.6072337926694,
+      "toxic_profit": 1269.624339943796,
+      "toxic_swaps": 13026,
+      "benign_swaps": 17536,
+      "toxic_volume": 1504290.0674769976,
+      "benign_volume": 1311940.9781590044
+    }
+  ],
+  "features": {
+    "benign": {
+      "vol": {
+        "median": 35.608121499999996,
+        "mean": 74.81415249538092,
+        "n": 17536
+      },
+      "prio_gwei": {
+        "median": 0.0007118925,
+        "mean": 0.008443167723312044,
+        "n": 17536
+      },
+      "txi": {
+        "median": 6.0,
+        "mean": 12.321852189781023,
+        "n": 17536
+      },
+      "first_in_block": {
+        "median": 1.0,
+        "mean": 0.5902714416058394,
+        "n": 17536
+      },
+      "move_bps": {
+        "median": 0.37378013272970634,
+        "mean": 0.935488715364163,
+        "n": 17536
+      }
+    },
+    "toxic": {
+      "vol": {
+        "median": 105.1725565,
+        "mean": 115.4836532686166,
+        "n": 13026
+      },
+      "prio_gwei": {
+        "median": 0.004351832,
+        "mean": 0.013887019640257946,
+        "n": 13026
+      },
+      "txi": {
+        "median": 3.0,
+        "mean": 7.819130968831567,
+        "n": 13026
+      },
+      "first_in_block": {
+        "median": 1.0,
+        "mean": 0.7891140795332412,
+        "n": 13026
+      },
+      "move_bps": {
+        "median": 1.4154396401266922,
+        "mean": 1.4751470064456613,
+        "n": 13026
+      }
+    }
+  }
+}

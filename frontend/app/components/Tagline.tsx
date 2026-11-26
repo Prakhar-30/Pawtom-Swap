@@ -5,7 +5,7 @@ import { CatActor } from "./art/CatActor";
 // they cross the middle of the screen. When the last word lights, the cat sitting beside it is measured:
 // the idea lands. Under reduced motion every word is simply at full ink.
 
-const LINES = ["Small moves pay the LP fee.", "Moves that drag the price away", "pay the LPs."];
+const LINES = ["Quiet trades pay the LP fee.", "Trades that chase the market", "pay the LPs."];
 
 export function Tagline() {
   const ref = useRef<HTMLParagraphElement>(null);

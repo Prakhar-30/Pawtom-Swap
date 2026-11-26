@@ -3,10 +3,9 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useAccount } from "wagmi";
 import { notify } from "../../lib/notify";
 import type { Token } from "../../lib/contracts";
-import type { PoolSnapshot } from "../../lib/chain";
+import { displayMoveBps, measurementStatus, type PoolSnapshot } from "../../lib/chain";
 import { BPS } from "../../lib/pawtom-math";
 import { formatAmount, formatBalance, rateBps, type Quote } from "../../lib/quote";
-import { Link } from "react-router";
 import { TokenIcon } from "../TokenIcon";
 import { useBalances } from "../wallet/AccountButton";
 
@@ -31,15 +30,17 @@ type Props = {
   children?: ReactNode;
 };
 
-/** Auto slippage: a price-impact buffer, plus charge headroom when the window is due or closes within 5 s. */
-export function effectiveSlippage(s: Slippage, q: Quote | undefined, pool: PoolSnapshot | undefined, now: number) {
+/** Auto slippage: a price-impact buffer, plus the momentum cap as headroom (a swap that lands in a later block faces
+ *  that block's measurement, which can add up to the cap). */
+export function effectiveSlippage(s: Slippage, q: Quote | undefined, pool: PoolSnapshot | undefined) {
   if (s.mode === "custom") return s.pct / 100;
   const base = 0.005;
   if (!pool) return base;
-  const closesIn = pool.interval - (now - pool.lastCollapse);
-  const headroom = closesIn <= 5 ? pool.cap : 0;
-  return base + headroom + Math.min(0.02, (q?.impact ?? 0) * 0.5);
+  return base + pool.cap + Math.min(0.02, (q?.impact ?? 0) * 0.5);
 }
+
+/** A measured move for display, in bps of the USDC price, signed. */
+const fmtMove = (bps: number) => `${bps > 0 ? "up" : "down"} ${Math.abs(bps).toFixed(1)} bps`;
 
 function useHotkeys(map: Record<string, () => void>) {
   const ref = useRef(map);
@@ -116,8 +117,8 @@ function SettingsPopover({ slippage, onSlippage }: { slippage: Slippage; onSlipp
             </label>
           </div>
           <p className="popover-note">
-            Auto covers price impact, and adds room for the charge when the window is about to reset, because the
-            charge is re-measured if another swap lands first.
+            Auto covers price impact, plus room for the 2 bps momentum cap: if your swap lands in a later block, it faces
+            that block's measurement.
           </p>
         </Popover.Content>
       </Popover.Portal>
@@ -127,20 +128,12 @@ function SettingsPopover({ slippage, onSlippage }: { slippage: Slippage; onSlipp
 
 export function SwapCard(props: Props) {
   const { pool, now, tokenIn, tokenOut, exactIn, text, quote, quoting, quoteError, quoteAge, slippage } = props;
-  const [details, setDetails] = useState(false);
   useHotkeys({ f: props.onFlip });
 
   const payText = exactIn ? text : quote ? formatAmount(quote.amountIn, tokenIn.decimals) : "";
   const getText = !exactIn ? text : quote ? formatAmount(quote.amountOut, tokenOut.decimals) : "";
-  const slip = effectiveSlippage(slippage, quote, pool, now);
-  const minOut = quote ? (quote.amountOut * BigInt(Math.round((1 - slip) * 1e6))) / 1_000_000n : 0n;
-  const maxIn = quote ? (quote.amountIn * BigInt(Math.round((1 + slip) * 1e6))) / 1_000_000n : 0n;
-  const chargeToken = exactIn ? tokenOut : tokenIn;
   const price = quote ? Number(quote.amountOut) / 10 ** tokenOut.decimals / (Number(quote.amountIn) / 10 ** tokenIn.decimals) : null;
-  const elapsed = pool ? now - pool.lastCollapse : 0;
-  const due = pool ? elapsed >= pool.interval : false;
-  const fromMuBps = quote ? (quote.u0 - quote.mu) / BPS : 0;
-  const startsOutside = !!pool && Math.abs(fromMuBps) > pool.z / BPS;
+  const ms = pool ? measurementStatus(pool, now) : null;
   const { isConnected } = useAccount();
   const balances = useBalances();
   const balOf = (t: Token) => (t.symbol === "USDC" ? balances.usdc : balances.weth);
@@ -242,7 +235,7 @@ export function SwapCard(props: Props) {
         <div className="row" data-charged={quote && quote.rate > 0 ? true : undefined}>
           <dt>Pawtom charge</dt>
           <dd className="num">
-            {quote ? (quote.rate > 0 ? `${(rateBps(quote.rate) / 100).toFixed(2)}% to LPs` : "None, inside the free zone") : "—"}
+            {quote ? (quote.rate > 0 ? `${(rateBps(quote.rate) / 100).toFixed(3)}% to LPs` : quote.withMove ? "None, the move is inside the free zone" : quote.delta !== 0 && ms?.fresh ? "None, against the last move" : "None, no recent move") : "—"}
           </dd>
         </div>
         {quote && quote.impact >= 0.01 ? (
@@ -255,12 +248,12 @@ export function SwapCard(props: Props) {
 
       {props.children}
 
-      <p className="window-line" data-due={due || undefined}>
-        {!pool
-          ? "Reading the window…"
-          : due
-            ? "The next swap re-measures the price first."
-            : `Price measured ${Math.floor(elapsed)} s ago; re-measured in ${Math.max(0, Math.ceil(pool.interval - elapsed))} s.`}
+      <p className="window-line" data-due={ms?.fresh || undefined}>
+        {!pool || !ms
+          ? "Reading the last measured move…"
+          : ms.fresh
+            ? `The last block moved the price ${fmtMove(displayMoveBps(pool.delta))}. Swaps that continue it pay up to ${(pool.cap / BPS).toFixed(0)} bps; swaps against it pay only the LP fee.`
+            : "No recent move to continue: every swap pays only the LP fee."}
       </p>
     </section>
   );
