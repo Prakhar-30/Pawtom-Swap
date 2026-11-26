@@ -35,6 +35,9 @@ SWAP_TOPIC = "0x40e9cecb9f5f1f1c5b9c97dec2917b7ee92e57ba5563708daca94dd84ad7112f
 CHAINS = {
     "unichain": {"rpc": "https://mainnet.unichain.org", "pool_manager": "0x1F98400000000000000000000000000000000004",
                  "block_time": 1},
+    # 12 s slots, but a missed slot shifts every later block: timestamps are read per block, not interpolated.
+    "ethereum": {"rpc": "https://ethereum-rpc.publicnode.com", "pool_manager": "0x000000000004444c5dc75cB358380D2e3dE08A90",
+                 "block_time": 12, "chunk": 500},
 }
 
 # The pools. `base` is the side priced against the quote (fair value = Binance <symbol> close); `eth` is the side that
@@ -57,6 +60,13 @@ POOLS = {
     "unichain-ethwbtc-5": dict(chain="unichain", pool_id="0x51f9d63dda41107d6513047f7ed18133346ce4f3f4c4faf899151d8939b3496e",
                                dec=(18, 8), base=0, eth=0, symbol="ETHBTC", quote_usd="BTCUSDT", fee=0.0005,
                                label="ETH/WBTC 5 bps (Unichain)"),
+    # Uniswap Labs' VolatilePair hook (hooklist: VolatilePairHook, 0x000022Ec4eBD6b12294396E852E4C3876b253Cc0): a dynamic
+    # LP fee set by trade direction from recent price moves. Native ETH / USDC, tick spacing 4. The Swap event's fee
+    # field is the fee each swap actually paid.
+    "ethereum-volatilepair-ethusdc": dict(chain="ethereum",
+                                          pool_id="0x98316e8405502774a5d0a0761276b5d26505a8195c1905169864008d5e7a3eea",
+                                          dec=(18, 6), base=0, eth=0, symbol="ETHUSDC", fee=0.0005,
+                                          label="ETH/USDC VolatilePair (Ethereum)"),
     "unichain-ethusdt0-5": dict(chain="unichain", pool_id="0x04b7dd024db64cfbe325191c818266e4776918cd9eaf021c26949a859e654b16",
                                 dec=(18, 6), base=0, eth=0, symbol="ETHUSDT", fee=0.0005,
                                 label="ETH/USDT0 5 bps (Unichain)"),
@@ -80,6 +90,8 @@ DATASETS = {
     "unichain-usdchype-nov19": dict(pool="unichain-usdchype-5", days=days("2026-11-19", "2026-11-25"), role="oos"),
     "unichain-ethwbtc-nov19": dict(pool="unichain-ethwbtc-5", days=days("2026-11-19", "2026-11-25"), role="oos"),
     "unichain-ethusdt0-nov19": dict(pool="unichain-ethusdt0-5", days=days("2026-11-19", "2026-11-25"), role="oos"),
+    "ethereum-volatilepair-nov19": dict(pool="ethereum-volatilepair-ethusdc", days=days("2026-11-19", "2026-11-25"),
+                                        role="competitor"),
 }
 
 
@@ -167,7 +179,7 @@ def fetch_swaps(s, workers=3):
         return anchor_t[a] + (block - a) * s["block_time"]
 
     def chunk(lo):
-        hi = min(lo + 999, b1)
+        hi = min(lo + step - 1, b1)
         logs = rpc(url, "eth_getLogs", [{"fromBlock": hex(lo), "toBlock": hex(hi), "address": s["pool_manager"],
                                          "topics": [SWAP_TOPIC, s["pool_id"]]}])
         out = []
@@ -179,14 +191,23 @@ def fetch_swaps(s, workers=3):
         return out
 
     rows = []
-    starts = list(range(b0, b1 + 1, 1000))
+    step = s.get("chunk", 1000)
+    starts = list(range(b0, b1 + 1, step))
     with cf.ThreadPoolExecutor(workers) as ex:
         for n, part in enumerate(ex.map(chunk, starts), 1):
             rows.extend(part)
             if n % 50 == 0 or n == len(starts):
-                print(f"\r{s['name']}: blocks {n * 1000:>8}/{b1 - b0 + 1}, swaps {len(rows)}", end="", flush=True)
+                print(f"\r{s['name']}: blocks {n * step:>8}/{b1 - b0 + 1}, swaps {len(rows)}", end="", flush=True)
     print()
     rows.sort()
+    if s["block_time"] != 1:
+        exact = {}
+        blocks = sorted({r[0] for r in rows})
+        for k in range(0, len(blocks), 10):
+            part = blocks[k:k + 10]
+            for b, blk in zip(part, rpc_batch(url, [("eth_getBlockByNumber", [hex(b), False]) for b in part])):
+                exact[b] = int(blk["timestamp"], 16)
+        ts = exact.__getitem__
     # timestamps after the parallel fetch, so anchors are fetched once
     with open(path + ".tmp", "w", newline="") as f:
         w = csv.writer(f)
@@ -194,7 +215,7 @@ def fetch_swaps(s, workers=3):
             w.writerow([r[0], r[1], ts(r[0]), *r[2:]])
     os.replace(path + ".tmp", path)
     # Check the 1 s block-time assumption against real timestamps at the span's ends.
-    for b in (b0, b1):
+    for b in ((b0, b1) if s["block_time"] == 1 else ()):
         real = int(rpc(url, "eth_getBlockByNumber", [hex(b), False])["timestamp"], 16)
         assert real == ts(b), f"block time drift at {b}: {real} vs {ts(b)}"
     json.dump({"first_block": b0, "last_block": b1, "swaps": len(rows)}, open(os.path.join(s["dir"], "span.json"), "w"))

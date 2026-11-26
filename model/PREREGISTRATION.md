@@ -144,3 +144,28 @@ weak point is the same as v7's, ETH/WBTC, where it is worse (10 s ratio 0.93 aga
 recovery while passing, so per-pool calibration belongs in the product. In every step the tuning chose the
 strongest priority charge in the grid, which is what v8 adopts; the momentum parameters it chose did not settle
 (dead zone 0 or 0.5 bps, cap 2 or 3 bps, width 1.1 or 1.6 σ), so v8 keeps the momentum defaults.
+
+## Amendment 4 (2026-11-26, before fetching any of its swaps): Uniswap's VolatilePair on its own flow
+
+Uniswap Labs' VolatilePair hook (Uniswap hooklist: `VolatilePairHook`, `0x000022Ec4eBD6b12294396E852E4C3876b253Cc0`)
+runs the Ethereum mainnet ETH/USDC v4 pool `0x98316e84…3eea` (native ETH/USDC, dynamic fee, tick spacing 4). It sets a
+directional LP fee from recent price moves; its formula is not published, but every swap's `Swap` event carries the
+fee it actually paid. Dataset `ethereum-volatilepair-nov19`, Nov 19–25, the same week as Pawtom's last unseen week.
+
+**What is compared, on the same swaps and the same judge:**
+
+1. **VolatilePair as deployed**: each swap's actual LP fee, as its charge rate.
+2. **Its directional part**: the fee minus the lowest fee it charged that week (its floor), which a flat pool would not
+   charge.
+3. **Pawtom v8 on the same flow**: v8's charges (momentum + priority rate, frozen defaults, σ0 from the rule on the
+   week before), on top of a flat fee equal to VolatilePair's floor.
+
+Reported for each: informed ÷ uninformed at 0, 10 and 60 s with 90% hour-block intervals, AUC, recovered, priced out,
+and the charge on swaps under $1k. **Reading:** the directional parts (2 and 3's charges) are compared at 10 s; one
+"targets better" only if its ratio's interval lies wholly above the other's ratio, otherwise they are reported as
+comparable.
+
+**Caveats, fixed now:** the flow was shaped by VolatilePair's own fees (static re-pricing cannot show how it would
+have changed under Pawtom); Ethereum blocks are 12 s and built through MEV-Boost, so the priority fee does not set
+order the way it does on Unichain, and the priority part is also reported separately; VolatilePair is upgradeable,
+so its behaviour may change after this week.
