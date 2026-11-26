@@ -37,7 +37,8 @@ CHAINS = {
                  "block_time": 1},
     # 12 s slots, but a missed slot shifts every later block: timestamps are read per block, not interpolated.
     "ethereum": {"rpc": "https://ethereum-rpc.publicnode.com", "pool_manager": "0x000000000004444c5dc75cB358380D2e3dE08A90",
-                 "block_time": 12, "chunk": 500},
+                 "block_time": 12, "chunk": 500, "workers": 1,
+                 "log_window": 9_900},  # this public node serves eth_getLogs for only the last ~10,000 blocks
 }
 
 # The pools. `base` is the side priced against the quote (fair value = Binance <symbol> close); `eth` is the side that
@@ -92,6 +93,8 @@ DATASETS = {
     "unichain-ethusdt0-nov19": dict(pool="unichain-ethusdt0-5", days=days("2026-11-19", "2026-11-25"), role="oos"),
     "ethereum-volatilepair-nov19": dict(pool="ethereum-volatilepair-ethusdc", days=days("2026-11-19", "2026-11-25"),
                                         role="competitor"),
+    # PREREGISTRATION.md amendment 4a: what the RPC's log window covers of Nov 25.
+    "ethereum-volatilepair-nov25": dict(pool="ethereum-volatilepair-ethusdc", days=["2026-11-25"], role="competitor"),
 }
 
 
@@ -110,7 +113,7 @@ def rpc(url, method, params, retries=7):
     body = json.dumps({"jsonrpc": "2.0", "id": 1, "method": method, "params": params}).encode()
     for i in range(retries):
         try:
-            req = urllib.request.Request(url, body, {"content-type": "application/json"})
+            req = urllib.request.Request(url, body, {"content-type": "application/json", "user-agent": "pawtom-flow-data/1"})
             with urllib.request.urlopen(req, timeout=90) as r:
                 out = json.load(r)
             if "error" in out:
@@ -126,7 +129,7 @@ def rpc_batch(url, calls, retries=8):
     body = json.dumps([{"jsonrpc": "2.0", "id": i, "method": m, "params": p} for i, (m, p) in enumerate(calls)])
     for i in range(retries):
         try:
-            req = urllib.request.Request(url, body.encode(), {"content-type": "application/json"})
+            req = urllib.request.Request(url, body.encode(), {"content-type": "application/json", "user-agent": "pawtom-flow-data/1"})
             with urllib.request.urlopen(req, timeout=120) as r:
                 out = json.load(r)
             res = {o["id"]: o.get("result") for o in out}
@@ -142,7 +145,7 @@ def rpc_batch(url, calls, retries=8):
 def block_at(url, ts):
     """The first block with timestamp >= ts (binary search)."""
     head = int(rpc(url, "eth_blockNumber", []), 16)
-    lo, hi = 1, head
+    lo, hi = max(1, head - 4_000_000), head  # public nodes prune old history; 4M blocks is >46 days even at 1 s
     while lo < hi:
         mid = (lo + hi) // 2
         t = int(rpc(url, "eth_getBlockByNumber", [hex(mid), False])["timestamp"], 16)
@@ -160,7 +163,8 @@ def signed(word):
 
 # ------------------------------------------------------------------------------------------------------------ swaps
 
-def fetch_swaps(s, workers=3):
+def fetch_swaps(s, workers=None):
+    workers = workers or s.get("workers", 3)
     path = os.path.join(s["dir"], "swaps.csv")
     if os.path.exists(path):
         print(f"{s['name']}: swaps cached")
@@ -170,6 +174,8 @@ def fetch_swaps(s, workers=3):
     t0 = int(dt.datetime.fromisoformat(s["days"][0] + "T00:00:00+00:00").timestamp())
     t1 = int(dt.datetime.fromisoformat(s["days"][-1] + "T00:00:00+00:00").timestamp()) + 86400
     b0, b1 = block_at(url, t0), block_at(url, t1) - 1
+    if s.get("log_window"):  # the node's log history is limited: start where it begins, and record that
+        b0 = max(b0, int(rpc(url, "eth_blockNumber", []), 16) - s["log_window"])
     anchor_t = {}
 
     def ts(block):  # blocks are block_time apart; anchor every 3,600 blocks and check the anchors agree
@@ -218,7 +224,9 @@ def fetch_swaps(s, workers=3):
     for b in ((b0, b1) if s["block_time"] == 1 else ()):
         real = int(rpc(url, "eth_getBlockByNumber", [hex(b), False])["timestamp"], 16)
         assert real == ts(b), f"block time drift at {b}: {real} vs {ts(b)}"
-    json.dump({"first_block": b0, "last_block": b1, "swaps": len(rows)}, open(os.path.join(s["dir"], "span.json"), "w"))
+    json.dump({"first_block": b0, "last_block": b1, "swaps": len(rows),
+               "first_time": ts(rows[0][0]) if rows else None, "last_time": ts(rows[-1][0]) if rows else None},
+              open(os.path.join(s["dir"], "span.json"), "w"))
 
 
 # ------------------------------------------------------------------------------------------------- tx metadata

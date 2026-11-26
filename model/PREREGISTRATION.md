@@ -169,3 +169,10 @@ comparable.
 have changed under Pawtom); Ethereum blocks are 12 s and built through MEV-Boost, so the priority fee does not set
 order the way it does on Unichain, and the priority part is also reported separately; VolatilePair is upgradeable,
 so its behaviour may change after this week.
+
+**Amendment 4a (2026-11-26, before fetching any of its swaps).** The only Ethereum RPC this environment can reach
+(`ethereum-rpc.publicnode.com`) serves `eth_getLogs` for about the last 10,000 blocks (~33 hours), so Nov 19–25 cannot
+be fetched. The comparison runs instead on what that window covers of the last full day with reference prices
+(Nov 25, from about 02:40 UTC to its end), dataset `ethereum-volatilepair-nov25`. Everything else in amendment 4 is
+unchanged. A day is a small sample; intervals are reported and the result is labelled as one day. The full week needs
+an archive RPC.
