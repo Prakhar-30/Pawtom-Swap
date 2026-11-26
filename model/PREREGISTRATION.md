@@ -79,3 +79,16 @@ pool falls below $1M in the span itself, it is reported and marked ineligible.
 in the script: among sets with ratio ≥ 1 at 0, 10 and 60 s, small swaps ≤ 1.5 bps and ≤ 15% priced out at 10 s, take
 the one that recovers the most at 10 s. **Reading:** if the tuned sets beat the defaults on the following week by more
 than 2 points of recovery while still passing, per-pool tuning belongs in the product; otherwise the defaults stay.
+
+## Amendment 3 (2026-11-26, before judging any out-of-sample ETH week): the v8 candidate
+
+On the dev span only, a priority charge set as a **rate of the output per gwei of tip above the floor** beat the
+deployed ETH-priced charge on every metric (10 s ratio 1.43 vs 1.25, recovered 16.0% vs 13.2%, priced out 12.7% vs
+11.9%, small swaps 1.17 vs 1.16 bps), and it needs no ETH side, so it works on every pool. It applies to every swap
+(no once-per-transaction flag, which a rate would turn into a loophole: a dust swap first, then the real one).
+
+**v8 candidate, frozen now:** v7's momentum charge unchanged; priority rate = min(0.1%, 10 bps × (tip − 0.1 gwei) /
+1 gwei) of the output, on every swap. It is judged with the same criteria, next to frozen v7, on: the three
+out-of-sample ETH/USDC weeks, ETH/WBTC and ETH/USDT0 (Nov 19–25), and HYPE/USDC (Nov 19–25, whose transaction
+metadata is fetched for this). It replaces v7 in the hook only if it passes every criterion v7 passes and beats v7's
+pooled 10 s recovery on the out-of-sample ETH/USDC weeks.
