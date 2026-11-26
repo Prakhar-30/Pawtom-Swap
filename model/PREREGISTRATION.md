@@ -71,3 +71,11 @@ fetched:
 σ0 for each comes from the fixed rule on the seven days before the span. The criteria are the ones above: for the
 two pools with an ETH side, criteria 1, 3, 4 and 5 on their week; for HYPE/USDC, criteria 1 (at 10 s), 3 and 4. If a
 pool falls below $1M in the span itself, it is reported and marked ineligible.
+
+## Amendment 2 (2026-11-26, before running it): walk-forward
+
+[`walk_forward.py`](walk_forward.py) tunes v7 on each ETH/USDC span and tests the chosen set on the next one
+(Nov 1–7 → Nov 8–14 → Nov 15–18 → Nov 19–25), next to the frozen defaults. The grid and the selection rule are fixed
+in the script: among sets with ratio ≥ 1 at 0, 10 and 60 s, small swaps ≤ 1.5 bps and ≤ 15% priced out at 10 s, take
+the one that recovers the most at 10 s. **Reading:** if the tuned sets beat the defaults on the following week by more
+than 2 points of recovery while still passing, per-pool tuning belongs in the product; otherwise the defaults stay.
