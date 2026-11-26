@@ -29,7 +29,7 @@ abstract contract PawtomFixture is BaseTest {
     using StateLibrary for IPoolManager;
 
     // ETH/USDC 5 bps class on L2 timing (script/base/PawtomConfig.sol ethUsdc5bps): f0 = 4.5 bps, momentum cap 2
-    // bps, w = 1.1 sigma, z = 0.111 f0, 60 s measurement lifetime; priority 300,000 x (bid - 0.1 gwei), cap 1%.
+    // bps, w = 1.1 sigma, z = 0.111 f0, 60 s measurement lifetime; priority 300,000 x (bid - 0.1 gwei), cap 0.1%.
     // Currency1 plays ETH for the priority charge. Must match V7_DEFAULTS in model/pawtom_model.py.
     uint24 constant FEE = 450;
     int24 constant TICK_SPACING = 10;
@@ -37,7 +37,7 @@ abstract contract PawtomFixture is BaseTest {
     uint32 constant GAP = 60;
     uint64 constant ALPHA = 83333333333333; // 0.005 per minute, per second
     uint24 constant CAP = 200;
-    uint24 constant PCAP = 10000;
+    uint24 constant PCAP = 1000;
     uint64 constant FLOOR = 0.1 gwei;
     uint64 constant PK = 300_000;
 

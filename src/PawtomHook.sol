@@ -286,13 +286,11 @@ contract PawtomHook is BaseHook {
             sigma[id] = sig;
             emit Measured(id, delta, sig);
         }
+        // Held charges go to LPs at the first block that starts with liquidity in range.
+        bool donateHeld = liquid && s.flags & HAS_ACCRUED != 0;
         uint8 flags = s.flags & CUSTOM_PARAMS;
-        if (s.flags & HAS_ACCRUED != 0) {
-            // Held charges go to LPs at the first block that starts with liquidity in range.
-            if (liquid) _donateAccrued(key, id);
-            else flags |= HAS_ACCRUED;
-        }
-        if (!liquid) flags |= UNBACKED;
+        if (!liquid) flags |= UNBACKED | (s.flags & HAS_ACCRUED);
+        // Effects before interactions (PWT-17): the state is final before the PoolManager is called.
         // forge-lint: disable-next-line(unsafe-typecast)
         _state[id] = State({
             blockNumber: uint32(block.number),
@@ -303,6 +301,7 @@ contract PawtomHook is BaseHook {
             delta: delta,
             flags: flags
         });
+        if (donateHeld) _donateAccrued(key, id);
     }
 
     /// @dev sigma^2 <- clamp(keep * sigma^2 + (1 - keep) * min(delta^2 / dt, 16 sigma^2)), keep = (1 - alpha)^dt.

@@ -22,13 +22,13 @@ library PawtomConfig {
 
     /// @notice ETH/USDC 5 bps class, chosen on 30,562 real Unichain ETH/USDC swaps against Binance's one-second
     ///         price (model/flow_eval.py): momentum cap 2 bps, w = 1.1 sigma, dead zone 0.111 x fee (0.5 bps), a
-    ///         block's move counts for 60 s; priority charge 300,000 x (priority fee - 0.1 gwei) wei, capped at 1%.
+    ///         block's move counts for 60 s; priority charge 300,000 x (priority fee - 0.1 gwei) wei, capped at 0.1%.
     /// @param ethCurrency the pool's ETH or WETH currency: 0 or 1 (native ETH is always currency0).
     function ethUsdc5bps(uint8 ethCurrency) internal pure returns (PawtomHook.Params memory) {
         uint64 sigma0 = 90369611411506; // 7 bps per minute = 0.0007 / sqrt(60) per second
         return PawtomHook.Params({
             capPips: 200,
-            priorityCapPips: 10000,
+            priorityCapPips: 1000,
             kW: 1.1e18,
             kZ: 0.111e18,
             alpha: 83333333333333, // 0.005 per minute

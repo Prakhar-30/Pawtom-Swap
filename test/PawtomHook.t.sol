@@ -145,7 +145,7 @@ contract PawtomHookTest is PawtomFixture {
             bad[i] = defaultParams();
         }
         bad[0].capPips = 0;
-        bad[1].capPips = 990_000; // cap + priority cap + fee >= 100%
+        bad[1].capPips = 998_600; // cap + priority cap (1000) + fee (450) >= 100%
         bad[2].kW = 0;
         bad[3].alpha = 1e18 + 1;
         bad[4].sigmaMin = 1e9 - 1;
@@ -343,7 +343,7 @@ contract PawtomHookTest is PawtomFixture {
         vm.fee(1 gwei);
         vm.txGasPrice(1_000_000 gwei); // an absurd tip
         (,, uint256 p, uint256 plainOut) = _both(true, RETAIL);
-        assertEq(p, plainOut * PCAP / 1e6, "1% of the output");
+        assertEq(p, plainOut * PCAP / 1e6, "0.1% of the output");
     }
 
     function test_priority_gasPriceBelowBaseFeeIsNotABid() public {

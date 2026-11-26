@@ -18,7 +18,7 @@ Reported per mechanism, on a static re-pricing of the observed flow:
 - the share of toxic flow's profit the charge recovers for LPs (capture);
 - the charge paid by small swaps (< $1k), the closest proxy for retail.
 
-Usage: python3 model/flow_eval.py [--horizon 10]
+Usage: python3 model/flow_eval.py [--horizon 10]   (writes model/results/flow_eval_h<horizon>.json)
 """
 import argparse
 import bisect
@@ -34,7 +34,7 @@ from collections import defaultdict
 HERE = os.path.dirname(os.path.abspath(__file__))
 SWAPS = os.path.join(HERE, "data", "unichain_ethusdc_swaps.csv")
 META = os.path.join(HERE, "data", "unichain_tx_meta.csv")
-OUT = os.path.join(HERE, "results", "flow_eval.json")
+OUT = os.path.join(HERE, "results", "flow_eval_h{horizon}.json")
 DAYS = ["2026-11-15", "2026-11-16", "2026-11-17", "2026-11-18"]
 HORIZONS = (0, 2, 10, 60)
 
@@ -266,7 +266,7 @@ def main():
               f"small {r['small_bps']:5.2f} bps")
     out = {"horizon": a.horizon, "swaps": len(swaps), "results": results, "features": describe(swaps, a.horizon)}
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
-    json.dump(out, open(OUT, "w"), indent=2)
+    json.dump(out, open(OUT.format(horizon=a.horizon), "w"), indent=2)
 
 
 if __name__ == "__main__":

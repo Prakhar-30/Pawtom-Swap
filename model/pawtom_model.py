@@ -186,7 +186,7 @@ class PawtomV7:
 # ETH/USDC defaults for v7 (script/base/PawtomConfig.sol): 4.5 bps pool fee.
 V7_DEFAULTS = dict(fee=0.00045, cap_m=0.0002, k_w=1.1, k_z=0.111, gap=60, sigma0=0.0007 / math.sqrt(60.0),
                    sigma_min=0.0007 / math.sqrt(60.0) / 3, sigma_max=0.0007 / math.sqrt(60.0) * 3, alpha=0.005 / 60,
-                   floor=1e8, k_p=3e5, cap_p=0.01)
+                   floor=1e8, k_p=3e5, cap_p=0.001)
 
 
 class PawtomV7Pool:
