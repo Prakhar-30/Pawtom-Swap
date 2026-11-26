@@ -4,7 +4,7 @@ import { ADDR, MAIN_POOL, hookAbi, poolId, poolManagerAbi } from "./contracts";
 import { displayPrice, logPriceFromSqrt } from "./chain";
 import { assertFresh, CHAIN_ID, getAll, readIndex, supabaseEnabled } from "./supabase";
 
-// Platform analytics for the main Pawtom pool (hook v7). Read from the Supabase index when it is configured and
+// Platform analytics for the main Pawtom pool (hook v8). Read from the Supabase index when it is configured and
 // current; else rebuilt in the browser from the pool's full on-chain history (Blockscout's getLogs has no 1,000-block
 // cap). Both paths apply the indexer's rules: each swap's charge comes from the hook's Charged event that follows it
 // in its transaction, and its direction is with or against the measurement made at its block's first swap.

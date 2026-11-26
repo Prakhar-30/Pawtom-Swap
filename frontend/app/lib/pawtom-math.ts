@@ -1,4 +1,4 @@
-// The v7 momentum charge, as the hook computes it (MECHANISM.md), ported from model/pawtom_model.py.
+// The momentum charge (v7 and v8), as the hook computes it (MECHANISM.md), ported from model/pawtom_model.py.
 // All quantities are plain floats: log-prices u = ln P, moves and widths in log-price units (1 bp = 1e-4).
 
 /** K(x) = 1 - exp(-x^2 / 2w^2) for x > 0: how much of the cap a measured move beyond the dead zone earns. */
