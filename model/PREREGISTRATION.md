@@ -176,3 +176,24 @@ be fetched. The comparison runs instead on what that window covers of the last f
 (Nov 25, from about 02:40 UTC to its end), dataset `ethereum-volatilepair-nov25`. Everything else in amendment 4 is
 unchanged. A day is a small sample; intervals are reported and the result is labelled as one day. The full week needs
 an archive RPC.
+
+### VolatilePair on its own flow (amendments 4 and 4a)
+
+Ethereum ETH/USDC VolatilePair pool, Nov 25 02:49–23:58 UTC (the RPC's log window), 1,657 swaps with markouts. The
+lowest fee VolatilePair charged in the span was 0, so its part above its floor is its whole fee (560 distinct fees,
+0 to 68 bps; most often 8 bps).
+
+| 10 s markout | Ratio (90% interval) | AUC | Recovered | Priced out | Under $1k |
+|---|---:|---:|---:|---:|---:|
+| VolatilePair, actual fee (= above its floor) | **1.31 [1.07, 1.60]** | 0.551 | 29.7% | 44.9% | 5.34 bps |
+| Pawtom v8 on the same swaps | 0.46 [0.33, 0.63] | 0.401 | 9.5% | 8.6% | 1.55 bps |
+| Pawtom momentum only on the same swaps | 1.09 [0.94, 1.27] | 0.510 | 9.2% | 7.3% | 0.81 bps |
+
+At 0 s and 60 s: VolatilePair 1.36 and 1.27; Pawtom v8 0.38 and 0.65; momentum only 1.19 and 1.08.
+
+**Reading (rule of amendment 4):** VolatilePair's interval lies wholly above Pawtom v8's ratio: on this flow,
+**VolatilePair targets better**. Against Pawtom's momentum charge alone the intervals overlap: **comparable**. The
+priority signal fails here, as the caveat expected: Ethereum blocks are built through MEV-Boost, not ordered by
+priority fee, so a high tip does not mark informed flow. VolatilePair's fee is also far larger (it recovers 30% of
+informed profit but prices out 45% of arbitrage and charges small swaps 5.3 bps, against Pawtom's 9%, 9% and under
+1.6 bps). One day of flow, already shaped by VolatilePair's own fees: suggestive, not conclusive.

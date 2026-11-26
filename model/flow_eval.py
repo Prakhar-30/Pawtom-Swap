@@ -381,6 +381,14 @@ def mechanisms(ds, sigma0):
         out["Pawtom v7 (momentum + priority)"] = lambda: pawtom_v7(ds, **v7_params(ds, sigma0))
     if os.path.exists(ds.meta):
         out["Pawtom v8 candidate (priority rate)"] = lambda: pawtom_v8(ds, **v7_params(ds, sigma0, k_p=0.0))
+    if ds.spec["pool"] == "ethereum-volatilepair-ethusdc":
+        # PREREGISTRATION.md amendment 4: the fee each swap actually paid, and its part above the week's floor.
+        floor = min(s.lp_fee for s in load(ds))
+        out["VolatilePair, actual fee"] = lambda: (lambda s: s.lp_fee)
+        out["VolatilePair, above its floor"] = lambda: (lambda s: s.lp_fee - floor)
+        out["Pawtom v8 on VolatilePair's floor"] = lambda: (
+            lambda f=pawtom_v8(ds, **v7_params(ds, sigma0, k_p=0.0)): (lambda s: floor + f(s)))()
+        out["Pawtom v8, momentum only (no priority)"] = lambda: pawtom_v7(ds, **v7_params(ds, sigma0, k_p=0.0))
     return out
 
 
