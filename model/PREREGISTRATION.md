@@ -92,3 +92,55 @@ deployed ETH-priced charge on every metric (10 s ratio 1.43 vs 1.25, recovered 1
 out-of-sample ETH/USDC weeks, ETH/WBTC and ETH/USDT0 (Nov 19–25), and HYPE/USDC (Nov 19–25, whose transaction
 metadata is fetched for this). It replaces v7 in the hook only if it passes every criterion v7 passes and beats v7's
 pooled 10 s recovery on the out-of-sample ETH/USDC weeks.
+
+## Results (2026-11-26)
+
+Every number below is from [`flow_eval.py`](flow_eval.py) (per dataset, 500 hour-block bootstrap draws) and
+[`pooled.py`](pooled.py). Ratio = charge per dollar on informed flow ÷ on uninformed flow; ✓ = criterion met.
+
+### Frozen v7
+
+| Dataset | Volume | Ratio 0 / 10 / 60 s (10 s 90% interval) | Recovered @10 s | Priced out @10 s | Under $1k | Verdict |
+|---|---:|---|---:|---:|---:|---|
+| ETH/USDC Nov 1–7 | $7.2M | 1.29 / 1.21 / 1.14 [1.11, 1.34] ✓ | 11.4% ✓ | 7.9% ✓ | 0.76 bps ✓ | **pass** |
+| ETH/USDC Nov 8–14 | $8.1M | 1.40 / 1.33 / 1.24 [1.25, 1.41] ✓ | 11.6% ✓ | 9.5% ✓ | 1.19 bps ✓ | **pass** |
+| ETH/USDC Nov 19–25 | $12.7M | 1.27 / 1.19 / 1.18 [1.12, 1.28] ✓ | 9.6% ✓ | 8.2% ✓ | 0.96 bps ✓ | **pass** |
+| *Pooled, criterion 2* | $28.0M | 1.32 / **1.24 [1.19, 1.29]** / 1.19 ✓ | 10.6% | 8.5% | 0.97 bps | **pass** |
+| ETH/USDT0 Nov 19–25 | $1.7M | 1.09 / 1.10 / 1.09 [1.01, 1.18] ✓ | 8.7% ✓ | 7.4% ✓ | 1.11 bps ✓ | **pass** |
+| ETH/WBTC Nov 19–25 | $9.7M | 1.17 / 1.03 / **0.94** ✗ [0.84, 1.25] | 9.1% ✓ | 6.5% ✓ | 0.42 bps ✓ | **fail** (criterion 1 at 60 s) |
+| HYPE/USDC Nov 19–25 (momentum only) | $8.8M | 1.09 / 1.10 / 1.03 [1.00, 1.21] ✓ at 10 s | 2.8% | 4.0% ✓ | 0.65 bps ✓ | **pass**, weakly |
+| SOL/USDC Nov 19–25 | $0.08M | 1.34 / 1.23 / 1.11 [1.20, 1.26] | 8.6% | 8.5% | 0.85 bps | ineligible (one bot's dust flow) |
+| WBTC/USDT0 Nov 19–25 | $0.05M | 1.12 / 1.01 / 1.03 [0.96, 1.05] | 8.0% | 8.1% | 1.10 bps | ineligible (one bot's dust flow) |
+
+On ETH/WBTC, swaps tipping above 0.5 gwei are uninformed (markout −2 to −4 bps), the opposite of ETH/USDC: on a
+cross pair, high-tip transactions are often legs of multi-pool arbitrage whose leg in this pool is the one that pays.
+The priority signal is pool-dependent, so a pool's priority rate is a per-pool decision (`priorityRate`, 0 = off).
+
+### The v8 candidate (amendment 3)
+
+| Dataset | Ratio 0 / 10 / 60 s | Recovered @10 s | Priced out @10 s | Under $1k |
+|---|---|---:|---:|---:|
+| ETH/USDC Nov 1–7 | 1.39 / 1.31 / 1.20 | 12.8% | 8.6% | 0.75 bps |
+| ETH/USDC Nov 8–14 | 1.57 / 1.45 / 1.35 | 13.3% | 10.0% | 1.19 bps |
+| ETH/USDC Nov 19–25 | 1.58 / 1.52 / 1.47 | 13.6% | 9.1% | 0.96 bps |
+| *Pooled* | 1.54 / **1.45 [1.36, 1.56]** / 1.37 | **13.3%** [12.6, 14.3] | 9.2% | 0.97 bps |
+| ETH/USDT0 | 1.13 / 1.15 / 1.16 | 9.7% | 7.3% | 1.09 bps |
+| ETH/WBTC | 1.03 / **0.93** / 0.84 | 11.8% | 8.7% | 0.43 bps |
+| HYPE/USDC | 1.65 / 1.61 / 1.49 | 4.4% | 4.1% | 0.81 bps |
+
+**Decision (rule of amendment 3): v8 replaces v7.** v8 passes every criterion v7 passes on every eligible pool (on
+ETH/WBTC both fail criterion 1 and both pass 3, 4 and 5) and beats v7's pooled 10 s recovery, 13.3% to 10.6%. Its
+weak point is the same as v7's, ETH/WBTC, where it is worse (10 s ratio 0.93 against 1.03).
+
+### Walk-forward (amendment 2)
+
+| Train → test | Tuned on train, on test: ratio @10 s, recovered, small | Frozen v7 on test | Tuned passes |
+|---|---|---|---|
+| Nov 1–7 → Nov 8–14 | 1.44, 16.1%, 1.70 bps | 1.33, 11.6%, 1.19 bps | no (small swaps) |
+| Nov 8–14 → Nov 15–18 | 1.37, 15.9%, 1.35 bps | 1.25, 13.2%, 1.16 bps | yes |
+| Nov 15–18 → Nov 19–25 | 1.37, 13.3%, 1.19 bps | 1.19, 9.6%, 0.96 bps | yes |
+
+**Reading (rule of amendment 2):** in two of three steps the tuned set beats the defaults by more than 2 points of
+recovery while passing, so per-pool calibration belongs in the product. In every step the tuning chose the
+strongest priority charge in the grid, which is what v8 adopts; the momentum parameters it chose did not settle
+(dead zone 0 or 0.5 bps, cap 2 or 3 bps, width 1.1 or 1.6 σ), so v8 keeps the momentum defaults.

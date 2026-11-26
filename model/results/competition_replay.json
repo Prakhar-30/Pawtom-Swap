@@ -1,0 +1,113 @@
+{
+  "horizon": 10,
+  "results": [
+    {
+      "dataset": "unichain-ethusdc-nov01",
+      "test": "plain 5 bps",
+      "seeds": 8,
+      "mean_usd": -30.65,
+      "sd_usd": 126.91,
+      "min_usd": -122.61,
+      "max_usd": 122.61
+    },
+    {
+      "dataset": "unichain-ethusdc-nov01",
+      "test": "momentum only",
+      "seeds": 8,
+      "mean_usd": 183.81,
+      "sd_usd": 15.67,
+      "min_usd": 164.88,
+      "max_usd": 195.16
+    },
+    {
+      "dataset": "unichain-ethusdc-nov01",
+      "test": "priority only",
+      "seeds": 8,
+      "mean_usd": 72.33,
+      "sd_usd": 110.88,
+      "min_usd": -8.01,
+      "max_usd": 206.24
+    },
+    {
+      "dataset": "unichain-ethusdc-nov01",
+      "test": "Pawtom v8",
+      "seeds": 8,
+      "mean_usd": 250.39,
+      "sd_usd": 13.1,
+      "min_usd": 234.57,
+      "max_usd": 259.89
+    },
+    {
+      "dataset": "unichain-ethusdc-nov08",
+      "test": "plain 5 bps",
+      "seeds": 8,
+      "mean_usd": 13.67,
+      "sd_usd": 56.6,
+      "min_usd": -54.68,
+      "max_usd": 54.68
+    },
+    {
+      "dataset": "unichain-ethusdc-nov08",
+      "test": "momentum only",
+      "seeds": 8,
+      "mean_usd": -42.39,
+      "sd_usd": 3.55,
+      "min_usd": -44.96,
+      "max_usd": -38.1
+    },
+    {
+      "dataset": "unichain-ethusdc-nov08",
+      "test": "priority only",
+      "seeds": 8,
+      "mean_usd": 196.15,
+      "sd_usd": 62.62,
+      "min_usd": 120.53,
+      "max_usd": 241.52
+    },
+    {
+      "dataset": "unichain-ethusdc-nov08",
+      "test": "Pawtom v8",
+      "seeds": 8,
+      "mean_usd": 129.77,
+      "sd_usd": 7.11,
+      "min_usd": 124.62,
+      "max_usd": 138.36
+    },
+    {
+      "dataset": "unichain-ethusdc-nov19",
+      "test": "plain 5 bps",
+      "seeds": 8,
+      "mean_usd": -93.31,
+      "sd_usd": 386.35,
+      "min_usd": -373.25,
+      "max_usd": 373.25
+    },
+    {
+      "dataset": "unichain-ethusdc-nov19",
+      "test": "momentum only",
+      "seeds": 8,
+      "mean_usd": -646.41,
+      "sd_usd": 8.07,
+      "min_usd": -656.15,
+      "max_usd": -640.56
+    },
+    {
+      "dataset": "unichain-ethusdc-nov19",
+      "test": "priority only",
+      "seeds": 8,
+      "mean_usd": 203.05,
+      "sd_usd": 351.63,
+      "min_usd": -51.73,
+      "max_usd": 627.69
+    },
+    {
+      "dataset": "unichain-ethusdc-nov19",
+      "test": "Pawtom v8",
+      "seeds": 8,
+      "mean_usd": -334.73,
+      "sd_usd": 4.58,
+      "min_usd": -340.25,
+      "max_usd": -331.41
+    }
+  ]
+}
