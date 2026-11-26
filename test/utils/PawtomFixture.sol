@@ -20,6 +20,7 @@ import {EasyPosm} from "./libraries/EasyPosm.sol";
 import {BaseTest} from "./BaseTest.sol";
 
 import {PawtomHook} from "../../src/PawtomHook.sol";
+import {PawtomMath} from "../../src/libraries/PawtomMath.sol";
 
 /// @notice Shared setup: a Pawtom hook pool and a plain v4 pool with the same fee, price and liquidity.
 abstract contract PawtomFixture is BaseTest {
@@ -27,14 +28,18 @@ abstract contract PawtomFixture is BaseTest {
     using PoolIdLibrary for PoolKey;
     using StateLibrary for IPoolManager;
 
-    // ETH/USDC 5 bps class (section 3.5) on L2 timing: f0 = 4.5 bps, c = 40 bps, k_w = k_z = 1, fixed 60 s window.
-    // sigma0 = 7 bps per minute (the backtest's per-block sigma) = 0.0007 / sqrt(60) per second.
-    // Must match BASE_POOL in model/pawtom_model.py.
+    // ETH/USDC 5 bps class on L2 timing (script/base/PawtomConfig.sol ethUsdc5bps): f0 = 4.5 bps, momentum cap 2
+    // bps, w = 1.1 sigma, z = 0.111 f0, 60 s measurement lifetime; priority 300,000 x (bid - 0.1 gwei), cap 1%.
+    // Currency1 plays ETH for the priority charge. Must match V7_DEFAULTS in model/pawtom_model.py.
     uint24 constant FEE = 450;
     int24 constant TICK_SPACING = 10;
     uint64 constant SIGMA0 = 90369611411506; // 0.0007 / sqrt(60), 1e18
-    uint32 constant WINDOW = 60;
+    uint32 constant GAP = 60;
     uint64 constant ALPHA = 83333333333333; // 0.005 per minute, per second
+    uint24 constant CAP = 200;
+    uint24 constant PCAP = 10000;
+    uint64 constant FLOOR = 0.1 gwei;
+    uint64 constant PK = 300_000;
 
     bytes32 constant PM_DONATE_SIG = keccak256("Donate(bytes32,address,uint256,uint256)");
 
@@ -55,30 +60,25 @@ abstract contract PawtomFixture is BaseTest {
 
     function defaultParams() internal pure returns (PawtomHook.Params memory) {
         return PawtomHook.Params({
-            capPips: 4000,
-            kW: 1e18,
-            kZ: 1e18,
+            capPips: CAP,
+            priorityCapPips: PCAP,
+            kW: 1.1e18,
+            kZ: 0.111e18,
             alpha: ALPHA,
-            intervalMin: WINDOW,
-            intervalMax: WINDOW,
-            kT: 1.5e18,
+            gap: GAP,
             sigma0: SIGMA0,
             sigmaMin: SIGMA0 / 3,
-            sigmaMax: SIGMA0 * 3
+            sigmaMax: SIGMA0 * 3,
+            priorityFloor: FLOOR,
+            priorityK: PK,
+            ethCurrency: 1
         });
     }
 
-    /// @dev Same as defaultParams() but with an adaptive 12..300 s window (ADAPTIVE_POOL in the model).
-    function adaptiveParams() internal pure returns (PawtomHook.Params memory p) {
-        p = defaultParams();
-        p.intervalMin = 12;
-        p.intervalMax = 300;
-    }
-
-    /// @dev Move to the next block and past the current collapse window.
-    function nextWindow() internal {
+    /// @dev Move to the next block, `dt` seconds later.
+    function nextBlock(uint256 dt) internal {
         vm.roll(block.number + 1);
-        vm.warp(block.timestamp + WINDOW);
+        vm.warp(block.timestamp + dt);
     }
 
     function hookFlags() internal pure returns (uint160) {
@@ -169,68 +169,70 @@ abstract contract PawtomFixture is BaseTest {
         }
     }
 
-    /// @dev Exact-in swap on the hook pool, returning the collapse charge parsed from the hook's event.
+    /// @dev Exact-in swap on the hook pool, returning the charge as the hook's Charged event reports it.
     function chargedSwapExactIn(bool zeroForOne, uint256 amountIn)
         internal
-        returns (uint256 received, uint256 surcharge, uint256 avgK)
+        returns (uint256 received, uint256 momentum, uint256 priority)
     {
         vm.recordLogs();
         (, received) = swapExactIn(hookKey, zeroForOne, amountIn);
-        (surcharge, avgK) = _parseCharge(vm.getRecordedLogs());
+        (momentum, priority) = _parseCharge(vm.getRecordedLogs());
     }
 
     function chargedSwapExactOut(bool zeroForOne, uint256 amountOut)
         internal
-        returns (uint256 paid, uint256 surcharge, uint256 avgK)
+        returns (uint256 paid, uint256 momentum, uint256 priority)
     {
         vm.recordLogs();
         (paid,) = swapExactOut(hookKey, zeroForOne, amountOut);
-        (surcharge, avgK) = _parseCharge(vm.getRecordedLogs());
+        (momentum, priority) = _parseCharge(vm.getRecordedLogs());
     }
 
-    /// @dev The charge as an indexer sees it: the PoolManager's Donate events sent by the hook, plus charges held
-    ///      (ChargeHeld), minus donations of previously held charges (the hook's Donated). avgK is recovered from the
-    ///      charge and the unspecified amount in the PoolManager's Swap event: charge = ceil(cap * avgK * |unspec|).
-    function _parseCharge(Vm.Log[] memory logs) internal view returns (uint256 surcharge, uint256 avgK) {
+    /// @dev The charge from the hook's Charged event, checked against what an indexer sees: the PoolManager's Donate
+    ///      sent by the hook (or the hook's ChargeHeld when the swap left no liquidity in range).
+    function _parseCharge(Vm.Log[] memory logs) internal view returns (uint256 momentum, uint256 priority) {
+        uint256 donated;
         uint256 heldDonated;
-        int256 swap0;
-        int256 swap1;
-        bool in0;
-        bytes32 id;
         for (uint256 i; i < logs.length; i++) {
             Vm.Log memory l = logs[i];
             if (l.emitter == address(poolManager) && l.topics[0] == PM_DONATE_SIG) {
                 if (address(uint160(uint256(l.topics[2]))) != address(hook)) continue;
                 (uint256 a0, uint256 a1) = abi.decode(l.data, (uint256, uint256));
-                surcharge += a0 + a1;
-                in0 = a0 > 0;
-                id = l.topics[1];
+                donated += a0 + a1;
             } else if (l.emitter == address(hook) && l.topics[0] == PawtomHook.ChargeHeld.selector) {
                 (uint256 a0, uint256 a1) = abi.decode(l.data, (uint256, uint256));
-                surcharge += a0 + a1;
-                in0 = a0 > 0;
-                id = l.topics[1];
+                donated += a0 + a1;
             } else if (l.emitter == address(hook) && l.topics[0] == PawtomHook.Donated.selector) {
                 (uint256 a0, uint256 a1) = abi.decode(l.data, (uint256, uint256));
                 heldDonated += a0 + a1;
-            } else if (l.emitter == address(poolManager) && l.topics[0] == IPoolManager.Swap.selector) {
-                (swap0, swap1) = abi.decode(l.data, (int128, int128));
+            } else if (l.emitter == address(hook) && l.topics[0] == PawtomHook.Charged.selector) {
+                (, uint256 m, uint256 p) = abi.decode(l.data, (bool, uint256, uint256));
+                momentum += m;
+                priority += p;
             }
         }
-        surcharge -= heldDonated;
-        if (surcharge == 0) return (0, 0);
-        uint256 unspec = uint256(in0 ? (swap0 < 0 ? -swap0 : swap0) : (swap1 < 0 ? -swap1 : swap1));
-        (uint24 cap,,,,,,,,,) = hook.params(PoolId.wrap(id));
-        avgK = surcharge * 1e24 / (uint256(cap) * unspec);
-        if (avgK > 1e18) avgK = 1e18;
+        require(donated - heldDonated == momentum + priority, "fixture: Charged != donated");
     }
 
-    function hookState() internal view returns (uint40 lastCollapse, uint32 interval, int80 muC, uint104 sigma2) {
-        (lastCollapse, interval, muC, sigma2) = hook.state(hookId);
+    function hookState()
+        internal
+        view
+        returns (uint32 blockNumber, uint32 blockTime, uint32 prevTime, int80 uStart, int64 delta, uint256 sig)
+    {
+        return hook.state(hookId);
     }
 
     function currentU(PoolId id) internal view returns (int256) {
         (uint160 sqrtP,,,) = poolManager.getSlot0(id);
         return hook.logPrice(sqrtP);
+    }
+
+    /// @dev The momentum rate (1e18) the hook applies for a measured move `delta`, computed independently here.
+    function expectedRate(int256 delta, uint256 sig) internal pure returns (uint256) {
+        uint256 d = delta < 0 ? uint256(-delta) : uint256(delta);
+        uint256 z = uint256(0.111e18) * FEE / 1e6;
+        if (d <= z) return 0;
+        uint256 w = uint256(1.1e18) * sig / 1e18;
+        return uint256(CAP) * PawtomMath.kernel(d - z, w) / 1e6;
     }
 }

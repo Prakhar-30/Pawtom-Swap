@@ -38,7 +38,7 @@ contract PawtomForkUnichainSepoliaTest is PawtomFixture {
         assertEq(block.chainid, 1301, "not Unichain Sepolia");
         setUpPawtom(); // uses the canonical PoolManager / PositionManager / router on this chain
         quoter = new V4Quoter(poolManager);
-        nextWindow();
+        nextBlock(1);
     }
 
     function test_fork_usesCanonicalDeployment() public view {
@@ -46,44 +46,55 @@ contract PawtomForkUnichainSepoliaTest is PawtomFixture {
         assertEq(address(positionManager), 0xf969Aee60879C54bAAed9F3eD26147Db216Fd664);
     }
 
-    function test_fork_chargeQuoteAndRetail() public {
-        uint256 quoted;
-        (quoted,) = quoter.quoteExactInputSingle(
+    function test_fork_continuationChargedQuotedAndAgainstFree() public {
+        swapExactIn(hookKey, false, ARB);
+        swapExactIn(plainKey, false, ARB);
+        nextBlock(1);
+        (uint256 quoted,) = quoter.quoteExactInputSingle(
             IV4Quoter.QuoteExactSingleParams({
                 poolKey: hookKey, zeroForOne: false, exactAmount: uint128(ARB), hookData: ""
             })
         );
-        (uint256 hookOut, uint256 charge, uint256 avgK) = chargedSwapExactIn(false, ARB);
+        (uint256 hookOut, uint256 momentum,) = chargedSwapExactIn(false, ARB);
         (, uint256 plainOut) = swapExactIn(plainKey, false, ARB);
         assertEq(quoted, hookOut, "quote == settlement");
-        assertEq(hookOut + charge, plainOut, "charge is the only difference to a plain pool");
-        assertApproxEqAbs(avgK, 0.63e18, 0.02e18, "worked example: avgK ~ 0.63 at +35.5 bps");
+        assertGt(momentum, 0, "continues the measured move");
+        assertEq(hookOut + momentum, plainOut, "the charge is the only difference to a plain pool");
 
-        (, uint256 retailCharge,) = chargedSwapExactIn(true, 10e18);
-        assertEq(retailCharge, 0, "back toward mu_c: base fee only");
+        nextBlock(1);
+        (, uint256 m2, uint256 p2) = chargedSwapExactIn(true, 10e18);
+        assertEq(m2 + p2, 0, "against the measured move: LP fee only");
     }
 
     function test_fork_gasOverhead() public {
-        swapExactIn(hookKey, false, ARB);
-        swapExactIn(plainKey, false, ARB);
-        nextWindow();
+        // Warm both pools in both directions so every fee-growth slot is non-zero, as on a live pool.
+        for (uint256 i; i < 2; i++) {
+            swapExactIn(hookKey, i == 0, ARB);
+            swapExactIn(plainKey, i == 0, ARB);
+            nextBlock(1);
+        }
+        swapExactIn(hookKey, true, ARB);
+        swapExactIn(plainKey, true, ARB);
+        nextBlock(1);
         uint256 g = gasleft();
         swapExactIn(plainKey, true, ARB);
         uint256 plainFirst = g - gasleft();
         g = gasleft();
-        swapExactIn(hookKey, true, ARB);
+        swapExactIn(hookKey, true, ARB); // measures, continues the down-move: charged
         uint256 hookFirst = g - gasleft();
         g = gasleft();
-        swapExactIn(plainKey, true, ARB);
-        uint256 plainLater = g - gasleft();
+        swapExactIn(plainKey, false, 10e18);
+        uint256 plainAgainst = g - gasleft();
         g = gasleft();
-        swapExactIn(hookKey, true, ARB);
-        uint256 hookLater = g - gasleft();
-        emit log_named_uint("unichain sepolia: plain swap gas", plainLater);
-        emit log_named_uint("unichain sepolia: overhead, first swap in window", hookFirst - plainFirst);
-        emit log_named_uint("unichain sepolia: overhead, later swap in window", hookLater - plainLater);
-        assertLt(hookFirst - plainFirst, 30_000);
-        assertLt(hookLater - plainLater, 30_000);
+        swapExactIn(hookKey, false, 10e18); // against the move: uncharged
+        uint256 hookAgainst = g - gasleft();
+        emit log_named_uint("unichain sepolia: plain swap", plainFirst);
+        emit log_named_uint(
+            "unichain sepolia: overhead, first swap in block (measure + charge)", hookFirst - plainFirst
+        );
+        emit log_named_uint("unichain sepolia: overhead, uncharged swap", hookAgainst - plainAgainst);
+        assertLt(hookFirst - plainFirst, 55_000);
+        assertLt(hookAgainst - plainAgainst, 15_000);
     }
 }
 
@@ -140,7 +151,7 @@ contract PawtomForkUnichainEthUsdcTest is PawtomFixture {
 
         _addLiveLikeLiquidity(hookKey);
         _addLiveLikeLiquidity(plainKey);
-        nextWindow();
+        nextBlock(1);
     }
 
     function _addLiveLikeLiquidity(PoolKey memory key) internal {
@@ -171,30 +182,39 @@ contract PawtomForkUnichainEthUsdcTest is PawtomFixture {
             deadline: block.timestamp + 1
         });
         ethOut = uint256(int256(d.amount0()));
-        (charge,) = _parseCharge(vm.getRecordedLogs());
+        (uint256 m, uint256 p) = _parseCharge(vm.getRecordedLogs());
+        charge = m + p;
     }
 
-    function test_fork_ethUsdc_arbPaysRetailDoesNot() public {
+    function test_fork_ethUsdc_continuationPaysAgainstDoesNot() public {
         emit log_named_uint("live ETH/USDC in-range liquidity", liveLiquidity);
-
-        // Arbitrage after a +40 bps CEX move: pushes the pool ~35.5 bps.
-        uint256 arbIn = _usdcForMove(355); // 35.5 bps
-        emit log_named_uint("arb size (USDC, 6 dp)", arbIn);
-        (uint256 hookOut, uint256 charge) = _buyEth(hookKey, arbIn);
-        (uint256 plainOut,) = _buyEth(plainKey, arbIn);
+        // Block 1: an arbitrage pushes the pool up ~3 bps (a CEX move). Block 2: arbitrage continuing it pays the
+        // momentum charge; a retail sell against it pays only the LP fee. Sized by price impact, not dollars.
+        _buyEth(hookKey, _usdcForMove(30));
+        _buyEth(plainKey, _usdcForMove(30));
+        nextBlock(1);
+        uint256 contIn = _usdcForMove(20);
+        (uint256 hookOut, uint256 charge) = _buyEth(hookKey, contIn);
+        (uint256 plainOut,) = _buyEth(plainKey, contIn);
         assertGt(charge, 0);
         assertEq(hookOut + charge, plainOut, "charge is the only difference to a plain pool");
-        uint256 chargeBps = charge * 10_000 * 1e4 / plainOut; // in 1e-4 bps
-        emit log_named_decimal_uint("arb collapse charge (bps of output)", chargeBps, 4);
-        assertApproxEqRel(chargeBps, 25.2e4, 0.05e18, "worked example: ~25 bps on top of the base fee");
+        uint256 chargeBps = charge * 10_000 * 1e4 / plainOut; // 1e-4 bps
+        emit log_named_decimal_uint("continuation charge (bps of output)", chargeBps, 4);
+        assertLe(chargeBps, 2.0001e4, "never above the 2 bps cap");
 
-        // Next window: a retail buy that moves the price 1 bp (inside the 4.5 bps dead zone) pays only the base fee.
-        // Sized by price impact, not dollars: the live pool's in-range liquidity varies a lot from block to block.
-        nextWindow();
-        uint256 retailIn = _usdcForMove(10);
-        emit log_named_uint("retail size for a 1 bp move (USDC, 6 dp)", retailIn);
-        (, uint256 retailCharge) = _buyEth(hookKey, retailIn);
-        assertEq(retailCharge, 0, "retail inside the dead zone pays only the base fee");
+        nextBlock(1);
+        vm.recordLogs();
+        swapRouter.swapExactTokensForTokens{value: 0.1 ether}({
+            amountIn: 0.1 ether,
+            amountOutMin: 0,
+            zeroForOne: true,
+            poolKey: hookKey,
+            hookData: Constants.ZERO_BYTES,
+            receiver: address(this),
+            deadline: block.timestamp + 1
+        });
+        (uint256 m, uint256 p) = _parseCharge(vm.getRecordedLogs());
+        assertEq(m + p, 0, "a sell against the measured up-move pays only the LP fee");
     }
 
     receive() external payable {}

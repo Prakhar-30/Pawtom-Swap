@@ -1,5 +1,5 @@
 {
-  "pawtom_overhead_first_swap_in_window": "24097",
-  "pawtom_overhead_later_swap_in_window": "29611",
-  "pawtom_overhead_uncharged_swap": "15355"
+  "pawtom_overhead_first_swap_in_block": "43658",
+  "pawtom_overhead_later_charged_swap": "29078",
+  "pawtom_overhead_uncharged_swap": "12374"
 }
