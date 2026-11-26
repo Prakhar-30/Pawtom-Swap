@@ -24,7 +24,7 @@ contract PawtomConfigTest is PawtomFixture {
         hook.setPoolParams(k, p);
         poolManager.initialize(k, Constants.SQRT_PRICE_1_1);
         addFullRange(k, LIQUIDITY, address(this));
-        (uint24 cap,,,,,, uint64 sigma0,,,,,) = hook.params(k.toId());
+        (uint24 cap,,,,,, uint64 sigma0,,,,) = hook.params(k.toId());
         assertEq(cap, p.capPips);
         assertEq(sigma0, p.sigma0);
         nextBlock(1);
@@ -33,15 +33,16 @@ contract PawtomConfigTest is PawtomFixture {
         vm.recordLogs();
         swapExactIn(k, false, 1e18); // continues it: charged
         (uint256 m,) = _parseCharge(vm.getRecordedLogs());
-        assertGt(m, 0);
+        if (p.capPips > 0) assertGt(m, 0);
+        else assertEq(m, 0, "momentum off");
     }
 
-    function test_config_ethUsdc5bps_wethIsCurrency1() public {
-        _check(PawtomConfig.ethUsdc5bps(1), PawtomConfig.LP_FEE, 12);
+    function test_config_ethUsdc5bps() public {
+        _check(PawtomConfig.ethUsdc5bps(), PawtomConfig.LP_FEE, 12);
     }
 
-    function test_config_ethUsdc5bps_nativeEth() public {
-        _check(PawtomConfig.ethUsdc5bps(0), PawtomConfig.LP_FEE, 14);
+    function test_config_priorityOnly() public {
+        _check(PawtomConfig.priorityOnly(PawtomConfig.ethUsdc5bps()), PawtomConfig.LP_FEE, 14);
     }
 
     function test_config_btcUsdc5bps() public {

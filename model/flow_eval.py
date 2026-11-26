@@ -364,14 +364,11 @@ def pawtom_v8(ds, rate_per_gwei=0.001, cap_p=0.001, floor=1e8, **params):
     """The v8 candidate (PREREGISTRATION.md, amendment 3): v7's momentum charge, plus a priority charge that is a rate
     of the output, rate_per_gwei per gwei of tip above the floor, capped at cap_p, on every swap. Needs no ETH side."""
     from pawtom_model import PawtomV7
-    h = PawtomV7(**dict(params, k_p=0.0))
+    h = PawtomV7(**dict(params, k_p=0.0, floor=floor, cap_p=cap_p, prio_rate=rate_per_gwei / 1e9))
 
     def rate(s):
         h.begin(s.block, s.t, s.u0, s.liq > 0)
-        r = h.momentum_rate(s.t, s.u0, s.u1)
-        if s.prio is not None and s.prio > floor:
-            r += min(cap_p, rate_per_gwei * (s.prio - floor) / 1e9)
-        return r
+        return h.momentum_rate(s.t, s.u0, s.u1) + (h.priority_rate(s.prio) if s.prio is not None else 0.0)
     return rate
 
 

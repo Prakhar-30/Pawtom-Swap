@@ -128,10 +128,11 @@ class PawtomV7:
     pool, valued at the pool price in the unspecified currency and capped at cap_p of it."""
 
     def __init__(self, fee, cap_m, k_w, k_z, gap, sigma0, sigma_min, sigma_max, alpha,
-                 floor=0.0, k_p=0.0, cap_p=0.0, eth_is=None):
+                 floor=0.0, k_p=0.0, cap_p=0.0, eth_is=None, prio_rate=0.0):
         self.fee, self.cap_m, self.k_w, self.k_z, self.gap = fee, cap_m, k_w, k_z, gap
         self.s2, self.smin2, self.smax2, self.alpha = sigma0 ** 2, sigma_min ** 2, sigma_max ** 2, alpha
         self.floor, self.k_p, self.cap_p, self.eth_is = floor, k_p, cap_p, eth_is
+        self.prio_rate = prio_rate  # v8: charge per wei of priority fee per gas above the floor (fraction)
         self.block = None
         self.block_time = None
         self.prev_time = None
@@ -167,6 +168,11 @@ class PawtomV7:
         x = abs(d) - self.k_z * self.fee
         return self.cap_m * (1.0 - math.exp(-x * x / (2 * w * w))) if x > 0 else 0.0
 
+    def priority_rate(self, prio_wei):
+        """v8: min(cap_p, prio_rate * (priority fee - floor)) of the swap's unspecified amount, on every swap."""
+        p = prio_wei - self.floor
+        return min(self.cap_p, self.prio_rate * p) if (self.prio_rate and p > 0) else 0.0
+
     def priority_charge(self, tx, prio_wei, u1, out_is_eth):
         """In units of the unspecified currency's whole tokens, given priority fee per gas in wei. u1 = ln(token1 per
         token0) after the swap, in whole-token units."""
@@ -183,10 +189,13 @@ class PawtomV7:
         return eth * math.exp(u1) if self.eth_is == 0 else eth / math.exp(u1)
 
 
-# ETH/USDC defaults for v7 (script/base/PawtomConfig.sol): 4.5 bps pool fee.
+# ETH/USDC defaults for v7: 4.5 bps pool fee, priority priced in ETH (k_p wei of ETH per wei of tip).
 V7_DEFAULTS = dict(fee=0.00045, cap_m=0.0002, k_w=1.1, k_z=0.111, gap=60, sigma0=0.0007 / math.sqrt(60.0),
                    sigma_min=0.0007 / math.sqrt(60.0) / 3, sigma_max=0.0007 / math.sqrt(60.0) * 3, alpha=0.005 / 60,
                    floor=1e8, k_p=3e5, cap_p=0.001)
+# v8 (script/base/PawtomConfig.sol ethUsdc5bps): the same momentum charge; priority as a rate, 10 bps per gwei of tip
+# above 0.1 gwei (1e-12 per wei), capped at 0.1%, on every swap.
+V8_DEFAULTS = dict(V7_DEFAULTS, k_p=0.0, prio_rate=1e-12)
 
 
 class PawtomV7Pool:
@@ -202,7 +211,7 @@ class PawtomV7Pool:
     def u(self):
         return 2.0 * math.log(self.sp)
 
-    def swap_exact_in(self, zero_for_one, amount_in, block, time):
+    def swap_exact_in(self, zero_for_one, amount_in, block, time, tip_wei=0.0):
         u0 = self.u()
         self.h.begin(block, time, u0, True)
         net = amount_in * (1.0 - self.fee)
@@ -214,8 +223,8 @@ class PawtomV7Pool:
             out = self.L * (1.0 / self.sp - 1.0 / new_sp)
         self.sp = new_sp
         rate = self.h.momentum_rate(time, u0, self.u())
-        charge = rate * out
-        return out - charge, charge, rate
+        prate = self.h.priority_rate(tip_wei)
+        return out - (rate + prate) * out, rate * out, prate * out
 
 
 V7_PARITY_SWAPS = [
@@ -234,12 +243,17 @@ V7_PARITY_SWAPS = [
 ]
 
 
-def run_v7():
-    pool = PawtomV7Pool(1_000_000.0, 1.0, 1, 1, **dict(V7_DEFAULTS, k_p=0.0))
+# v8 adds a tip (wei of priority fee per gas) to each swap: none, at the floor (free), on the rate, above the cap.
+V8_PARITY_TIPS = [0, 0, 5e8, 1e8, 0, 1.3e9, 0, 7e8, 2e8, 0]
+
+
+def run_v8():
+    """The parity sequence through v8: momentum as in v7, plus the priority rate for each swap's tip."""
+    pool = PawtomV7Pool(1_000_000.0, 1.0, 1, 1, **V8_DEFAULTS)
     rows = []
-    for zfo, amt, b, t in V7_PARITY_SWAPS:
-        out, charge, rate = pool.swap_exact_in(zfo, amt, b, t)
-        rows.append((zfo, amt, b, t, out, charge, rate, math.sqrt(pool.h.s2), pool.h.delta))
+    for (zfo, amt, b, t), tip in zip(V7_PARITY_SWAPS, V8_PARITY_TIPS):
+        out, momentum, priority = pool.swap_exact_in(zfo, amt, b, t, tip)
+        rows.append((zfo, amt, b, t, tip, out, momentum, priority))
     return rows
 
 
@@ -295,10 +309,11 @@ def main():
               f"{'OK' if good else 'MISMATCH'}")
     print("all reference vectors match" if ok else "REFERENCE MISMATCH")
 
-    print("\nv7 parity sequence (out, charge, rate, sigma/s, delta):")
-    for zfo, amt, b, t, out, charge, rate, sig, d in run_v7():
-        print(f"  zfo={zfo!s:5} in={amt:7.1f} block={b} t={t:3}: out={out:.10f} charge={charge:.10f} "
-              f"rate={rate:.10e} sigma={sig:.10e} delta={d:+.10e}")
+    print("\nv8 parity sequence for test/PawtomParity.t.sol (zeroForOne, in, block, time, tip, out, momentum, priority;"
+          " token amounts in wei):")
+    for zfo, amt, b, t, tip, out, m, pr in run_v8():
+        print(f"        v.push(V({str(zfo).lower()}, {int(amt)}e18, {b}, {t}, {int(tip)}, {int(out * 1e18)}, "
+              f"{int(m * 1e18)}, {int(pr * 1e18)}));")
 
     for name, cfg in (("fixed 60 s window", BASE_POOL), ("adaptive 12..300 s window", ADAPTIVE_POOL)):
         print(f"\nparity sequence, {name} (out, surcharge, avgK, sigma/s, interval):")
