@@ -114,6 +114,135 @@ class PawtomPool:
         return out - surcharge, surcharge, k
 
 
+# --------------------------------------------------------------------------
+# v7: measured momentum + priority. Mirrors src/PawtomHook.sol; test/PawtomParity.t.sol checks it swap by swap.
+# --------------------------------------------------------------------------
+class PawtomV7:
+    """Per-pool state machine of the v7 hook, in floating point.
+
+    At the first swap of each block (with liquidity in range) the hook measures the move of the last active block,
+    delta = u_now - u_block_start, folds it into the per-second volatility EWMA, and starts the new block at u_now.
+    A swap that continues delta pays the momentum charge cap_m * K(|delta| - z) on its unspecified amount, with
+    K(x) = 1 - exp(-x^2 / 2w^2), w = k_w * sigma and z = k_z * fee, while delta is at most `gap` seconds old.
+    A transaction whose priority fee per gas exceeds `floor` also pays k_p * (priority - floor) wei of ETH, once per
+    pool, valued at the pool price in the unspecified currency and capped at cap_p of it."""
+
+    def __init__(self, fee, cap_m, k_w, k_z, gap, sigma0, sigma_min, sigma_max, alpha,
+                 floor=0.0, k_p=0.0, cap_p=0.0, eth_is=None):
+        self.fee, self.cap_m, self.k_w, self.k_z, self.gap = fee, cap_m, k_w, k_z, gap
+        self.s2, self.smin2, self.smax2, self.alpha = sigma0 ** 2, sigma_min ** 2, sigma_max ** 2, alpha
+        self.floor, self.k_p, self.cap_p, self.eth_is = floor, k_p, cap_p, eth_is
+        self.block = None
+        self.block_time = None
+        self.prev_time = None
+        self.u_start = None
+        self.delta = 0.0
+        self.backed = True
+        self.charged_tx = set()
+
+    def begin(self, block, t, u, liquid=True):
+        """beforeSwap: roll the block state at the first swap of a new block."""
+        if block == self.block:
+            return
+        if self.block is not None and liquid and self.backed:
+            d = u - self.u_start
+            dt = max(1, min(t - self.block_time, 7 * 86400))
+            keep = (1.0 - self.alpha) ** dt
+            self.s2 = keep * self.s2 + (1.0 - keep) * min(d * d / dt, 16.0 * self.s2)
+            self.s2 = min(max(self.s2, self.smin2), self.smax2)
+            self.delta = d
+        else:
+            self.delta = 0.0
+        self.prev_time = self.block_time
+        self.block, self.block_time, self.u_start = block, t, u
+        self.backed = liquid  # a block that starts without liquidity in range is never a measurement
+
+    def momentum_rate(self, t, u0, u1):
+        d = self.delta
+        if d == 0 or u1 == u0 or self.prev_time is None or t - self.prev_time > self.gap:
+            return 0.0
+        if (u1 > u0) != (d > 0):
+            return 0.0
+        w = self.k_w * math.sqrt(self.s2)
+        x = abs(d) - self.k_z * self.fee
+        return self.cap_m * (1.0 - math.exp(-x * x / (2 * w * w))) if x > 0 else 0.0
+
+    def priority_charge(self, tx, prio_wei, u1, out_is_eth):
+        """In units of the unspecified currency's whole tokens, given priority fee per gas in wei. u1 = ln(token1 per
+        token0) after the swap, in whole-token units."""
+        if self.eth_is is None or tx in self.charged_tx:
+            return 0.0
+        self.charged_tx.add(tx)
+        p = prio_wei - self.floor
+        if p <= 0:
+            return 0.0
+        eth = self.k_p * p / 1e18
+        if out_is_eth:
+            return eth
+        # the other currency per ETH: price P = token1/token0
+        return eth * math.exp(u1) if self.eth_is == 0 else eth / math.exp(u1)
+
+
+# ETH/USDC defaults for v7 (script/base/PawtomConfig.sol): 4.5 bps pool fee.
+V7_DEFAULTS = dict(fee=0.00045, cap_m=0.0002, k_w=1.1, k_z=0.111, gap=60, sigma0=0.0007 / math.sqrt(60.0),
+                   sigma_min=0.0007 / math.sqrt(60.0) / 3, sigma_max=0.0007 / math.sqrt(60.0) * 3, alpha=0.005 / 60,
+                   floor=1e8, k_p=3e5, cap_p=0.01)
+
+
+class PawtomV7Pool:
+    """Full-range constant-product pool (liquidity L, plain float sqrt price) with the v7 hook, exact-input swaps.
+    Mirrors the fixture of test/PawtomParity.t.sol: 1M liquidity at price 1, block numbers and times given per swap."""
+
+    def __init__(self, liquidity, sqrt_price, block, time, **v7):
+        self.L, self.sp = liquidity, sqrt_price
+        self.fee = v7["fee"]
+        self.h = PawtomV7(**v7)
+        self.h.block, self.h.block_time, self.h.prev_time, self.h.u_start = block, time, time, self.u()
+
+    def u(self):
+        return 2.0 * math.log(self.sp)
+
+    def swap_exact_in(self, zero_for_one, amount_in, block, time):
+        u0 = self.u()
+        self.h.begin(block, time, u0, True)
+        net = amount_in * (1.0 - self.fee)
+        if zero_for_one:
+            new_sp = self.L * self.sp / (self.L + net * self.sp)
+            out = self.L * (self.sp - new_sp)
+        else:
+            new_sp = self.sp + net / self.L
+            out = self.L * (1.0 / self.sp - 1.0 / new_sp)
+        self.sp = new_sp
+        rate = self.h.momentum_rate(time, u0, self.u())
+        charge = rate * out
+        return out - charge, charge, rate
+
+
+V7_PARITY_SWAPS = [
+    # zeroForOne, amountIn (tokens), block, timestamp. On 1M liquidity at price 1, 50 tokens move the price ~1 bp:
+    # the dead zone is 0.5 bps and the kernel width ~1 bp, so these exercise the curved part of the kernel.
+    (False, 60.0, 2, 2),     # first block after init: no measurement yet
+    (False, 40.0, 3, 3),     # continues block 2's +1.2 bps: partly up the kernel
+    (False, 25.0, 3, 3),     # same block, same measurement
+    (True, 30.0, 4, 5),      # against block 3's up-move: free
+    (True, 90.0, 5, 6),      # continues block 4's -0.6 bps: just past the dead zone
+    (True, 70.0, 6, 7),      # continues block 5's -1.8 bps
+    (False, 2000.0, 7, 9),   # against: free, and a +40 bps move
+    (False, 30.0, 8, 10),    # continues +40 bps: at the cap
+    (False, 30.0, 9, 75),    # block 8 is 65 s old: stale, free
+    (True, 20.0, 10, 76),    # against block 9's small up-move
+]
+
+
+def run_v7():
+    pool = PawtomV7Pool(1_000_000.0, 1.0, 1, 1, **dict(V7_DEFAULTS, k_p=0.0))
+    rows = []
+    for zfo, amt, b, t in V7_PARITY_SWAPS:
+        out, charge, rate = pool.swap_exact_in(zfo, amt, b, t)
+        rows.append((zfo, amt, b, t, out, charge, rate, math.sqrt(pool.h.s2), pool.h.delta))
+    return rows
+
+
 REFERENCE_VECTORS = [
     # u0, u1, w, z, awayInt, avgK   (mu_c = 0)
     (0.0, 0.004, 0.0007, 0.0, 0.0031226801, 0.78067003),
@@ -165,6 +294,11 @@ def main():
         print(f"  {u0:+.4f}->{u1:+.4f} w={w} z={z}: awayInt={a:.10f} (A&S {a_as:.10f}) avgK={k:.8f} "
               f"{'OK' if good else 'MISMATCH'}")
     print("all reference vectors match" if ok else "REFERENCE MISMATCH")
+
+    print("\nv7 parity sequence (out, charge, rate, sigma/s, delta):")
+    for zfo, amt, b, t, out, charge, rate, sig, d in run_v7():
+        print(f"  zfo={zfo!s:5} in={amt:7.1f} block={b} t={t:3}: out={out:.10f} charge={charge:.10f} "
+              f"rate={rate:.10e} sigma={sig:.10e} delta={d:+.10e}")
 
     for name, cfg in (("fixed 60 s window", BASE_POOL), ("adaptive 12..300 s window", ADAPTIVE_POOL)):
         print(f"\nparity sequence, {name} (out, surcharge, avgK, sigma/s, interval):")
