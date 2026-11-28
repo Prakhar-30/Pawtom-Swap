@@ -1,0 +1,18 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "pawtom-judge"
+version = "0.1.0"
+description = "Judge a swap-fee mechanism on real flow: does the charge land on informed swaps and spare the rest? Markout against a one-second exchange price, with intervals, AUC, recovery, staleness and retail cost."
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.10"
+dependencies = []
+
+[project.scripts]
+pawtom-judge = "pawtom_judge.cli:main"
+
+[tool.setuptools]
+packages = ["pawtom_judge", "pawtom_judge.engine"]

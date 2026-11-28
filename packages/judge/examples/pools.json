@@ -1,0 +1,13 @@
+{
+  "pools": {
+    "unichain-ethusdc-1bp": {
+      "chain": "unichain",
+      "pool_id": "0x9bdd72519ad7e2b5f0d5441d7af389771cc04a8406cd577fac0c68a8b6b396bd",
+      "dec": [18, 6], "base": 0, "eth": 0, "symbol": "ETHUSDC", "fee": 0.0001,
+      "label": "ETH/USDC 1 bp (Unichain)"
+    }
+  },
+  "datasets": {
+    "unichain-ethusdc-1bp-nov24": { "pool": "unichain-ethusdc-1bp", "days": ["2026-11-24", "2026-11-24"], "role": "example" }
+  }
+}
