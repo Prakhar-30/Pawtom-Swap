@@ -1,0 +1,396 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Pawtom read API",
+    "version": "1.0.0",
+    "description": "Read-only API for Pawtom, the Uniswap v4 hook on Unichain Sepolia. Send the project's publishable key in the `apikey` header. Big numbers are decimal strings; live reads carry `asOfBlock`."
+  },
+  "servers": [
+    {
+      "url": "https://hgyrwfwdixdjgywudodl.supabase.co/functions/v1/pawtom-api"
+    }
+  ],
+  "components": {
+    "securitySchemes": {
+      "apikey": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "apikey"
+      }
+    }
+  },
+  "security": [
+    {
+      "apikey": []
+    }
+  ],
+  "paths": {
+    "/v1/health": {
+      "get": {
+        "summary": "Indexer freshness and the chain head",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {}
+            }
+          },
+          "400": {
+            "description": "Bad input"
+          },
+          "404": {
+            "description": "Unknown route, pool or dataset"
+          },
+          "429": {
+            "description": "Rate limited"
+          }
+        }
+      }
+    },
+    "/v1/pools": {
+      "get": {
+        "summary": "Pawtom pools",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {}
+            }
+          },
+          "400": {
+            "description": "Bad input"
+          },
+          "404": {
+            "description": "Unknown route, pool or dataset"
+          },
+          "429": {
+            "description": "Rate limited"
+          }
+        }
+      }
+    },
+    "/v1/pools/{pool}": {
+      "get": {
+        "summary": "Live pool state: price, measured move, charge settings, exact momentum rates",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {}
+            }
+          },
+          "400": {
+            "description": "Bad input"
+          },
+          "404": {
+            "description": "Unknown route, pool or dataset"
+          },
+          "429": {
+            "description": "Rate limited"
+          }
+        },
+        "parameters": [
+          {
+            "name": "pool",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Pool id, pool name, or \"default\""
+          }
+        ]
+      }
+    },
+    "/v1/pools/{pool}/quote": {
+      "get": {
+        "summary": "Exact quote with the LP fee / momentum / priority breakdown, simulated at a priority fee",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {}
+            }
+          },
+          "400": {
+            "description": "Bad input"
+          },
+          "404": {
+            "description": "Unknown route, pool or dataset"
+          },
+          "429": {
+            "description": "Rate limited"
+          }
+        },
+        "parameters": [
+          {
+            "name": "pool",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Pool id, pool name, or \"default\""
+          },
+          {
+            "name": "tokenIn",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "USDC, WETH or an address"
+          },
+          {
+            "name": "amount",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Decimal amount (input if exactIn, else output)"
+          },
+          {
+            "name": "exactIn",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            },
+            "description": "Default true"
+          },
+          {
+            "name": "priorityFeeGwei",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "number"
+            },
+            "description": "Priority fee the swap will bid (default 0.001)"
+          },
+          {
+            "name": "slippageBps",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "number"
+            },
+            "description": "Default 50"
+          }
+        ]
+      }
+    },
+    "/v1/pools/{pool}/swaps": {
+      "get": {
+        "summary": "Indexed swaps with their charges, newest first",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {}
+            }
+          },
+          "400": {
+            "description": "Bad input"
+          },
+          "404": {
+            "description": "Unknown route, pool or dataset"
+          },
+          "429": {
+            "description": "Rate limited"
+          }
+        },
+        "parameters": [
+          {
+            "name": "pool",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Pool id, pool name, or \"default\""
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "1-500, default 50"
+          },
+          {
+            "name": "beforeBlock",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "Page: swaps before this block"
+          }
+        ]
+      }
+    },
+    "/v1/pools/{pool}/analytics": {
+      "get": {
+        "summary": "Volume and charges over a window, with/against split",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {}
+            }
+          },
+          "400": {
+            "description": "Bad input"
+          },
+          "404": {
+            "description": "Unknown route, pool or dataset"
+          },
+          "429": {
+            "description": "Rate limited"
+          }
+        },
+        "parameters": [
+          {
+            "name": "pool",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Pool id, pool name, or \"default\""
+          },
+          {
+            "name": "hours",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "1-2160, default 24"
+          }
+        ]
+      }
+    },
+    "/v1/tx/{hash}": {
+      "get": {
+        "summary": "What each Pawtom swap in a transaction paid, and why",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {}
+            }
+          },
+          "400": {
+            "description": "Bad input"
+          },
+          "404": {
+            "description": "Unknown route, pool or dataset"
+          },
+          "429": {
+            "description": "Rate limited"
+          }
+        },
+        "parameters": [
+          {
+            "name": "hash",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/v1/positions/{tokenId}": {
+      "get": {
+        "summary": "An LP position: range, liquidity, in range, holdings",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {}
+            }
+          },
+          "400": {
+            "description": "Bad input"
+          },
+          "404": {
+            "description": "Unknown route, pool or dataset"
+          },
+          "429": {
+            "description": "Rate limited"
+          }
+        },
+        "parameters": [
+          {
+            "name": "tokenId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/v1/benchmark": {
+      "get": {
+        "summary": "The real-flow benchmark of charge mechanisms",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {}
+            }
+          },
+          "400": {
+            "description": "Bad input"
+          },
+          "404": {
+            "description": "Unknown route, pool or dataset"
+          },
+          "429": {
+            "description": "Rate limited"
+          }
+        },
+        "parameters": [
+          {
+            "name": "dataset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "A dataset name or \"pooled\"; omit for all"
+          }
+        ]
+      }
+    },
+    "/v1/openapi.json": {
+      "get": {
+        "summary": "This description",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {}
+            }
+          },
+          "400": {
+            "description": "Bad input"
+          },
+          "404": {
+            "description": "Unknown route, pool or dataset"
+          },
+          "429": {
+            "description": "Rate limited"
+          }
+        }
+      }
+    }
+  }
+}
