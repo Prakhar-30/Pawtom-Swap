@@ -37,6 +37,7 @@ Both are donated to the LPs in range, in the same swap. A measurement counts for
 - [Design decisions](#design-decisions)
 - [Parameters](#parameters)
 - [Getting started](#getting-started)
+- [Developer tools](#developer-tools)
 - [Deploying to Unichain Sepolia](#deploying-to-unichain-sepolia)
 - [Security and limitations](#security-and-limitations)
 - [History: v1 to v6](#history-v1-to-v7)
@@ -344,6 +345,21 @@ python3 model/pawtom_model.py     # reference vectors and parity sequences
 
 CI ([`.github/workflows/test.yml`](.github/workflows/test.yml)) runs on every push and pull request: `forge fmt --check`, `forge build --sizes`, `forge test` with 1,000 fuzz runs, and the model's reference vectors.
 
+## Developer tools
+
+| Tool | What it is |
+|---|---|
+| [`@pawtom/sdk`](packages/sdk) | TypeScript SDK over viem. It provides pool state; exact quotes simulated at the sender's priority fee, with an LP fee / momentum / priority breakdown; explanations of past swaps; and **unsigned** swap and liquidity transactions |
+| [`@pawtom/mcp`](packages/mcp) | MCP server for Claude and other agents: ten tools (state, quote, explain, build, benchmark) and four resources. It never signs or sends |
+| [`skills/pawtom`](skills/pawtom) | A Claude skill: which tool for which task, five rules (quote at the sender's priority fee, never send the bare quote, never handle keys, say where the priority charge means nothing, report evidence with intervals and failures), and references |
+| [Read API](supabase/functions/pawtom-api) | Read-only REST API (Supabase Edge Function, publishable key) over the SDK and the indexer, described in OpenAPI: `/v1/pools/:pool/quote`, `/v1/tx/:hash`, `/v1/benchmark` and more |
+| [`pawtom-judge`](packages/judge) | The benchmark as a pip package. It scores any fee mechanism on real swap flow for any v4 pool defined in JSON, including live dynamic-fee hooks by the fee each swap actually paid |
+
+```bash
+cd packages/sdk && npm install && npm run build && cd ../mcp && npm install && npm run build
+claude mcp add pawtom -- node "$PWD/dist/index.js"
+```
+
 ## Deploying to Unichain Sepolia
 
 The scripts use the canonical Uniswap v4 contracts on the target chain and the standard CREATE2 deployer.
@@ -415,6 +431,12 @@ model/pooled.py                          pooled out-of-sample result with interv
 model/walk_forward.py                    tune on one week, test on the next
 model/competition_sim.py                 routing competition: a Pawtom pool against a plain pool
 model/strategic_arb.py                   arbitrageurs who know the rules
+model/export_benchmark.py                the judge's results as one scoreboard (results/benchmark.json)
+packages/sdk/                            @pawtom/sdk: TypeScript SDK
+packages/mcp/                            @pawtom/mcp: MCP server
+packages/judge/                          pawtom-judge: the benchmark as a pip package
+skills/pawtom/                           the Claude skill
+supabase/functions/pawtom-api/           the read-only REST API
 model/flow_eval.py                       judge charge mechanisms on real flow by markout
 model/fetch_tx_meta.py                   priority fees of the dev span's swaps
 model/real_swaps.py                      v6's re-pricing of the real swaps (historical)

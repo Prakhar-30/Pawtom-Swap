@@ -437,3 +437,8 @@ enabled = true
 # so the platform-level user-JWT check is off for it.
 [functions.pawtom-indexer]
 verify_jwt = false
+
+# The read API is called by anyone with the project's publishable key (auth: 'publishable' in the function), so the
+# platform-level user-JWT check is off for it.
+[functions.pawtom-api]
+verify_jwt = false

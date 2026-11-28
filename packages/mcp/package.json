@@ -1,0 +1,28 @@
+{
+  "name": "@pawtom/mcp",
+  "version": "0.1.0",
+  "description": "MCP server for Pawtom: pool state, exact quotes with a charge breakdown, explanations of past swaps, unsigned transactions and the real-flow benchmark, for Claude and other agents.",
+  "license": "MIT",
+  "type": "module",
+  "bin": { "pawtom-mcp": "dist/index.js" },
+  "main": "./dist/index.js",
+  "files": ["dist", "docs", "README.md"],
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "docs": "node scripts/copy-docs.mjs",
+    "build": "npm run docs && tsc -p tsconfig.json",
+    "test": "vitest run",
+    "start": "node dist/index.js"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.17.0",
+    "@pawtom/sdk": "file:../sdk",
+    "viem": "^2.58.4",
+    "zod": "^3.25.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "typescript": "~5.9.3",
+    "vitest": "^3.2.4"
+  }
+}

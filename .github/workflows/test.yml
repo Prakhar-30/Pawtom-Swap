@@ -57,3 +57,43 @@ jobs:
 
       - name: Check reference vectors
         run: python3 -B model/pawtom_model.py
+
+  tools:
+    name: SDK, MCP server and judge
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "22"
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+
+      # Offline tests only: the live suites (PAWTOM_LIVE=1) need the Unichain Sepolia RPC.
+      - name: SDK
+        working-directory: packages/sdk
+        run: |
+          npm ci
+          npm run typecheck
+          npm test
+          npm run build
+
+      - name: MCP server
+        working-directory: packages/mcp
+        run: |
+          npm ci
+          npm run build
+          npm test
+
+      - name: Judge engine in sync with model/
+        run: |
+          python3 packages/judge/scripts/sync_engine.py
+          git diff --exit-code packages/judge/pawtom_judge/engine
+
+      - name: Judge installs and runs
+        run: |
+          pip install ./packages/judge
+          pawtom-judge datasets

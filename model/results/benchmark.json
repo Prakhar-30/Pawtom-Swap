@@ -1,0 +1,799 @@
+{
+  "horizon_s": 10,
+  "metric": "charge per dollar on informed flow / on uninformed flow, labelled by markout against Binance's one-second price",
+  "datasets": [
+    {
+      "dataset": "ethereum-volatilepair-nov25",
+      "pool": "ETH/USDC VolatilePair (Ethereum)",
+      "days": [
+        "2026-11-25",
+        "2026-11-25"
+      ],
+      "role": "competitor",
+      "eligible": true,
+      "note": null,
+      "swaps": 1657,
+      "results": [
+        {
+          "mechanism": "flat 10 bps (reference)",
+          "ratio": 1.0,
+          "ratio_ci90": [
+            0.9999,
+            1.0001
+          ],
+          "auc": 0.5,
+          "recovered": 0.3315,
+          "priced_out": 0.6804,
+          "small_swaps_bps": 9.9982,
+          "informed_bps": 9.9997,
+          "uninformed_bps": 9.9993
+        },
+        {
+          "mechanism": "Pawtom v7 momentum only",
+          "ratio": 1.0885,
+          "ratio_ci90": [
+            0.9383,
+            1.275
+          ],
+          "auc": 0.5104,
+          "recovered": 0.0923,
+          "priced_out": 0.0731,
+          "small_swaps_bps": 0.8113,
+          "informed_bps": 1.0211,
+          "uninformed_bps": 0.9381
+        },
+        {
+          "mechanism": "Pawtom v7 (momentum + priority)",
+          "ratio": 0.6669,
+          "ratio_ci90": [
+            0.5989,
+            0.7376
+          ],
+          "auc": 0.4336,
+          "recovered": 0.0944,
+          "priced_out": 0.0814,
+          "small_swaps_bps": 1.499,
+          "informed_bps": 1.0951,
+          "uninformed_bps": 1.6421
+        },
+        {
+          "mechanism": "Pawtom v8 candidate (priority rate)",
+          "ratio": 0.4611,
+          "ratio_ci90": [
+            0.3262,
+            0.6267
+          ],
+          "auc": 0.4013,
+          "recovered": 0.095,
+          "priced_out": 0.0865,
+          "small_swaps_bps": 1.5531,
+          "informed_bps": 1.2011,
+          "uninformed_bps": 2.6049
+        },
+        {
+          "mechanism": "VolatilePair, actual fee",
+          "ratio": 1.3111,
+          "ratio_ci90": [
+            1.0684,
+            1.6004
+          ],
+          "auc": 0.5515,
+          "recovered": 0.2972,
+          "priced_out": 0.4492,
+          "small_swaps_bps": 5.3448,
+          "informed_bps": 7.2301,
+          "uninformed_bps": 5.5146
+        },
+        {
+          "mechanism": "VolatilePair, above its floor",
+          "ratio": 1.3111,
+          "ratio_ci90": [
+            1.0684,
+            1.6004
+          ],
+          "auc": 0.5515,
+          "recovered": 0.2972,
+          "priced_out": 0.4492,
+          "small_swaps_bps": 5.3448,
+          "informed_bps": 7.2301,
+          "uninformed_bps": 5.5146
+        },
+        {
+          "mechanism": "Pawtom v8 on VolatilePair's floor",
+          "ratio": 0.4611,
+          "ratio_ci90": [
+            0.3262,
+            0.6267
+          ],
+          "auc": 0.4013,
+          "recovered": 0.095,
+          "priced_out": 0.0865,
+          "small_swaps_bps": 1.5531,
+          "informed_bps": 1.2011,
+          "uninformed_bps": 2.6049
+        },
+        {
+          "mechanism": "Pawtom v8, momentum only (no priority)",
+          "ratio": 1.0885,
+          "ratio_ci90": [
+            0.9383,
+            1.275
+          ],
+          "auc": 0.5104,
+          "recovered": 0.0923,
+          "priced_out": 0.0731,
+          "small_swaps_bps": 0.8113,
+          "informed_bps": 1.0211,
+          "uninformed_bps": 0.9381
+        }
+      ]
+    },
+    {
+      "dataset": "unichain-ethusdc-nov01",
+      "pool": "ETH/USDC 5 bps (Unichain)",
+      "days": [
+        "2026-11-01",
+        "2026-11-07"
+      ],
+      "role": "oos",
+      "eligible": true,
+      "note": null,
+      "swaps": 51831,
+      "results": [
+        {
+          "mechanism": "flat 10 bps (reference)",
+          "ratio": 1.0,
+          "ratio_ci90": [
+            0.9999,
+            1.0
+          ],
+          "auc": 0.5,
+          "recovered": 0.2639,
+          "priced_out": 0.818,
+          "small_swaps_bps": 9.9979,
+          "informed_bps": 9.9984,
+          "uninformed_bps": 9.9988
+        },
+        {
+          "mechanism": "Pawtom v6 (deployed)",
+          "ratio": 0.6775,
+          "ratio_ci90": [
+            0.5749,
+            0.7753
+          ],
+          "auc": 0.4425,
+          "recovered": 0.0609,
+          "priced_out": 0.2211,
+          "small_swaps_bps": 5.2316,
+          "informed_bps": 5.5007,
+          "uninformed_bps": 8.1189
+        },
+        {
+          "mechanism": "Pawtom v7 momentum only",
+          "ratio": 1.1175,
+          "ratio_ci90": [
+            1.0652,
+            1.1803
+          ],
+          "auc": 0.5458,
+          "recovered": 0.0914,
+          "priced_out": 0.0744,
+          "small_swaps_bps": 0.7225,
+          "informed_bps": 0.7449,
+          "uninformed_bps": 0.6666
+        },
+        {
+          "mechanism": "Pawtom v7 (momentum + priority)",
+          "ratio": 1.2088,
+          "ratio_ci90": [
+            1.1148,
+            1.3415
+          ],
+          "auc": 0.5641,
+          "recovered": 0.1137,
+          "priced_out": 0.0791,
+          "small_swaps_bps": 0.7595,
+          "informed_bps": 0.9256,
+          "uninformed_bps": 0.7658
+        },
+        {
+          "mechanism": "Pawtom v8 candidate (priority rate)",
+          "ratio": 1.3056,
+          "ratio_ci90": [
+            1.1712,
+            1.4954
+          ],
+          "auc": 0.567,
+          "recovered": 0.128,
+          "priced_out": 0.0857,
+          "small_swaps_bps": 0.7531,
+          "informed_bps": 1.1048,
+          "uninformed_bps": 0.8462
+        }
+      ]
+    },
+    {
+      "dataset": "unichain-ethusdc-nov08",
+      "pool": "ETH/USDC 5 bps (Unichain)",
+      "days": [
+        "2026-11-08",
+        "2026-11-14"
+      ],
+      "role": "oos",
+      "eligible": true,
+      "note": null,
+      "swaps": 65819,
+      "results": [
+        {
+          "mechanism": "flat 10 bps (reference)",
+          "ratio": 1.0,
+          "ratio_ci90": [
+            0.9999,
+            1.0
+          ],
+          "auc": 0.5,
+          "recovered": 0.2938,
+          "priced_out": 0.6884,
+          "small_swaps_bps": 9.9981,
+          "informed_bps": 9.9991,
+          "uninformed_bps": 9.9992
+        },
+        {
+          "mechanism": "Pawtom v6 (deployed)",
+          "ratio": 0.629,
+          "ratio_ci90": [
+            0.5316,
+            0.7225
+          ],
+          "auc": 0.4171,
+          "recovered": 0.1146,
+          "priced_out": 0.2262,
+          "small_swaps_bps": 6.9293,
+          "informed_bps": 6.6051,
+          "uninformed_bps": 10.501
+        },
+        {
+          "mechanism": "Pawtom v7 momentum only",
+          "ratio": 1.1567,
+          "ratio_ci90": [
+            1.1115,
+            1.2022
+          ],
+          "auc": 0.5415,
+          "recovered": 0.0865,
+          "priced_out": 0.0853,
+          "small_swaps_bps": 1.0647,
+          "informed_bps": 1.0586,
+          "uninformed_bps": 0.9152
+        },
+        {
+          "mechanism": "Pawtom v7 (momentum + priority)",
+          "ratio": 1.3287,
+          "ratio_ci90": [
+            1.2453,
+            1.4131
+          ],
+          "auc": 0.5751,
+          "recovered": 0.1156,
+          "priced_out": 0.0949,
+          "small_swaps_bps": 1.1949,
+          "informed_bps": 1.4336,
+          "uninformed_bps": 1.079
+        },
+        {
+          "mechanism": "Pawtom v8 candidate (priority rate)",
+          "ratio": 1.4473,
+          "ratio_ci90": [
+            1.3123,
+            1.5909
+          ],
+          "auc": 0.582,
+          "recovered": 0.1332,
+          "priced_out": 0.1,
+          "small_swaps_bps": 1.1923,
+          "informed_bps": 1.6862,
+          "uninformed_bps": 1.165
+        }
+      ]
+    },
+    {
+      "dataset": "unichain-ethusdc-nov15",
+      "pool": "ETH/USDC 5 bps (Unichain)",
+      "days": [
+        "2026-11-15",
+        "2026-11-18"
+      ],
+      "role": "dev",
+      "eligible": true,
+      "note": null,
+      "swaps": 30562,
+      "results": [
+        {
+          "mechanism": "flat 10 bps (reference)",
+          "ratio": 1.0002,
+          "ratio_ci90": [
+            1.0,
+            1.0005
+          ],
+          "auc": 0.5,
+          "recovered": 0.2212,
+          "priced_out": 0.8135,
+          "small_swaps_bps": 9.9981,
+          "informed_bps": 10.0003,
+          "uninformed_bps": 9.9985
+        },
+        {
+          "mechanism": "Pawtom v6 (deployed)",
+          "ratio": 0.6692,
+          "ratio_ci90": [
+            0.5158,
+            0.8158
+          ],
+          "auc": 0.4439,
+          "recovered": 0.054,
+          "priced_out": 0.2172,
+          "small_swaps_bps": 5.5309,
+          "informed_bps": 4.8739,
+          "uninformed_bps": 7.2832
+        },
+        {
+          "mechanism": "Pawtom v7 momentum only",
+          "ratio": 1.1769,
+          "ratio_ci90": [
+            1.1081,
+            1.2562
+          ],
+          "auc": 0.5466,
+          "recovered": 0.11,
+          "priced_out": 0.1117,
+          "small_swaps_bps": 1.0832,
+          "informed_bps": 1.1225,
+          "uninformed_bps": 0.9537
+        },
+        {
+          "mechanism": "Pawtom v7 (momentum + priority)",
+          "ratio": 1.2479,
+          "ratio_ci90": [
+            1.1353,
+            1.3647
+          ],
+          "auc": 0.5633,
+          "recovered": 0.132,
+          "priced_out": 0.119,
+          "small_swaps_bps": 1.1626,
+          "informed_bps": 1.3562,
+          "uninformed_bps": 1.0869
+        },
+        {
+          "mechanism": "Pawtom v8 candidate (priority rate)",
+          "ratio": 1.4323,
+          "ratio_ci90": [
+            1.1482,
+            1.8324
+          ],
+          "auc": 0.5673,
+          "recovered": 0.1596,
+          "priced_out": 0.1274,
+          "small_swaps_bps": 1.1668,
+          "informed_bps": 1.6766,
+          "uninformed_bps": 1.1706
+        }
+      ]
+    },
+    {
+      "dataset": "unichain-ethusdc-nov19",
+      "pool": "ETH/USDC 5 bps (Unichain)",
+      "days": [
+        "2026-11-19",
+        "2026-11-25"
+      ],
+      "role": "oos",
+      "eligible": true,
+      "note": null,
+      "swaps": 90871,
+      "results": [
+        {
+          "mechanism": "flat 10 bps (reference)",
+          "ratio": 0.9999,
+          "ratio_ci90": null,
+          "auc": 0.5,
+          "recovered": 0.2829,
+          "priced_out": 0.7227,
+          "small_swaps_bps": 9.998,
+          "informed_bps": 9.9991,
+          "uninformed_bps": 9.9998
+        },
+        {
+          "mechanism": "Pawtom v6 (deployed)",
+          "ratio": 0.6757,
+          "ratio_ci90": null,
+          "auc": 0.4394,
+          "recovered": 0.0917,
+          "priced_out": 0.2132,
+          "small_swaps_bps": 5.776,
+          "informed_bps": 5.487,
+          "uninformed_bps": 8.1198
+        },
+        {
+          "mechanism": "Pawtom v7 momentum only",
+          "ratio": 1.0853,
+          "ratio_ci90": null,
+          "auc": 0.5271,
+          "recovered": 0.0779,
+          "priced_out": 0.0758,
+          "small_swaps_bps": 0.8893,
+          "informed_bps": 0.8878,
+          "uninformed_bps": 0.818
+        },
+        {
+          "mechanism": "Pawtom v7 (momentum + priority)",
+          "ratio": 1.1937,
+          "ratio_ci90": null,
+          "auc": 0.5579,
+          "recovered": 0.096,
+          "priced_out": 0.0822,
+          "small_swaps_bps": 0.9586,
+          "informed_bps": 1.0993,
+          "uninformed_bps": 0.9209
+        },
+        {
+          "mechanism": "Pawtom v8 candidate (priority rate)",
+          "ratio": 1.5211,
+          "ratio_ci90": null,
+          "auc": 0.569,
+          "recovered": 0.1356,
+          "priced_out": 0.0914,
+          "small_swaps_bps": 0.9592,
+          "informed_bps": 1.5571,
+          "uninformed_bps": 1.0237
+        }
+      ]
+    },
+    {
+      "dataset": "unichain-ethusdt0-nov19",
+      "pool": "ETH/USDT0 5 bps (Unichain)",
+      "days": [
+        "2026-11-19",
+        "2026-11-25"
+      ],
+      "role": "oos",
+      "eligible": true,
+      "note": null,
+      "swaps": 43576,
+      "results": [
+        {
+          "mechanism": "flat 10 bps (reference)",
+          "ratio": 0.9999,
+          "ratio_ci90": [
+            0.9998,
+            1.0
+          ],
+          "auc": 0.5,
+          "recovered": 0.2973,
+          "priced_out": 0.6467,
+          "small_swaps_bps": 9.9992,
+          "informed_bps": 9.9999,
+          "uninformed_bps": 10.0009
+        },
+        {
+          "mechanism": "Pawtom v7 momentum only",
+          "ratio": 1.0753,
+          "ratio_ci90": [
+            1.0299,
+            1.1251
+          ],
+          "auc": 0.5292,
+          "recovered": 0.073,
+          "priced_out": 0.0725,
+          "small_swaps_bps": 0.9823,
+          "informed_bps": 0.9994,
+          "uninformed_bps": 0.9294
+        },
+        {
+          "mechanism": "Pawtom v7 (momentum + priority)",
+          "ratio": 1.0972,
+          "ratio_ci90": [
+            1.0113,
+            1.1776
+          ],
+          "auc": 0.544,
+          "recovered": 0.0867,
+          "priced_out": 0.0741,
+          "small_swaps_bps": 1.1124,
+          "informed_bps": 1.1811,
+          "uninformed_bps": 1.0765
+        },
+        {
+          "mechanism": "Pawtom v8 candidate (priority rate)",
+          "ratio": 1.1525,
+          "ratio_ci90": [
+            1.0675,
+            1.2481
+          ],
+          "auc": 0.5499,
+          "recovered": 0.0967,
+          "priced_out": 0.073,
+          "small_swaps_bps": 1.0943,
+          "informed_bps": 1.2872,
+          "uninformed_bps": 1.1169
+        }
+      ]
+    },
+    {
+      "dataset": "unichain-ethwbtc-nov19",
+      "pool": "ETH/WBTC 5 bps (Unichain)",
+      "days": [
+        "2026-11-19",
+        "2026-11-25"
+      ],
+      "role": "oos",
+      "eligible": true,
+      "note": null,
+      "swaps": 25359,
+      "results": [
+        {
+          "mechanism": "flat 10 bps (reference)",
+          "ratio": 1.0,
+          "ratio_ci90": [
+            1.0,
+            1.0
+          ],
+          "auc": 0.5,
+          "recovered": 0.2765,
+          "priced_out": 0.8322,
+          "small_swaps_bps": 9.9977,
+          "informed_bps": 9.9981,
+          "uninformed_bps": 9.998
+        },
+        {
+          "mechanism": "Pawtom v7 momentum only",
+          "ratio": 1.1021,
+          "ratio_ci90": [
+            0.9629,
+            1.2598
+          ],
+          "auc": 0.5217,
+          "recovered": 0.078,
+          "priced_out": 0.052,
+          "small_swaps_bps": 0.3985,
+          "informed_bps": 0.5556,
+          "uninformed_bps": 0.5041
+        },
+        {
+          "mechanism": "Pawtom v7 (momentum + priority)",
+          "ratio": 1.026,
+          "ratio_ci90": [
+            0.8361,
+            1.2459
+          ],
+          "auc": 0.5164,
+          "recovered": 0.0909,
+          "priced_out": 0.065,
+          "small_swaps_bps": 0.4193,
+          "informed_bps": 0.6726,
+          "uninformed_bps": 0.6555
+        },
+        {
+          "mechanism": "Pawtom v8 candidate (priority rate)",
+          "ratio": 0.9253,
+          "ratio_ci90": [
+            0.6913,
+            1.2917
+          ],
+          "auc": 0.5128,
+          "recovered": 0.1177,
+          "priced_out": 0.0873,
+          "small_swaps_bps": 0.4258,
+          "informed_bps": 1.0776,
+          "uninformed_bps": 1.1646
+        }
+      ]
+    },
+    {
+      "dataset": "unichain-solusdc-nov19",
+      "pool": "SOL/USDC 3 bps (Unichain)",
+      "days": [
+        "2026-11-19",
+        "2026-11-25"
+      ],
+      "role": "oos",
+      "eligible": false,
+      "note": "one bot's dust flow ($79k a week)",
+      "swaps": 92681,
+      "results": [
+        {
+          "mechanism": "flat 10 bps (reference)",
+          "ratio": 0.9999,
+          "ratio_ci90": [
+            0.9999,
+            1.0
+          ],
+          "auc": 0.5,
+          "recovered": 0.2979,
+          "priced_out": 0.7175,
+          "small_swaps_bps": 9.9997,
+          "informed_bps": 9.9994,
+          "uninformed_bps": 10.0001
+        },
+        {
+          "mechanism": "Pawtom v7 momentum only",
+          "ratio": 1.2289,
+          "ratio_ci90": [
+            1.2047,
+            1.2592
+          ],
+          "auc": 0.5735,
+          "recovered": 0.0856,
+          "priced_out": 0.085,
+          "small_swaps_bps": 0.8535,
+          "informed_bps": 0.9227,
+          "uninformed_bps": 0.7509
+        }
+      ]
+    },
+    {
+      "dataset": "unichain-usdchype-nov19",
+      "pool": "HYPE/USDC 5 bps (Unichain)",
+      "days": [
+        "2026-11-19",
+        "2026-11-25"
+      ],
+      "role": "oos",
+      "eligible": true,
+      "note": null,
+      "swaps": 128560,
+      "results": [
+        {
+          "mechanism": "flat 10 bps (reference)",
+          "ratio": 0.9998,
+          "ratio_ci90": [
+            0.9997,
+            1.0
+          ],
+          "auc": 0.5,
+          "recovered": 0.2514,
+          "priced_out": 0.4541,
+          "small_swaps_bps": 10.0009,
+          "informed_bps": 10.001,
+          "uninformed_bps": 10.0027
+        },
+        {
+          "mechanism": "Pawtom v7 momentum only",
+          "ratio": 1.1017,
+          "ratio_ci90": [
+            0.9961,
+            1.2135
+          ],
+          "auc": 0.5269,
+          "recovered": 0.0277,
+          "priced_out": 0.0399,
+          "small_swaps_bps": 0.6455,
+          "informed_bps": 0.67,
+          "uninformed_bps": 0.6082
+        },
+        {
+          "mechanism": "Pawtom v8 candidate (priority rate)",
+          "ratio": 1.6105,
+          "ratio_ci90": [
+            1.4541,
+            1.7792
+          ],
+          "auc": 0.563,
+          "recovered": 0.0437,
+          "priced_out": 0.0413,
+          "small_swaps_bps": 0.8129,
+          "informed_bps": 1.0249,
+          "uninformed_bps": 0.6364
+        }
+      ]
+    },
+    {
+      "dataset": "unichain-wbtcusdt0-nov19",
+      "pool": "WBTC/USDT0 5 bps (Unichain)",
+      "days": [
+        "2026-11-19",
+        "2026-11-25"
+      ],
+      "role": "oos",
+      "eligible": false,
+      "note": "one bot's dust flow ($51k a week)",
+      "swaps": 16903,
+      "results": [
+        {
+          "mechanism": "flat 10 bps (reference)",
+          "ratio": 0.9998,
+          "ratio_ci90": [
+            0.9995,
+            1.0
+          ],
+          "auc": 0.5,
+          "recovered": 0.2981,
+          "priced_out": 0.6443,
+          "small_swaps_bps": 10.0002,
+          "informed_bps": 9.9993,
+          "uninformed_bps": 10.0017
+        },
+        {
+          "mechanism": "Pawtom v7 momentum only",
+          "ratio": 1.0066,
+          "ratio_ci90": [
+            0.9614,
+            1.0481
+          ],
+          "auc": 0.5041,
+          "recovered": 0.0801,
+          "priced_out": 0.0812,
+          "small_swaps_bps": 1.0977,
+          "informed_bps": 1.1004,
+          "uninformed_bps": 1.0932
+        }
+      ]
+    }
+  ],
+  "pooled_oos": {
+    "weeks": [
+      "unichain-ethusdc-nov01",
+      "unichain-ethusdc-nov08",
+      "unichain-ethusdc-nov19"
+    ],
+    "swaps": 208521,
+    "results": [
+      {
+        "mechanism": "Pawtom v7 (momentum + priority)",
+        "ratio": 1.2411,
+        "ratio_ci90": [
+          1.1948,
+          1.2936
+        ],
+        "auc": 0.5641,
+        "recovered": 0.1058,
+        "priced_out": 0.085,
+        "small_swaps_bps": 0.9748,
+        "informed_bps": 1.1505,
+        "uninformed_bps": 0.927
+      },
+      {
+        "mechanism": "Pawtom v8 candidate (priority rate)",
+        "ratio": 1.4503,
+        "ratio_ci90": [
+          1.3617,
+          1.5556
+        ],
+        "auc": 0.5717,
+        "recovered": 0.1334,
+        "priced_out": 0.0924,
+        "small_swaps_bps": 0.9727,
+        "informed_bps": 1.4781,
+        "uninformed_bps": 1.0192
+      },
+      {
+        "mechanism": "Pawtom v7 momentum only",
+        "ratio": 1.1149,
+        "ratio_ci90": [
+          1.0886,
+          1.146
+        ],
+        "auc": 0.5358,
+        "recovered": 0.0833,
+        "priced_out": 0.0781,
+        "small_swaps_bps": 0.8964,
+        "informed_bps": 0.9001,
+        "uninformed_bps": 0.8073
+      },
+      {
+        "mechanism": "Pawtom v6 (deployed)",
+        "ratio": 0.6593,
+        "ratio_ci90": [
+          0.6012,
+          0.7135
+        ],
+        "auc": 0.4335,
+        "recovered": 0.0933,
+        "priced_out": 0.2189,
+        "small_swaps_bps": 5.9641,
+        "informed_bps": 5.8107,
+        "uninformed_bps": 8.8133
+      }
+    ]
+  }
+}

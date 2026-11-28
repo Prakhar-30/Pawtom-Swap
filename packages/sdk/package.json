@@ -1,0 +1,40 @@
+{
+  "name": "@pawtom/sdk",
+  "version": "0.1.0",
+  "description": "TypeScript SDK for Pawtom, the Uniswap v4 hook that charges trades that chase the market: pool state, exact quotes with a charge breakdown, transaction explanations and unsigned transaction builders.",
+  "license": "MIT",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "sideEffects": false,
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:live": "PAWTOM_LIVE=1 vitest run",
+    "bundle:edge": "node scripts/bundle-edge.mjs"
+  },
+  "peerDependencies": {
+    "viem": "^2.30.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.7",
+    "esbuild": "^0.25.12",
+    "typescript": "~5.9.3",
+    "viem": "^2.58.4",
+    "vitest": "^3.2.4"
+  }
+}
