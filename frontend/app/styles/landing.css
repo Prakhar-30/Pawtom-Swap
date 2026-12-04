@@ -68,29 +68,6 @@
   text-align: right;
   font-weight: 550;
 }
-.legend-result {
-  display: grid;
-  gap: 2px;
-  padding: var(--s-3) var(--s-4);
-  border-radius: calc(var(--r-card) - var(--s-2));
-  background: var(--bg);
-  border: 1px solid var(--line);
-  color: var(--ink-2);
-  transition: background-color var(--d-mid) var(--ease-out);
-}
-.legend-result[data-charged] {
-  background: var(--lp-soft);
-}
-.legend-result[data-charged] .legend-big {
-  color: var(--lp);
-}
-.legend-big {
-  font-size: var(--t-xl);
-  font-weight: 700;
-  color: var(--ink);
-  letter-spacing: -0.02em;
-}
-
 .beat-layer {
   transition: opacity var(--d-slow) var(--ease-out);
 }
@@ -679,23 +656,30 @@
 .hero-right {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: minmax(280px, 1fr) auto;
+  align-content: start;
   gap: var(--s-5);
   min-width: 0;
 }
-.hero-valley {
-  position: relative;
-  min-height: 280px;
-  min-width: 0;
-}
-.hero-valley > .valley {
-  position: absolute; /* sized by its slot, never the other way round */
-  inset: 0;
+.hero-mc {
+  padding: var(--s-6);
+  border-radius: var(--r-card);
 }
 .landing .legend {
-  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr) auto;
-  align-items: center;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--s-5);
+}
+.landing .legend dl {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--s-4);
+  margin: 0;
+}
+.landing .legend dl div {
+  flex-direction: column;
+  gap: 2px;
+}
+.landing .legend dd {
+  text-align: left;
 }
 .legend-preview {
   justify-self: end;
@@ -706,6 +690,7 @@
 
 /* The two cards: frosted glass over the drifting light, each floating on its own slow breath. */
 .landing .title-block,
+.landing .hero-mc,
 .landing .legend {
   background: var(--glass-strong);
   -webkit-backdrop-filter: blur(14px) saturate(1.4);
@@ -740,6 +725,7 @@
 @media (prefers-reduced-transparency: reduce) {
   .landing-header,
   .landing .title-block,
+  .landing .hero-mc,
   .landing .legend {
     background: var(--surface);
     -webkit-backdrop-filter: none;
@@ -767,8 +753,8 @@
   .hero-cat-slot {
     display: none;
   }
-  .hero-right {
-    grid-template-rows: 320px auto;
+  .hero-mc {
+    padding: var(--s-5);
   }
   .title-block {
     padding: var(--s-5);
@@ -779,6 +765,18 @@
   }
   .lede {
     font-size: var(--t-md);
+  }
+}
+@media (max-width: 560px) {
+  .landing .legend dl {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .landing .legend dl div {
+    flex-direction: row;
+    justify-content: space-between;
+  }
+  .landing .legend dd {
+    text-align: right;
   }
 }
 @media (max-width: 400px) {

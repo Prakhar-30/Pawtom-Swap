@@ -434,9 +434,8 @@
   outline-offset: -2px;
 }
 .mech-map {
-  height: 460px;
+  padding: var(--s-5);
   border-radius: calc(var(--r-card) - var(--s-2));
-  overflow: hidden;
   background: var(--bg);
 }
 .mech-note {
@@ -502,7 +501,7 @@
     position: static;
   }
   .mech-map {
-    height: 380px;
+    padding: var(--s-4);
   }
 }
 

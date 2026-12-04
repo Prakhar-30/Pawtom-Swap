@@ -6,7 +6,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { type CSSProperties, memo, useCallback, useDeferredValue, useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { Link, useSearchParams } from "react-router";
-import { PriceValley } from "../components/PriceValley";
+import { MomentumCompare } from "../components/MomentumCompare";
 import { PoolActivity } from "../components/pool/PoolActivity";
 import { SimulationModal } from "../components/swap/SimulationModal";
 import { SwapButton } from "../components/swap/SwapButton";
@@ -133,12 +133,11 @@ export default function SwapPage() {
     else apply();
   };
 
-  // The valley shows the measurement your swap faces, and which way your trade goes on the displayed price.
+  // The momentum card shows the measurement your swap faces, and which way your trade goes on the displayed price.
   const fresh = pool ? measurementStatus(pool, now).fresh : false;
   const measured = pool && fresh ? displayMoveBps(pool.delta) : 0;
   const tradeDir = quote && quote.u1 !== quote.u0 ? (Math.sign(displayMoveBps(quote.u1 - quote.u0)) as -1 | 1) : 0;
 
-  const { ref, width, height } = useSize<HTMLDivElement>();
   const slip = effectiveSlippage(slippage, quote, pool);
 
   return (
@@ -190,16 +189,15 @@ export default function SwapPage() {
             <Tabs.Trigger value="curve" className="tab">Curve</Tabs.Trigger>
           </Tabs.List>
           <Tabs.Content value="window" className="tab-panel">
-            <div className="mech-map" ref={ref}>
+            <div className="mech-map">
               {pool ? (
-                <PriceValley params={pool} measured={measured} trade={tradeDir} width={width} height={height} />
+                <MomentumCompare params={pool} measured={measured} trade={tradeDir} />
               ) : (
                 <div className="map-skeleton skeleton" />
               )}
             </div>
             <p className="mech-note">
-              The marker is how far the last block moved the price. A swap that keeps pushing it the same way pays the wall's height to LPs; a swap against it,
-              or a move inside the free zone, pays only the LP fee.
+              A move counts for {pool ? pool.gap : 60} s after its block. After that, or inside the free zone, every swap pays only the LP fee.
             </p>
           </Tabs.Content>
           <Tabs.Content value="curve" className="tab-panel">
