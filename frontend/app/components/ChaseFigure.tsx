@@ -6,12 +6,19 @@ const W = 640;
 const H = 380;
 const COLS = 6;
 const bw = W / COLS;
-const NOW = { x: bw * 4, y: 168 };
+const NOW = { x: bw * 3, y: 168 };
 
-const before = `M0 262H${bw}V256H${bw * 2}V266H${bw * 3}V258`;
-const jump = `M${bw * 3} 258H${bw * 3 + bw * 0.45}V${NOW.y}H${NOW.x}`;
-const chase = `M${NOW.x} ${NOW.y}C${NOW.x + 60} ${NOW.y} ${NOW.x + 90} 92 ${W - 36} 84`;
-const against = `M${NOW.x} ${NOW.y}C${NOW.x + 60} ${NOW.y} ${NOW.x + 90} 248 ${W - 36} 256`;
+const before = `M0 262H${bw}V254H${bw * 2}V258`;
+const jump = `M${bw * 2} 258H${bw * 2.45}V${NOW.y}H${NOW.x}`;
+// The next block, two ways: the price steps on up (the swap chases the jump) or back down (it goes against it).
+const SPLIT = bw * 3.3;
+const UP = 96;
+const DOWN = 244;
+const END = W - 8;
+const chase = `M${NOW.x} ${NOW.y}H${SPLIT}V${UP}H${END}`;
+const against = `M${SPLIT} ${NOW.y}V${DOWN}H${END}`;
+// What the chasing swap leaves behind: a small stack of coins on its ledge, for LPs.
+const COINS = [0, 1, 2].map((i) => ({ cx: SPLIT + 46, cy: UP - 9 - i * 8 }));
 
 const pos = (x: number, y: number) => ({ left: `${(x / W) * 100}%`, top: `${(y / H) * 100}%` });
 
@@ -20,31 +27,28 @@ export function ChaseFigure() {
     <figure className="chase" aria-labelledby="chase-cap">
       <div className="chase-plot">
         <svg viewBox={`0 0 ${W} ${H}`} aria-hidden>
-          <defs>
-            <marker id="chase-head-lp" viewBox="0 0 10 10" refX="7" refY="5" markerUnits="userSpaceOnUse" markerWidth="18" markerHeight="18" orient="auto">
-              <path d="M0 0L10 5L0 10Z" className="chase-head-lp" />
-            </marker>
-            <marker id="chase-head-ink" viewBox="0 0 10 10" refX="7" refY="5" markerUnits="userSpaceOnUse" markerWidth="18" markerHeight="18" orient="auto">
-              <path d="M0 0L10 5L0 10Z" className="chase-head-ink" />
-            </marker>
-          </defs>
-          <rect x={bw * 3} y={0} width={bw} height={H} className="chase-block" />
+          <rect x={bw * 2} y={0} width={bw} height={H} className="chase-block" />
           {Array.from({ length: COLS - 1 }, (_, i) => (
             <line key={i} x1={bw * (i + 1)} x2={bw * (i + 1)} y1={0} y2={H} className="chase-sep" />
           ))}
           <path d={before} className="chase-price" />
           <path d={jump} className="chase-jump" />
-          <path d={chase} className="chase-chase" markerEnd="url(#chase-head-lp)" />
-          <path d={against} className="chase-against" markerEnd="url(#chase-head-ink)" />
+          <path d={chase} className="chase-chase" />
+          <path d={against} className="chase-against" />
+          <g className="chase-coins">
+            {COINS.map((c) => (
+              <ellipse key={c.cy} cx={c.cx} cy={c.cy} rx={13} ry={5} />
+            ))}
+          </g>
           <circle cx={NOW.x} cy={NOW.y} r={7} className="chase-now" />
         </svg>
-        <span className="chase-tag chase-tag-jump" style={pos(bw * 3.5, H - 40)}>
+        <span className="chase-tag chase-tag-jump" style={pos(bw * 2.5, 22)}>
           The market jumps
         </span>
-        <span className="chase-tag chase-tag-chase" style={pos(W - 36, 84)}>
+        <span className="chase-tag chase-tag-chase" style={pos(END, UP)}>
           Chase it: <b>pay a little extra to LPs</b>
         </span>
-        <span className="chase-tag chase-tag-against" style={pos(W - 36, 256)}>
+        <span className="chase-tag chase-tag-against" style={pos(END, DOWN)}>
           Go against it: <b>normal fee</b>
         </span>
       </div>

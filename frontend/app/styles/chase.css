@@ -43,18 +43,17 @@
 }
 .chase-chase {
   stroke: var(--lp);
-  stroke-width: 5;
+  stroke-width: 4;
 }
 .chase-against {
   stroke: var(--ink);
   stroke-width: 2.5;
   stroke-dasharray: 2 8;
 }
-.chase-head-lp {
-  fill: var(--lp);
-}
-.chase-head-ink {
-  fill: var(--ink);
+.chase-coins ellipse {
+  fill: var(--lp-soft);
+  stroke: var(--lp);
+  stroke-width: 2;
 }
 .chase-now {
   fill: var(--accent);
@@ -79,14 +78,22 @@
 }
 .chase-tag-chase,
 .chase-tag-against {
-  transform: translate(-100%, calc(-100% - 14px));
+  transform: translate(-100%, 12px);
   text-align: right;
+  padding: 4px 12px;
+  border-radius: var(--r-chip);
+  border: 1px solid var(--line);
+  background: var(--raised);
+}
+.chase-tag-chase {
+  border-color: var(--lp);
+  background: var(--lp-soft);
 }
 .chase-tag-chase b {
   color: var(--lp);
 }
 .chase-tag-against {
-  transform: translate(-100%, 14px);
+  transform: translate(-100%, 12px);
 }
 .chase-cap {
   font-size: var(--t-sm);
@@ -117,6 +124,7 @@
     opacity: 0;
   }
   .chase-now,
+  .chase-coins,
   .chase-tag {
     opacity: 0;
     animation: chase-fade 0.5s var(--ease-out) forwards;
@@ -126,6 +134,9 @@
   }
   .chase-tag-jump {
     animation-delay: 0.7s;
+  }
+  .chase-coins {
+    animation-delay: 1.5s;
   }
   .chase-tag-chase {
     animation-delay: 1.6s;
@@ -151,7 +162,8 @@
   .chase-tag-chase,
   .chase-tag-against {
     white-space: normal;
-    width: 40%;
+    width: 44%;
+    border-radius: var(--r-control);
   }
 }
 
