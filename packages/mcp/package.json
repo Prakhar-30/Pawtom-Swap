@@ -43,7 +43,7 @@
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.17.0",
-    "@pawtom/sdk": "file:../sdk",
+    "@pawtom/sdk": "^0.1.0",
     "viem": "^2.58.4",
     "zod": "^3.25.0"
   },
