@@ -136,6 +136,10 @@ export type SwapExplanation = {
   priority: bigint;
   /** The measurement in force for this swap's block: the move it measured, or null if the block measured nothing. */
   measuredMoveBps: number | null;
+  /** Seconds between the measured block and this swap's block (read from the hook at the swap's block), or null. */
+  measurementAgeSeconds: number | null;
+  /** Why a swap paid no momentum charge, in the hook's terms, when it can be read. */
+  momentumNote?: string;
   direction: "with" | "against" | "none";
   explanation: string[];
 };
@@ -446,6 +450,7 @@ export class PawtomClient {
           momentum: 0n,
           priority: 0n,
           measuredMoveBps: null,
+          measurementAgeSeconds: null,
           direction: "none",
           explanation: [],
         };
@@ -486,7 +491,23 @@ export class PawtomClient {
           ? "Its block measured nothing (no swap had moved the price with liquidity in range), so no momentum charge applied."
           : `Its block measured the previous block's move: ${s.measuredMoveBps >= 0 ? "+" : ""}${s.measuredMoveBps.toFixed(3)} bps. The swap went ${s.direction === "with" ? "the same way, continuing it" : "against it"}.`,
       );
-      s.explanation.push(s.momentum > 0n ? `Momentum charge: ${fmt(s.momentum)}.` : "No momentum charge.");
+      if (m) {
+        // The hook's own reasons, read at the end of the swap's block: state() holds this block's time and the start of
+        // the block it measured (prevTime); params() the cap, how long a measurement counts (gap) and the dead zone.
+        const at = { blockNumber: rc.blockNumber };
+        const read = await pinned(() =>
+          Promise.all([
+            c.readContract({ address: pool.key.hooks, abi: hookAbi, functionName: "state", args: [poolId(pool.key)], ...at }),
+            c.readContract({ address: pool.key.hooks, abi: hookAbi, functionName: "params", args: [poolId(pool.key)], ...at }),
+          ]),
+        ).catch(() => null); // a node without this block's state: fall back to the plain wording
+        if (read) {
+          const [[, blockTime, prevTime], prm] = read;
+          s.measurementAgeSeconds = Number(blockTime) - Number(prevTime);
+          s.momentumNote = noMomentumReason(s, prm, Number(pool.key.fee), delta);
+        }
+      }
+      s.explanation.push(s.momentum > 0n ? `Momentum charge: ${fmt(s.momentum)}.` : `No momentum charge${s.momentumNote ? `: ${s.momentumNote}` : ""}.`);
       s.explanation.push(
         s.priority > 0n
           ? `Priority charge: ${fmt(s.priority)}, for a ${formatAmount(tip, 9)} gwei priority fee.`
@@ -629,5 +650,27 @@ export class PawtomClient {
 }
 
 /** Unlimited approval, for callers that want it explicitly (the SDK itself approves exact amounts). */
+
+const ago = (sec: number) =>
+  sec < 120 ? `${sec} s` : sec < 7200 ? `${Math.round(sec / 60)} min` : sec < 172800 ? `${(sec / 3600).toFixed(1)} h` : `${(sec / 86400).toFixed(1)} days`;
+
+/** The hook's reason a swap paid no momentum charge (PawtomHook._momentumCharge and _kernelRate, in that order). */
+function noMomentumReason(
+  s: { direction: string; momentum: bigint; measurementAgeSeconds: number | null },
+  prm: readonly [number, number, bigint, bigint, bigint, number, ...unknown[]],
+  feePips: number,
+  delta: number,
+): string | undefined {
+  if (s.momentum > 0n) return undefined;
+  const [capPips, , , kZ, , gap] = prm;
+  if (Number(capPips) === 0) return "the momentum charge is off for this pool";
+  if (s.direction !== "with") return undefined;
+  if (s.measurementAgeSeconds !== null && s.measurementAgeSeconds > Number(gap))
+    return `the measured move was ${ago(s.measurementAgeSeconds)} old, and a move counts for ${Number(gap)} s`;
+  const zBps = ((Number(kZ) / 1e18) * feePips) / 100; // z = kZ * fee, in bps of log price
+  if (Math.abs(delta) * 1e4 <= zBps) return `the move was inside the ${zBps.toFixed(2)} bps dead zone`;
+  return "the move was just past the dead zone, where the charge rounds to zero";
+}
+
 export const UNLIMITED = maxUint256;
 export { BPS };

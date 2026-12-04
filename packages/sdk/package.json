@@ -1,6 +1,6 @@
 {
   "name": "@pawtom/sdk",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "TypeScript SDK for Pawtom, the Uniswap v4 hook that charges trades that chase the market: pool state, exact quotes with a charge breakdown, transaction explanations and unsigned transaction builders.",
   "license": "MIT",
   "repository": {
