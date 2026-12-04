@@ -656,13 +656,14 @@
 .hero-right {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  align-content: start;
-  gap: var(--s-5);
   min-width: 0;
 }
 .hero-mc {
   padding: var(--s-6);
   border-radius: var(--r-card);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
 }
 .landing .legend {
   grid-template-columns: minmax(0, 1fr);
@@ -755,6 +756,9 @@
   }
   .hero-mc {
     padding: var(--s-5);
+  }
+  .landing > .hero .hero-right {
+    grid-template-rows: auto;
   }
   .title-block {
     padding: var(--s-5);

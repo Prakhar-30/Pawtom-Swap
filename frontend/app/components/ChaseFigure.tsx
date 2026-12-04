@@ -51,6 +51,23 @@ export function ChaseFigure() {
       <figcaption id="chase-cap" className="chase-cap">
         Each block, Pawtom measures the last move. Swaps that keep pushing it pay LPs for the risk they bring.
       </figcaption>
+      <dl className="chase-facts">
+        <div>
+          <dt>Every swap pays</dt>
+          <dd className="num">0.045%</dd>
+          <dd className="chase-fact-note">the LP fee</dd>
+        </div>
+        <div>
+          <dt>Chasing adds</dt>
+          <dd className="num chase-fact-lp">up to 0.02%</dd>
+          <dd className="chase-fact-note">all of it to LPs</dd>
+        </div>
+        <div>
+          <dt>A move counts for</dt>
+          <dd className="num">60 s</dd>
+          <dd className="chase-fact-note">then every swap is back to the LP fee</dd>
+        </div>
+      </dl>
     </figure>
   );
 }

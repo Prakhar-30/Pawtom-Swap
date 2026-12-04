@@ -3,7 +3,7 @@
 .chase {
   margin: 0 auto;
   width: 100%;
-  max-width: 860px;
+  max-width: min(980px, 76dvh);
   display: grid;
   gap: var(--s-4);
 }
@@ -152,5 +152,39 @@
   .chase-tag-against {
     white-space: normal;
     width: 40%;
+  }
+}
+
+.chase-facts {
+  margin: var(--s-2) 0 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--s-4);
+  padding-top: var(--s-5);
+  border-top: 1px solid var(--line);
+}
+.chase-facts dt {
+  font-size: var(--t-sm);
+  color: var(--muted);
+}
+.chase-facts dd {
+  margin: 0;
+}
+.chase-facts .num {
+  margin-top: var(--s-1);
+  font-size: var(--t-xl);
+  font-weight: 650;
+  color: var(--ink);
+}
+.chase-facts .chase-fact-lp {
+  color: var(--lp);
+}
+.chase-fact-note {
+  font-size: var(--t-xs);
+  color: var(--ink-2);
+}
+@media (max-width: 560px) {
+  .chase-facts {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
