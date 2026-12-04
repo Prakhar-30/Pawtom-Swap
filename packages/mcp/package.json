@@ -3,20 +3,47 @@
   "version": "0.1.0",
   "description": "MCP server for Pawtom: pool state, exact quotes with a charge breakdown, explanations of past swaps, unsigned transactions and the real-flow benchmark, for Claude and other agents.",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Prakhar-30/Pawtom-Swap.git",
+    "directory": "packages/mcp"
+  },
+  "homepage": "https://github.com/Prakhar-30/Pawtom-Swap/tree/main/packages/mcp#readme",
+  "bugs": {
+    "url": "https://github.com/Prakhar-30/Pawtom-Swap/issues"
+  },
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "claude",
+    "uniswap",
+    "uniswap-v4",
+    "unichain",
+    "defi"
+  ],
   "type": "module",
-  "bin": { "pawtom-mcp": "dist/index.js" },
+  "bin": {
+    "pawtom-mcp": "dist/index.js"
+  },
   "main": "./dist/index.js",
-  "files": ["dist", "docs", "README.md"],
-  "engines": { "node": ">=20" },
+  "files": [
+    "dist",
+    "docs",
+    "README.md"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
     "docs": "node scripts/copy-docs.mjs",
     "build": "npm run docs && tsc -p tsconfig.json",
     "test": "vitest run",
-    "start": "node dist/index.js"
+    "start": "node dist/index.js",
+    "prepublishOnly": "npm run build"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.17.0",
-    "@pawtom/sdk": "file:../sdk",
+    "@pawtom/sdk": "^0.1.0",
     "viem": "^2.58.4",
     "zod": "^3.25.0"
   },

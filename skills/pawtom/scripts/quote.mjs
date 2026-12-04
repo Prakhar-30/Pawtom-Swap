@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // One-command Pawtom quote with the charge breakdown.
 //   node quote.mjs <tokenIn: USDC|WETH> <amount> [priorityFeeGwei]
-// Needs @pawtom/sdk: either installed, or built in this repository (packages/sdk, `npm run build`).
+// Needs @pawtom/sdk: `npm install @pawtom/sdk viem`, or built in this repository (packages/sdk, `npm run build`).
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { dirname, join } from "node:path";
 

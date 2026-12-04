@@ -14,7 +14,7 @@ Live: v8 on Unichain Sepolia (testnet), hook `0x62b688EacD74A2a8Ea2453FCc7DEFE69
 
 ## How to act
 
-Prefer the `pawtom` MCP server's tools when they are available; otherwise use `@pawtom/sdk` (`packages/sdk`), or `scripts/quote.mjs` here. Do not re-derive charges by hand when a tool can read them exactly.
+Prefer the `pawtom` MCP server's tools when they are available; if they are not, add it with `claude mcp add pawtom -- npx -y @pawtom/mcp`. Otherwise use `@pawtom/sdk` (`npm install @pawtom/sdk viem`), or `scripts/quote.mjs` here. Do not re-derive charges by hand when a tool can read them exactly.
 
 | Task | Use |
 |---|---|

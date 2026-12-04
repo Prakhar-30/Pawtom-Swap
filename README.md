@@ -356,9 +356,11 @@ CI ([`.github/workflows/test.yml`](.github/workflows/test.yml)) runs on every pu
 | [`pawtom-judge`](packages/judge) | The benchmark as a pip package. It scores any fee mechanism on real swap flow for any v4 pool defined in JSON, including live dynamic-fee hooks by the fee each swap actually paid |
 
 ```bash
-cd packages/sdk && npm install && npm run build && cd ../mcp && npm install && npm run build
-claude mcp add pawtom -- node "$PWD/dist/index.js"
+npm install @pawtom/sdk viem                  # the SDK
+claude mcp add pawtom -- npx -y @pawtom/mcp   # the MCP server, in Claude Code
 ```
+
+Both are on npm: [`@pawtom/sdk`](https://www.npmjs.com/package/@pawtom/sdk) and [`@pawtom/mcp`](https://www.npmjs.com/package/@pawtom/mcp).
 
 ## Deploying to Unichain Sepolia
 
