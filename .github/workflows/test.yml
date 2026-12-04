@@ -83,8 +83,10 @@ jobs:
 
       - name: MCP server
         working-directory: packages/mcp
+        # Test against this commit's SDK (built above), not the release on npm.
         run: |
           npm ci
+          npm install --no-save ../sdk
           npm run build
           npm test
 

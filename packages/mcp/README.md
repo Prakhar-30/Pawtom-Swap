@@ -6,25 +6,31 @@ An [MCP](https://modelcontextprotocol.io) server that lets Claude, and any other
 
 ## Run it
 
-```bash
-cd packages/sdk && npm install && npm run build
-cd ../mcp && npm install && npm run build
-node dist/index.js        # stdio server
-```
+It needs Node 20 or later. No install step is needed: `npx` fetches it from npm.
 
 **Claude Code:**
 
 ```bash
-claude mcp add pawtom -- node /absolute/path/to/Pawtom-Swap/packages/mcp/dist/index.js
+claude mcp add pawtom -- npx -y @pawtom/mcp
 ```
 
 **Claude Desktop** (`claude_desktop_config.json`):
 
 ```json
-{ "mcpServers": { "pawtom": { "command": "node", "args": ["/absolute/path/to/Pawtom-Swap/packages/mcp/dist/index.js"] } } }
+{ "mcpServers": { "pawtom": { "command": "npx", "args": ["-y", "@pawtom/mcp"] } } }
 ```
 
+**Any other MCP client:** run `npx -y @pawtom/mcp` as a stdio server, or `npm install -g @pawtom/mcp` and run `pawtom-mcp`.
+
 `PAWTOM_RPC_URL` overrides the RPC; the default is the chain's public RPC.
+
+**From source:**
+
+```bash
+cd packages/sdk && npm install && npm run build
+cd ../mcp && npm install && npm install --no-save ../sdk && npm run build
+node dist/index.js
+```
 
 ## Tools
 
