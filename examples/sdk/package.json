@@ -9,7 +9,7 @@
     "swap": "node swap.mjs"
   },
   "dependencies": {
-    "@pawtom/sdk": "^0.1.0",
+    "@pawtom/sdk": "^0.1.1",
     "viem": "^2.58.4"
   }
 }
