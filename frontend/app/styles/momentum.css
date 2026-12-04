@@ -1,0 +1,224 @@
+/* The momentum receipt: the last block's move, then what each of the two possible swaps pays. Ink for prices,
+   the accent for the measurement and the free zone, LP green for what is paid to LPs. */
+.mc {
+  display: grid;
+  gap: var(--s-5);
+  min-width: 0;
+}
+.mc-move {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--s-5);
+}
+.mc-cap {
+  margin: 0;
+  color: var(--ink-2);
+  font-size: var(--t-sm);
+}
+.mc-big {
+  margin: var(--s-1) 0 0;
+  font-size: var(--t-xl);
+  font-weight: 650;
+  color: var(--ink);
+  white-space: nowrap;
+}
+.mc-big[data-dir="1"] > span,
+.mc-big[data-dir="-1"] > span {
+  color: var(--accent-text);
+}
+.mc-steps-wrap {
+  position: relative;
+  min-width: 0;
+}
+.mc-steps {
+  display: block;
+  width: 100%;
+  height: 72px;
+}
+.mc-steps-last {
+  fill: var(--accent-soft);
+}
+.mc-steps-sep {
+  stroke: var(--grid);
+  stroke-width: 1;
+}
+.mc-steps-line {
+  fill: none;
+  stroke: var(--muted);
+  stroke-width: 1.5;
+}
+.mc-steps-move {
+  fill: none;
+  stroke: var(--accent-text);
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+}
+.mc-steps-tag {
+  position: absolute;
+  right: 0;
+  bottom: -18px;
+  font-size: var(--t-xs);
+  color: var(--accent-text);
+}
+
+/* The slider: a native range over a track that shows the free zone. */
+.mc-slider {
+  display: grid;
+  gap: var(--s-2);
+}
+.mc-track {
+  position: relative;
+  height: 28px;
+}
+.mc-track::before {
+  content: "";
+  position: absolute;
+  inset: 12px 0;
+  border-radius: var(--r-chip);
+  background: var(--line);
+}
+.mc-free {
+  position: absolute;
+  top: 8px;
+  height: 12px;
+  border-radius: var(--r-chip);
+  background: var(--accent-soft);
+  border: 1px solid var(--accent);
+}
+.mc-track input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  margin: 0;
+  background: transparent;
+  -webkit-appearance: none;
+  appearance: none;
+  cursor: ew-resize;
+}
+.mc-track input::-webkit-slider-runnable-track {
+  height: 28px;
+  background: transparent;
+}
+.mc-track input::-moz-range-track {
+  height: 28px;
+  background: transparent;
+}
+.mc-track input::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 24px;
+  height: 24px;
+  margin-top: 2px;
+  border-radius: 50%;
+  background: var(--accent);
+  border: 2px solid var(--ink);
+}
+.mc-track input::-moz-range-thumb {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--accent);
+  border: 2px solid var(--ink);
+}
+.mc-track input:focus-visible {
+  outline: none;
+}
+.mc-track input:focus-visible::-webkit-slider-thumb {
+  box-shadow: 0 0 0 3px var(--bg), 0 0 0 5px var(--accent-text);
+}
+.mc-track input:focus-visible::-moz-range-thumb {
+  box-shadow: 0 0 0 3px var(--bg), 0 0 0 5px var(--accent-text);
+}
+.mc-scale {
+  display: flex;
+  justify-content: space-between;
+  font-size: var(--t-xs);
+  color: var(--muted);
+}
+.mc-scale-free {
+  color: var(--accent-text);
+  font-weight: 600;
+}
+
+/* The two swaps. */
+.mc-lanes {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--s-3);
+}
+.mc-lane {
+  display: grid;
+  gap: var(--s-2);
+  padding: var(--s-4);
+  border-radius: var(--r-inset);
+  border: 1px solid var(--line);
+  background: var(--raised);
+}
+.mc-lane[data-yours] {
+  border-color: var(--ink);
+}
+.mc-lane-head {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: var(--s-3);
+}
+.mc-lane-name {
+  font-weight: 650;
+  color: var(--ink);
+}
+.mc-lane-role {
+  font-size: var(--t-sm);
+  color: var(--muted);
+  min-width: 0;
+}
+.mc-lane[data-continues] .mc-lane-role {
+  color: var(--lp);
+}
+.mc-lane-total {
+  font-weight: 650;
+  font-size: var(--t-lg);
+  color: var(--ink);
+}
+.mc-bar {
+  display: flex;
+  height: 10px;
+  border-radius: var(--r-chip);
+  background: var(--grid);
+  overflow: hidden;
+}
+.mc-bar-fee {
+  background: var(--contour);
+}
+.mc-bar-extra {
+  background: var(--lp);
+}
+.mc-lane-split {
+  margin: 0;
+  font-size: var(--t-xs);
+  color: var(--ink-2);
+}
+.mc-extra-text {
+  color: var(--lp);
+  font-weight: 600;
+}
+.mc-status {
+  margin: 0;
+  font-size: var(--t-sm);
+  color: var(--ink-2);
+}
+@media (max-width: 520px) {
+  .mc-move {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--s-3);
+  }
+  .mc-lane-head {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .mc-lane-role {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+}

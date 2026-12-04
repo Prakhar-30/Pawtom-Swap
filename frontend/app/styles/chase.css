@@ -1,0 +1,202 @@
+/* The landing's one picture: a price jump, then the two ways to trade after it. Accent for the measured block,
+   LP green for the swap that pays LPs, ink for everything else. */
+.chase {
+  margin: 0 auto;
+  width: 100%;
+  max-width: min(980px, 76dvh);
+  display: grid;
+  gap: var(--s-4);
+}
+.chase-plot {
+  position: relative;
+  aspect-ratio: 640 / 380;
+}
+.chase-plot svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.chase-block {
+  fill: var(--accent-soft);
+}
+.chase-sep {
+  stroke: var(--grid);
+  stroke-width: 1;
+}
+.chase-price,
+.chase-jump,
+.chase-chase,
+.chase-against {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.chase-price {
+  stroke: var(--muted);
+  stroke-width: 2.5;
+}
+.chase-jump {
+  stroke: var(--accent-text);
+  stroke-width: 4;
+}
+.chase-chase {
+  stroke: var(--lp);
+  stroke-width: 4;
+}
+.chase-against {
+  stroke: var(--ink);
+  stroke-width: 2.5;
+  stroke-dasharray: 2 8;
+}
+.chase-coins ellipse {
+  fill: var(--lp-soft);
+  stroke: var(--lp);
+  stroke-width: 2;
+}
+.chase-now {
+  fill: var(--accent);
+  stroke: var(--ink);
+  stroke-width: 2;
+}
+.chase-tag {
+  position: absolute;
+  font-size: var(--t-sm);
+  color: var(--ink-2);
+  line-height: 1.3;
+  white-space: nowrap;
+}
+.chase-tag b {
+  font-weight: 650;
+  color: var(--ink);
+}
+.chase-tag-jump {
+  transform: translateX(-50%);
+  color: var(--accent-text);
+  font-weight: 650;
+}
+.chase-tag-chase,
+.chase-tag-against {
+  transform: translate(-100%, 12px);
+  text-align: right;
+  padding: 4px 12px;
+  border-radius: var(--r-chip);
+  border: 1px solid var(--line);
+  background: var(--raised);
+}
+.chase-tag-chase {
+  border-color: var(--lp);
+  background: var(--lp-soft);
+}
+.chase-tag-chase b {
+  color: var(--lp);
+}
+.chase-tag-against {
+  transform: translate(-100%, 12px);
+}
+.chase-cap {
+  font-size: var(--t-sm);
+  color: var(--ink-2);
+  max-width: 56ch;
+}
+
+/* One entrance: the price draws, the jump lands, then the two paths appear. */
+@media (prefers-reduced-motion: no-preference) {
+  .chase-price,
+  .chase-jump,
+  .chase-chase,
+  .chase-against {
+    stroke-dasharray: 900;
+    stroke-dashoffset: 900;
+    animation: chase-draw 1.1s var(--ease-out) forwards;
+  }
+  .chase-jump {
+    animation-delay: 0.5s;
+  }
+  .chase-chase {
+    animation-delay: 1s;
+  }
+  .chase-against {
+    animation: chase-fade 0.6s var(--ease-out) 1.2s forwards;
+    stroke-dasharray: 2 8;
+    stroke-dashoffset: 0;
+    opacity: 0;
+  }
+  .chase-now,
+  .chase-coins,
+  .chase-tag {
+    opacity: 0;
+    animation: chase-fade 0.5s var(--ease-out) forwards;
+  }
+  .chase-now {
+    animation-delay: 0.9s;
+  }
+  .chase-tag-jump {
+    animation-delay: 0.7s;
+  }
+  .chase-coins {
+    animation-delay: 1.5s;
+  }
+  .chase-tag-chase {
+    animation-delay: 1.6s;
+  }
+  .chase-tag-against {
+    animation-delay: 1.8s;
+  }
+}
+@keyframes chase-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes chase-fade {
+  to {
+    opacity: 1;
+  }
+}
+@media (max-width: 520px) {
+  .chase-tag {
+    font-size: var(--t-xs);
+  }
+  .chase-tag-chase,
+  .chase-tag-against {
+    white-space: normal;
+    width: 44%;
+    border-radius: var(--r-control);
+  }
+}
+
+.chase-facts {
+  margin: var(--s-2) 0 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--s-4);
+  padding-top: var(--s-5);
+  border-top: 1px solid var(--line);
+}
+.chase-facts dt {
+  font-size: var(--t-sm);
+  color: var(--muted);
+}
+.chase-facts dd {
+  margin: 0;
+}
+.chase-facts .num {
+  margin-top: var(--s-1);
+  font-size: var(--t-xl);
+  font-weight: 650;
+  color: var(--ink);
+}
+.chase-facts .chase-fact-lp {
+  color: var(--lp);
+}
+.chase-fact-note {
+  font-size: var(--t-xs);
+  color: var(--ink-2);
+}
+@media (max-width: 560px) {
+  .chase-facts {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

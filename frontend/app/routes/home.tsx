@@ -1,59 +1,19 @@
 import "../styles/landing.css";
 
-import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
-import { PriceValley, type ValleyParams } from "../components/PriceValley";
+import { ChaseFigure } from "../components/ChaseFigure";
 import { CatActor } from "../components/art/CatActor";
 import { HowItWorks } from "../components/HowItWorks";
 import { Tagline } from "../components/Tagline";
 import { ReviewPreview } from "../components/ReviewPreview";
 import { FAQ, faqId } from "../lib/faq";
 import { useAnalytics } from "../lib/analytics";
-import { displayMoveBps, displayPrice, measurementStatus } from "../lib/chain";
-import { BPS, momentumRate } from "../lib/pawtom-math";
-import { usePool, useNow } from "../lib/usePool";
-
-// The defaults the hook was deployed with, so the pre-rendered valley is real geometry before the live read lands.
-const DEFAULTS: ValleyParams = {
-  w: 1.1 * 9.0369611411506e-5, // kW * sigma0
-  z: 0.111 * 4.5e-4, // kZ * fee
-  cap: 0.0002,
-};
-
-function useSize<T extends HTMLElement>() {
-  const ref = useRef<T>(null);
-  const [size, setSize] = useState({ width: 1280, height: 720 });
-  useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    const ro = new ResizeObserver(([e]) =>
-      setSize({ width: Math.round(e.contentRect.width), height: Math.round(e.contentRect.height) }),
-    );
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, []);
-  return { ref, ...size };
-}
+import { displayPrice } from "../lib/chain";
+import { usePool } from "../lib/usePool";
 
 const fmtPrice = (p: number) => p.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-const fmtPct = (bps: number, sign = false) => `${sign && bps > 0 ? "+" : ""}${(bps / 100).toFixed(2)}%`;
 
 function Hero() {
-  const { data } = usePool();
-  const now = useNow();
-  const params: ValleyParams = data ?? DEFAULTS;
-  // "What if the last block had moved the price this much": the reader drags it; it starts at the live measurement.
-  const [measured, setMeasured] = useState(1.5);
-  const live = data ? displayMoveBps(data.delta) : null;
-  const ms = data ? measurementStatus(data, now) : null;
-  useEffect(() => {
-    if (live !== null && ms?.fresh) setMeasured(Math.round(live * 10) / 10);
-    // Only on the first live read: after that the slider is the reader's.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [data === undefined]);
-  const { ref, width, height } = useSize<HTMLDivElement>();
-  const rate = momentumRate(measured * BPS, params.w, params.z, params.cap);
-
   return (
     <section className="hero" aria-labelledby="hero-title">
       <div className="hero-left">
@@ -69,11 +29,10 @@ function Hero() {
             </Link>
           </div>
           <p className="title-foot">
-            Tested on <b className="num">30,562</b> real Unichain swaps. Drag the last block's move along the valley, or{" "}
+            Tested on <b className="num">30,562</b> real Unichain swaps.{" "}
             <a href="#how" className="text-link">
-              see how it works
+              See how it works
             </a>
-            .
           </p>
         </div>
         {/* The cat lives here on the landing, under the title: drawn in place, with life in the drawing. */}
@@ -83,36 +42,8 @@ function Hero() {
       </div>
 
       <div className="hero-right">
-        <div className="hero-valley" ref={ref}>
-          <PriceValley params={params} measured={measured} onMeasured={setMeasured} width={width} height={height} />
-        </div>
-
-        <div className="legend float-card" role="group" aria-labelledby="legend-title" aria-live="polite">
-          <div className="legend-result" data-charged={rate > 0 || undefined}>
-            <p className="legend-title" id="legend-title">
-              If the last block moved the price <span className="num">{fmtPct(measured, true)}</span>
-            </p>
-            <span className="num legend-big">{rate > 0 ? `${fmtPct(rate / BPS)} extra` : "No extra charge"}</span>
-            <span>
-              {rate > 0
-                ? "for a swap that keeps pushing it that way, paid to LPs. A swap against it pays only the 0.045% LP fee."
-                : "inside the free zone: every swap pays only the 0.045% LP fee"}
-            </span>
-          </div>
-          <dl>
-            <div>
-              <dt>Price now</dt>
-              <dd className="num">{data ? `${fmtPrice(displayPrice(data.u))} USDC per WETH` : <span className="skeleton" />}</dd>
-            </div>
-            <div>
-              <dt>Last measured move</dt>
-              <dd className="num">{data && ms && live !== null ? (ms.fresh ? fmtPct(live, true) : "none in the last minute") : <span className="skeleton" />}</dd>
-            </div>
-            <div>
-              <dt>A move counts for</dt>
-              <dd className="num">{data ? `${data.gap} s` : <span className="skeleton" />}</dd>
-            </div>
-          </dl>
+        <div className="hero-mc float-card">
+          <ChaseFigure />
         </div>
       </div>
     </section>
