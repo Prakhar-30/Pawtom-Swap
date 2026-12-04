@@ -1,42 +1,19 @@
 import "../styles/landing.css";
 
-import { useEffect, useState } from "react";
 import { Link } from "react-router";
-import { MomentumCompare, type MomentumParams } from "../components/MomentumCompare";
+import { ChaseFigure } from "../components/ChaseFigure";
 import { CatActor } from "../components/art/CatActor";
 import { HowItWorks } from "../components/HowItWorks";
 import { Tagline } from "../components/Tagline";
 import { ReviewPreview } from "../components/ReviewPreview";
 import { FAQ, faqId } from "../lib/faq";
 import { useAnalytics } from "../lib/analytics";
-import { displayMoveBps, displayPrice, measurementStatus } from "../lib/chain";
-import { usePool, useNow } from "../lib/usePool";
-
-// The defaults the hook was deployed with, so the pre-rendered momentum card is real before the live read lands.
-const DEFAULTS: MomentumParams = {
-  w: 1.1 * 9.0369611411506e-5, // kW * sigma0
-  z: 0.111 * 4.5e-4, // kZ * fee
-  cap: 0.0002,
-  fee: 4.5e-4,
-};
+import { displayPrice } from "../lib/chain";
+import { usePool } from "../lib/usePool";
 
 const fmtPrice = (p: number) => p.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-const fmtPct = (bps: number, sign = false) => `${sign && bps > 0 ? "+" : ""}${(bps / 100).toFixed(2)}%`;
 
 function Hero() {
-  const { data } = usePool();
-  const now = useNow();
-  const params: MomentumParams = data ?? DEFAULTS;
-  // "What if the last block had moved the price this much": the reader drags it; it starts at the live measurement.
-  const [measured, setMeasured] = useState(1.5);
-  const live = data ? displayMoveBps(data.delta) : null;
-  const ms = data ? measurementStatus(data, now) : null;
-  useEffect(() => {
-    if (live !== null && ms?.fresh) setMeasured(Math.round(live * 10) / 10);
-    // Only on the first live read: after that the slider is the reader's.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [data === undefined]);
-
   return (
     <section className="hero" aria-labelledby="hero-title">
       <div className="hero-left">
@@ -52,11 +29,10 @@ function Hero() {
             </Link>
           </div>
           <p className="title-foot">
-            Tested on <b className="num">30,562</b> real Unichain swaps. Drag the last block's move to see what each swap pays, or{" "}
+            Tested on <b className="num">30,562</b> real Unichain swaps.{" "}
             <a href="#how" className="text-link">
-              see how it works
+              See how it works
             </a>
-            .
           </p>
         </div>
         {/* The cat lives here on the landing, under the title: drawn in place, with life in the drawing. */}
@@ -67,24 +43,7 @@ function Hero() {
 
       <div className="hero-right">
         <div className="hero-mc float-card">
-          <MomentumCompare params={params} measured={measured} onMeasured={setMeasured} />
-        </div>
-
-        <div className="legend float-card" role="group" aria-label="The pool now">
-          <dl>
-            <div>
-              <dt>Price now</dt>
-              <dd className="num">{data ? `${fmtPrice(displayPrice(data.u))} USDC per WETH` : <span className="skeleton" />}</dd>
-            </div>
-            <div>
-              <dt>Last measured move</dt>
-              <dd className="num">{data && ms && live !== null ? (ms.fresh ? fmtPct(live, true) : "none in the last minute") : <span className="skeleton" />}</dd>
-            </div>
-            <div>
-              <dt>A move counts for</dt>
-              <dd className="num">{data ? `${data.gap} s` : <span className="skeleton" />}</dd>
-            </div>
-          </dl>
+          <ChaseFigure />
         </div>
       </div>
     </section>
