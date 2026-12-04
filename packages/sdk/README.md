@@ -1,6 +1,6 @@
 # @pawtom/sdk
 
-TypeScript SDK for [Pawtom](../../README.md), a Uniswap v4 hook that charges the trades that chase the market and pays the charge to LPs.
+TypeScript SDK for [Pawtom](https://github.com/Prakhar-30/Pawtom-Swap#readme), a Uniswap v4 hook that charges the trades that chase the market and pays the charge to LPs.
 
 It reads pools, gives **exact quotes with a breakdown** (LP fee, momentum charge, priority charge), explains what any past swap paid and why, and builds **unsigned** transactions. It never holds a key, signs or sends anything.
 

@@ -1,6 +1,6 @@
 # @pawtom/mcp
 
-An [MCP](https://modelcontextprotocol.io) server that lets Claude, and any other MCP client, work with [Pawtom](../../README.md). It can read pools, quote swaps with the charge broken down, explain what a past swap paid and why, build **unsigned** transactions, and query the real-flow benchmark.
+An [MCP](https://modelcontextprotocol.io) server that lets Claude, and any other MCP client, work with [Pawtom](https://github.com/Prakhar-30/Pawtom-Swap#readme). It can read pools, quote swaps with the charge broken down, explain what a past swap paid and why, build **unsigned** transactions, and query the real-flow benchmark.
 
 **It never holds a key, signs or sends a transaction.** Builders return calldata for your own wallet to review and sign. It targets the v8 deployment on Unichain Sepolia (testnet).
 

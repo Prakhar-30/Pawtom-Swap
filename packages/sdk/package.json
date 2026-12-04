@@ -3,6 +3,24 @@
   "version": "0.1.0",
   "description": "TypeScript SDK for Pawtom, the Uniswap v4 hook that charges trades that chase the market: pool state, exact quotes with a charge breakdown, transaction explanations and unsigned transaction builders.",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Prakhar-30/Pawtom-Swap.git",
+    "directory": "packages/sdk"
+  },
+  "homepage": "https://github.com/Prakhar-30/Pawtom-Swap/tree/main/packages/sdk#readme",
+  "bugs": {
+    "url": "https://github.com/Prakhar-30/Pawtom-Swap/issues"
+  },
+  "keywords": [
+    "uniswap",
+    "uniswap-v4",
+    "hook",
+    "unichain",
+    "viem",
+    "defi",
+    "lvr"
+  ],
   "type": "module",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
@@ -25,7 +43,8 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:live": "PAWTOM_LIVE=1 vitest run",
-    "bundle:edge": "node scripts/bundle-edge.mjs"
+    "bundle:edge": "node scripts/bundle-edge.mjs",
+    "prepublishOnly": "npm run build"
   },
   "peerDependencies": {
     "viem": "^2.30.0"
