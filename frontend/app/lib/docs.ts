@@ -24,6 +24,7 @@ export const DOCS: DocPage[] = [
   { slug: "faq", title: "FAQ", group: "Start", source: null },
   { slug: "mechanism", title: "The mechanism", group: "Mechanism", source: "MECHANISM.md", md: mechanismMd },
   { slug: "integrating", title: "Integrating", group: "Build", source: "INTEGRATING.md", md: integratingMd },
+  { slug: "developer-tools", title: "Developer tools", group: "Build", source: null },
   { slug: "contracts", title: "Contracts", group: "Build", source: null },
   { slug: "strategies", title: "Strategy examples", group: "Build", source: null },
   { slug: "audit", title: "Internal review", group: "Trust", source: "audit/2026-11-internal-review.md", md: auditMd },

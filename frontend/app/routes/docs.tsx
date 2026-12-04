@@ -12,6 +12,7 @@ import { POSITION_MANAGER } from "../lib/dashboard";
 import { ThemeToggle } from "../components/ThemeToggle";
 import { CatO, Wordmark } from "../components/art/Logo";
 import { SwapSequence } from "../components/art/SwapSequence";
+import { DevTools } from "../components/DevToolsDoc";
 
 export const meta = ({ params }: { params: { slug?: string } }) => {
   const page = DOCS.find((d) => d.slug === (params.slug ?? ""));
@@ -141,6 +142,7 @@ function Introduction() {
       <ul>
         <li><Link viewTransition to="/docs/mechanism">The mechanism</Link>: exact formulas, properties and the tests that check them, with a live widget.</li>
         <li><Link viewTransition to="/docs/integrating">Integrating</Link>: quoting, slippage, events and the allowlist checklist for routers and indexers.</li>
+        <li><Link viewTransition to="/docs/developer-tools">Developer tools</Link>: the SDK and MCP server on npm, a Claude skill, a read API and the judge, with step-by-step setup and a live quote.</li>
         <li><Link viewTransition to="/docs/contracts">Contracts</Link>: addresses on Unichain Sepolia, and a quote in a few lines of viem.</li>
         <li><Link viewTransition to="/docs/strategies">Strategy examples</Link>: a restoring-flow trader you can run, and patient execution across blocks.</li>
         <li><Link viewTransition to="/docs/audit">Internal review</Link> and <Link viewTransition to="/docs/deployments">deployments</Link>: what was found and what is live.</li>
@@ -172,7 +174,7 @@ function Faq() {
 
 function Contracts() {
   const rows: [string, string][] = [
-    ["PawtomHook v6", ADDR.hook],
+    ["PawtomHook v8", ADDR.hook],
     ["PoolManager", ADDR.poolManager],
     ["Swap router", ADDR.router],
     ["V4Quoter", ADDR.quoter],
@@ -400,6 +402,8 @@ export default function Docs() {
             <div dangerouslySetInnerHTML={{ __html: rendered.html }} />
           ) : page.slug === "faq" ? (
             <Faq />
+          ) : page.slug === "developer-tools" ? (
+            <DevTools />
           ) : page.slug === "contracts" ? (
             <Contracts />
           ) : page.slug === "strategies" ? (

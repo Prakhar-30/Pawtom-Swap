@@ -360,7 +360,7 @@ npm install @pawtom/sdk viem                  # the SDK
 claude mcp add pawtom -- npx -y @pawtom/mcp   # the MCP server, in Claude Code
 ```
 
-Both are on npm: [`@pawtom/sdk`](https://www.npmjs.com/package/@pawtom/sdk) and [`@pawtom/mcp`](https://www.npmjs.com/package/@pawtom/mcp).
+Both are on npm: [`@pawtom/sdk`](https://www.npmjs.com/package/@pawtom/sdk) and [`@pawtom/mcp`](https://www.npmjs.com/package/@pawtom/mcp). Step-by-step setup for every tool, with a live quote, is on the [Developer tools](https://pawtom-swap.vercel.app/docs/developer-tools) docs page; runnable SDK scripts are in [`examples/sdk`](examples/sdk).
 
 ## Deploying to Unichain Sepolia
 
